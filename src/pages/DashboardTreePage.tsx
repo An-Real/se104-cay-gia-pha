@@ -14,10 +14,13 @@ import {
   GitBranch,
   GitCompareArrows,
   ChartColumn,
+  IdCard,
   Loader2,
+  Maximize,
+  Minus,
+  Plus,
   Search,
-  ZoomIn,
-  ZoomOut,
+  type LucideIcon,
 } from 'lucide-react';
 import { useGenealogy } from '../store/GenealogyContext';
 import type { ThanhVien } from '../types/models';
@@ -45,7 +48,6 @@ import { SideDrawer } from '../components/ui/Dialog';
 import { FeedbackBanner } from '../components/ui/Primitives';
 import {
   AddButton,
-  IconButton,
   PrintButton,
   RetryButton,
   SecondaryButton,
@@ -187,12 +189,34 @@ const Stat: React.FC<{ value: React.ReactNode; label: string; onOpen?: () => voi
   return (
     <Box
       {...(onOpen && { type: 'button' as const, onClick: onOpen })}
-      className={`border-line px-5 py-2 text-left text-sm text-normal sm:px-6 ${onOpen ? 'hover:bg-raised' : ''}`}
+      className={`border-line px-5 py-2 text-left text-sm text-normal sm:px-4 ${onOpen ? 'hover:bg-raised' : ''}`}
     >
       <strong className="text-base tabular-nums text-strong">{value}</strong> {label}
     </Box>
   );
 };
+
+/** Nút trong khung thu phóng: không viền riêng vì cả cụm đã chung một khung. */
+const MAP_BUTTON =
+  'inline-flex h-8 items-center justify-center rounded-control hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40';
+
+/** Mũi tên ở mép trái, mép phải của cây, chỉ hiện khi bên đó còn nhánh khuất. Màn cảm ứng thì vuốt. */
+const PanButton: React.FC<{
+  icon: LucideIcon;
+  label: string;
+  className: string;
+  onClick: () => void;
+}> = ({ icon: Icon, label, className, onClick }) => (
+  <button
+    type="button"
+    title={label}
+    aria-label={label}
+    onClick={onClick}
+    className={`no-print frame frame-line-strong absolute top-1/2 z-20 hidden h-14 w-9 -translate-y-1/2 items-center justify-center bg-panel text-strong hover:frame-carved hover:bg-raised lg:flex ${className}`}
+  >
+    <Icon className="h-5 w-5" />
+  </button>
+);
 
 const MIN_ZOOM = 0.35;
 /** Mức nhỏ nhất mà chữ trên thẻ còn đọc được, dùng khi mới mở cây. */
@@ -233,11 +257,6 @@ export const DashboardTreePage: React.FC = () => {
 
   const showFund = canAccess('quy-dong-ho') && Boolean(activeTree?.xemQuy);
   const statCount = 2 + Number(showFund) + Number(canAccess('su-kien'));
-  const statColumns = {
-    2: 'sm:grid-cols-2',
-    3: 'sm:grid-cols-3',
-    4: 'sm:grid-cols-4',
-  }[statCount];
   const statsTitle = canAccess('su-kien') ? 'Thống kê và lịch giỗ' : 'Thống kê';
   const activeTreeId = activeTree?.maCayGiaPha ?? null;
 
@@ -883,7 +902,7 @@ export const DashboardTreePage: React.FC = () => {
       </section>
 
       <section
-        className={`no-print grid grid-cols-2 border-b ${statColumns} divide-x divide-line border-line bg-panel max-sm:[&>*:nth-child(n+3)]:border-t`}
+        className="no-print grid grid-cols-2 divide-x divide-line overflow-hidden border-b border-line bg-panel max-sm:[&>*:nth-child(n+3)]:border-t sm:flex sm:flex-wrap sm:[&>*:first-child]:pl-7 sm:[&>*]:-mb-px sm:[&>*]:grow sm:[&>*]:whitespace-nowrap sm:[&>*]:border-b"
       >
         <Stat
           value={graphLoading || graphError ? '—' : effectiveStats.total}
@@ -908,54 +927,41 @@ export const DashboardTreePage: React.FC = () => {
             onOpen={() => navigate('su-kien')}
           />
         )}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setStatsOpen(true)}
+          className={`flex items-center gap-2 border-line px-5 py-2 text-left text-sm font-semibold text-action hover:bg-raised sm:px-4 ${
+            statCount % 2 === 0 ? 'max-sm:col-span-2' : ''
+          }`}
+        >
+          <ChartColumn className="h-4 w-4 shrink-0" />
+          {canAccess('su-kien') ? 'Thống kê, lịch giỗ' : 'Thống kê'}
+        </button>
       </section>
-      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip">
         <div aria-hidden="true" className="tree-scenery no-print" />
-        <div className="no-print relative z-10 flex flex-wrap items-center justify-end gap-3 px-6 pb-2 pt-4">
-          <h2 className="sr-only">Phả đồ huyết thống</h2>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            {(hiddenSides.left || hiddenSides.right) && (
-              <>
-                <IconButton
-                  icon={ChevronLeft}
-                  label="Xem nhánh bên trái"
-                  disabled={!hiddenSides.left}
-                  onClick={() => panSideways(-1)}
-                />
-                <IconButton
-                  icon={ChevronRight}
-                  label="Xem nhánh bên phải"
-                  disabled={!hiddenSides.right}
-                  onClick={() => panSideways(1)}
-                />
-              </>
+        <h2 className="sr-only">Phả đồ huyết thống</h2>
+        {treeUnits.length > 0 && (
+          <>
+            {hiddenSides.left && (
+              <PanButton
+                icon={ChevronLeft}
+                label="Xem nhánh bên trái"
+                className="left-3"
+                onClick={() => panSideways(-1)}
+              />
             )}
-            <IconButton icon={ZoomOut} label="Thu nhỏ (phím [)" onClick={() => stepZoom(-1)} />
-            <span className="w-11 text-center tabular-nums text-normal">
-              {Math.round(zoom * 100)}%
-            </span>
-            <IconButton icon={ZoomIn} label="Phóng to (phím ])" onClick={() => stepZoom(1)} />
-            <SecondaryButton compact aria-pressed={overview} onClick={toggleOverview}>
-              {overview ? 'Xem thẻ chi tiết' : 'Xem toàn cây'}
-            </SecondaryButton>
-            <SecondaryButton
-              compact
-              icon={<ChartColumn className="h-4 w-4" />}
-              aria-haspopup="dialog"
-              onClick={() => setStatsOpen(true)}
-            >
-              {canAccess('su-kien') ? 'Thống kê, lịch giỗ' : 'Thống kê'}
-              {canAccess('su-kien') && urgentGioCount > 0 && (
-                <span
-                  title={`${urgentGioCount} ngày giỗ trong ${soNgayNhacGio} ngày tới`}
-                  className="rounded-full bg-warning-soft px-1.5 text-xs font-bold tabular-nums text-warning"
-                >
-                  {urgentGioCount}
-                </span>
-              )}
-            </SecondaryButton>
-          </div>
-        </div>
+            {hiddenSides.right && (
+              <PanButton
+                icon={ChevronRight}
+                label="Xem nhánh bên phải"
+                className="right-3"
+                onClick={() => panSideways(1)}
+              />
+            )}
+          </>
+        )}
 
         <div
           ref={scrollContainerRef}
@@ -965,7 +971,7 @@ export const DashboardTreePage: React.FC = () => {
           onMouseLeave={handleCanvasMouseUp}
           onClickCapture={handleCanvasClick}
           onScroll={measureHiddenSides}
-          className={`relative z-10 flex-1 overflow-auto min-h-[520px] px-6 py-6 lg:min-h-0 ${
+          className={`relative z-10 flex-1 overflow-auto min-h-[520px] px-6 pb-20 pt-6 lg:min-h-0 ${
             isDragging ? 'cursor-grabbing select-none' : 'cursor-grab'
           }`}
         >
@@ -1050,6 +1056,51 @@ export const DashboardTreePage: React.FC = () => {
           <div className="animate-unfurl pointer-events-none absolute bottom-12 left-1/2 z-20 -translate-x-1/2 rounded-full max-sm:w-[92%] max-sm:text-center sm:whitespace-nowrap border border-line bg-panel px-4 py-1.5 text-sm text-strong">
             <strong>{hoveredMember.hoTen}</strong>, đời {hoveredMember.doi}:{' '}
             {activeLineageIds.size - 1} người cùng dòng
+          </div>
+        )}
+
+        {treeUnits.length > 0 && (
+          /* Cao 0 để nổi trên cây; màn nhỏ thì dính trên thanh menu dưới khi cuộn trang */
+          <div className="no-print pointer-events-none sticky bottom-20 z-20 flex h-0 items-end justify-end px-4 lg:static">
+            <div
+              role="group"
+              aria-label="Thu phóng phả đồ"
+              className="frame frame-line-strong pointer-events-auto mb-3 flex shrink-0 items-center bg-panel p-0.5 text-sm text-strong"
+            >
+              <button
+                type="button"
+                aria-pressed={overview}
+                onClick={toggleOverview}
+                className={`${MAP_BUTTON} gap-2 px-3 font-medium`}
+              >
+                {overview ? <IdCard className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+                {overview ? 'Xem thẻ chi tiết' : 'Xem toàn cây'}
+              </button>
+              <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
+              <button
+                type="button"
+                title="Thu nhỏ (phím [)"
+                aria-label="Thu nhỏ (phím [)"
+                disabled={zoom <= MIN_ZOOM}
+                onClick={() => stepZoom(-1)}
+                className={`${MAP_BUTTON} w-9`}
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <span className="w-11 text-center tabular-nums text-normal">
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                type="button"
+                title="Phóng to (phím ])"
+                aria-label="Phóng to (phím ])"
+                disabled={zoom >= MAX_ZOOM}
+                onClick={() => stepZoom(1)}
+                className={`${MAP_BUTTON} w-9`}
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         )}
 
