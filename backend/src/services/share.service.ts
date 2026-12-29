@@ -56,6 +56,17 @@ async function assertMemberOfTree(maThanhVien: string, tenDangNhap: string, tree
   await assertMemberFree(maThanhVien, tenDangNhap);
 }
 
+/** Phiếu ghi tên thủ quỹ nên thủ quỹ phải là một người trong cây. */
+function assertTreasurerLinked(laThuQuy: boolean, maThanhVien: string | null) {
+  if (laThuQuy && !maThanhVien) {
+    throw fieldError(
+      'maThanhVien',
+      'Thủ quỹ phải là một người trong cây. Hãy chọn người này là ai trong cây.',
+      'TREASURER_NOT_LINKED'
+    );
+  }
+}
+
 export function inviteToTree(tree: TreeRef, input: ShareInput) {
   return writeLock(async () => {
     const wanted = input.tenDangNhap.toLowerCase();
@@ -82,9 +93,11 @@ export function inviteToTree(tree: TreeRef, input: ShareInput) {
       throw fieldError('tenDangNhap', `Bạn đã mời "${tenDangNhap}" rồi.`, 'ALREADY_INVITED', 409);
     }
     const maThanhVien = input.maThanhVien ?? null;
+    const laThuQuy = input.laThuQuy ?? false;
+    assertTreasurerLinked(laThuQuy, maThanhVien);
     if (maThanhVien) await assertMemberOfTree(maThanhVien, tenDangNhap, tree.maCayGiaPha);
     await prisma.chiaSeCay.create({
-      data: { ...key, quyen: input.quyen, maThanhVien, ngayMoi: getVietnamTodayIso() },
+      data: { ...key, quyen: input.quyen, maThanhVien, laThuQuy, ngayMoi: getVietnamTodayIso() },
     });
     return { tenDangNhap, hoTenHienThi: displayName(account) };
   });
@@ -105,7 +118,11 @@ async function findShare(tree: TreeRef, tenDangNhap: string) {
 
 export function updateShare(tree: TreeRef, tenDangNhap: string, input: ShareUpdate) {
   return writeLock(async () => {
-    await findShare(tree, tenDangNhap);
+    const share = await findShare(tree, tenDangNhap);
+    assertTreasurerLinked(
+      input.laThuQuy ?? share.laThuQuy,
+      input.maThanhVien === undefined ? share.maThanhVien : input.maThanhVien
+    );
     if (input.maThanhVien) {
       await assertMemberOfTree(input.maThanhVien, tenDangNhap, tree.maCayGiaPha);
     }
@@ -166,6 +183,7 @@ export async function listInvitations(tenDangNhap: string) {
     tenCayGiaPha: row.cayGiaPha.tenCayGiaPha,
     nguoiMoi: displayName(row.cayGiaPha.taiKhoanTao),
     quyen: row.quyen,
+    laThuQuy: row.laThuQuy,
     tenThanhVien: row.thanhVien?.hoTen ?? null,
     ngayMoi: row.ngayMoi,
   }));

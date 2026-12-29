@@ -181,7 +181,7 @@ const EMPTY_DB: GenealogyDatabase = {
 };
 
 /** Ghi ở các màn này còn cần quyền sửa trên cây đang chọn (khớp quy tắc của máy chủ). */
-const TREE_SCREENS: ScreenId[] = ['tiep-nhan', 'thanh-tich', 'ket-thuc', 'su-kien', 'quy-dong-ho'];
+const TREE_SCREENS: ScreenId[] = ['tiep-nhan', 'thanh-tich', 'ket-thuc', 'su-kien'];
 
 /** Địa chỉ chủ cây gửi cho người khác có dạng /...?cay=CGP01. */
 function readLinkedTree(): string | null {
@@ -522,6 +522,7 @@ export const GenealogyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const canWrite = (screen: ScreenId): boolean => {
     if (!currentUser || !canAccess(screen) || currentUser.maNhomQuyen === 'NQ_GUEST') return false;
+    if (screen === 'quy-dong-ho') return Boolean(activeTree?.ghiQuy);
     return !TREE_SCREENS.includes(screen) || Boolean(activeTree?.thuocQuanLy);
   };
 

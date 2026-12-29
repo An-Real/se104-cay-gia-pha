@@ -57,6 +57,8 @@ export interface TreeAccess {
   quyen: TreeRole;
   /** Người đang đăng nhập là ai trong cây này, nếu đã được gắn. */
   maThanhVien: string | null;
+  /** Được chủ cây giao giữ quỹ. */
+  laThuQuy?: boolean;
   /** Vào cây qua lời mời, nên tự rời được. */
   quaLoiMoi?: boolean;
 }
@@ -67,6 +69,13 @@ export const canEditTree = (access?: TreeAccess) =>
 /** Sổ quỹ dành cho người trong họ (đã gắn với một thành viên) và người được sửa cây. */
 export const canViewFund = (access?: TreeAccess) =>
   canEditTree(access) || Boolean(access?.maThanhVien);
+
+/**
+ * Lập, sửa, xóa phiếu thu chi: chủ cây và thủ quỹ. Người được sửa cây chỉ nhập hồ sơ. Thủ quỹ phải
+ * là một người trong cây vì tên được ghi trên phiếu.
+ */
+export const canEditFund = (access?: TreeAccess) =>
+  access?.quyen === 'Chủ sở hữu' || Boolean(access?.laThuQuy && access.maThanhVien);
 
 /** Người lạ xem cây công khai: không thấy quỹ, sự kiện, báo cáo và thông tin riêng của người còn sống. */
 export const isPublicOnly = (access?: TreeAccess) => access?.quyen === 'Công khai';
@@ -112,6 +121,7 @@ export async function listTreeAccess(auth: AuthContext): Promise<Map<string, Tre
     access.set(share.maCayGiaPha, {
       quyen: share.quyen === 'Sửa' || canEditTree(current) ? 'Được biên tập' : 'Chỉ xem',
       maThanhVien: share.maThanhVien ?? current?.maThanhVien ?? null,
+      laThuQuy: share.laThuQuy,
       quaLoiMoi: true,
     });
   }
@@ -165,6 +175,8 @@ export function describeTreeAccess(auth: AuthContext, access: TreeAccess) {
     thuocQuanLy: !guest && canEditTree(access),
     laChuSoHuu: !guest && access.quyen === 'Chủ sở hữu',
     xemQuy: canViewFund(access),
+    ghiQuy: !guest && canEditFund(access),
+    laThuQuy: !guest && access.quyen !== 'Chủ sở hữu' && canEditFund(access),
     anThongTin: hidesLivingDetails(access),
     toiLa: access.maThanhVien,
     roiDuoc: Boolean(access.quaLoiMoi),

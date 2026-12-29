@@ -16,6 +16,7 @@ import { useGenealogy } from '../store/GenealogyContext';
 import type { CayGiaPha, LoaiCayType, LoiMoi } from '../types/models';
 import { downloadJson, formatDateVN, todayIso } from '../utils/format';
 import { collectErrors, requireText, type FieldErrors } from '../utils/validate';
+import { myRoleName, roleName } from '../utils/treeRoles';
 import { useUnsaved } from '../hooks/useUnsaved';
 import { usePaged } from '../hooks/usePaged';
 import { createTreeApi, deleteTreeApi, exportTreeApi, updateTreeApi } from '../services/treeApi';
@@ -403,7 +404,7 @@ export const MultiTreePage: React.FC = () => {
 
                 {!tree.laChuSoHuu && (
                   <p className="mt-1 text-sm text-muted">
-                    Chủ cây: {tree.tenChuCay}. Bạn {tree.thuocQuanLy ? 'được xem và sửa' : 'chỉ xem'}.
+                    Chủ cây: {tree.tenChuCay}. Vai của bạn: {myRoleName(tree)}.
                   </p>
                 )}
 
@@ -478,9 +479,9 @@ export const MultiTreePage: React.FC = () => {
                     {invitation.tenCayGiaPha}
                   </div>
                   <div className="mt-0.5 text-sm text-muted">
-                    {invitation.nguoiMoi} mời bạn{' '}
-                    {invitation.quyen === 'Sửa' ? 'xem và sửa' : 'xem'}
-                    {invitation.tenThanhVien && `, bạn là ${invitation.tenThanhVien}`}
+                    {invitation.nguoiMoi} mời bạn. Vai trong cây:{' '}
+                    {roleName(invitation.quyen, invitation.laThuQuy)}
+                    {invitation.tenThanhVien && `. Bạn là ${invitation.tenThanhVien}`}
                   </div>
                 </div>
                 <div className="flex gap-2">

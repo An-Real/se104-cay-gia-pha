@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import {
+  canEditFund,
   canEditSharedRules,
   canEditTree,
   canViewFund,
@@ -195,6 +196,12 @@ export const requireTreeMember = requireTree(
 export const requireFundView = requireTree(
   canViewFund,
   (name) => `Sổ quỹ của cây "${name}" chỉ dành cho người trong họ và người được sửa cây.`
+);
+
+/** Lập, sửa, xóa phiếu thu chi: chủ cây và thủ quỹ. */
+export const requireFundWrite = requireTree(
+  canEditFund,
+  (name) => `Chỉ chủ cây và thủ quỹ của "${name}" lập, sửa, xóa được phiếu thu chi.`
 );
 
 /** Thêm, sửa, xóa dữ liệu trong cây: chủ cây hoặc người được mời với quyền Sửa. */

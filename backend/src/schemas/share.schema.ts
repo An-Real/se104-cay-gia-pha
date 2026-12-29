@@ -18,11 +18,13 @@ export const shareInputSchema = z.object({
     .max(50, 'Tên đăng nhập tối đa 50 ký tự.'),
   quyen,
   maThanhVien: memberId.optional(),
+  laThuQuy: z.boolean({ invalid_type_error: 'Hãy chọn có hoặc không là thủ quỹ.' }).optional(),
 });
 
 export const shareUpdateSchema = z.object({
   quyen: quyen.optional(),
   maThanhVien: memberId.optional(),
+  laThuQuy: z.boolean({ invalid_type_error: 'Hãy chọn có hoặc không là thủ quỹ.' }).optional(),
 });
 
 export const ownerMemberSchema = z.object({ maThanhVien: memberId });

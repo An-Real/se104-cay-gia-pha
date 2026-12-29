@@ -416,6 +416,8 @@ model ChiaSeCay {
   trangThai   String  @default("Chờ đồng ý")
   /// Tài khoản này là ai trong cây; để trống khi người được mời không thuộc dòng họ
   maThanhVien String? @unique
+  /// Thủ quỹ của cây: được lập, sửa, xóa phiếu thu chi; phải gắn với một thành viên
+  laThuQuy    Boolean @default(false)
   ngayMoi     String
 
   cayGiaPha CayGiaPha  @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)

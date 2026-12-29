@@ -9,6 +9,8 @@ export interface PublicTree {
   soThanhVien: number;
 }
 
+export type ShareChange = Partial<Pick<ChiaSeCay, 'quyen' | 'maThanhVien' | 'laThuQuy'>>;
+
 const treePath = (treeId: string) => `/trees/${encodeURIComponent(treeId)}`;
 const sharePath = (treeId: string, username: string) =>
   `${treePath(treeId)}/shares/${encodeURIComponent(username)}`;
@@ -22,7 +24,12 @@ export const listSharesApi = (treeId: string) =>
 
 export const inviteApi = (
   treeId: string,
-  input: { tenDangNhap: string; quyen: QuyenChiaSe; maThanhVien: string | null }
+  input: {
+    tenDangNhap: string;
+    quyen: QuyenChiaSe;
+    maThanhVien: string | null;
+    laThuQuy: boolean;
+  }
 ) =>
   requestJson<{ tenDangNhap: string }>(`${treePath(treeId)}/shares`, {
     method: 'POST',
@@ -32,7 +39,7 @@ export const inviteApi = (
 export const updateShareApi = (
   treeId: string,
   username: string,
-  input: { quyen?: QuyenChiaSe; maThanhVien?: string | null }
+  input: ShareChange
 ) => requestJson(sharePath(treeId, username), { method: 'PUT', body: JSON.stringify(input) });
 
 export const removeShareApi = (treeId: string, username: string) =>

@@ -374,7 +374,18 @@ async function main() {
     prisma.taiKhoan.update({ where: { tenDangNhap: 'baoquoc_locked' }, data: { maThanhVien: 'TV012' } }),
   ]);
 
-  // 24. CHIASECAY: một lời mời đang chờ để thử đồng ý hoặc từ chối
+  // 24. CHIASECAY: thủ quỹ của cây, và một lời mời đang chờ để thử đồng ý hoặc từ chối
+  await prisma.chiaSeCay.create({
+    data: {
+      maCayGiaPha: 'CGP01',
+      tenDangNhap: 'thuquy_lan',
+      quyen: 'Sửa',
+      trangThai: 'Đã đồng ý',
+      maThanhVien: 'TV010',
+      laThuQuy: true,
+      ngayMoi: '2024-03-01',
+    },
+  });
   await prisma.chiaSeCay.create({
     data: { maCayGiaPha: 'CGP02', tenDangNhap: 'thanhvien_hung', quyen: 'Xem', ngayMoi: '2026-12-26' },
   });

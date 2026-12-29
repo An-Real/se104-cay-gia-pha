@@ -202,6 +202,7 @@ export async function exportBackupSnapshot() {
   return {
     exportedAt: new Date().toISOString(),
     schemaVersion: BACKUP_SCHEMA_VERSION,
+    hasTreasurers: true,
     database,
   };
 }

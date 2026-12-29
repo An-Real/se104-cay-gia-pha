@@ -22,6 +22,9 @@ export interface CayGiaPha {
   thuocQuanLy?: boolean;
   laChuSoHuu?: boolean;
   xemQuy?: boolean;
+  /** Lập, sửa, xóa được phiếu thu chi: chủ cây và thủ quỹ. */
+  ghiQuy?: boolean;
+  laThuQuy?: boolean;
   tenChuCay?: string;
   /** Mã thành viên của chính người đang đăng nhập trong cây này. */
   /** Không phải người trong họ: địa chỉ, ngày sinh người còn sống bị ẩn. */
@@ -39,6 +42,7 @@ export interface ChiaSeCay {
   tenDangNhap: string;
   hoTenHienThi: string;
   quyen: QuyenChiaSe;
+  laThuQuy: boolean;
   trangThai: 'Chờ đồng ý' | 'Đã đồng ý';
   maThanhVien: string | null;
   tenThanhVien: string | null;
@@ -51,6 +55,7 @@ export interface LoiMoi {
   tenCayGiaPha: string;
   nguoiMoi: string;
   quyen: QuyenChiaSe;
+  laThuQuy: boolean;
   tenThanhVien: string | null;
   ngayMoi: string;
 }

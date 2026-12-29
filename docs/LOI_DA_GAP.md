@@ -205,8 +205,11 @@ Danh mục dùng chung cho mọi cây, gặp sau đợt 9: chủ cây không t�
 
 Lỗi không xóa được loại thành tích đã hết dùng, gặp sau đợt 9: từng xem báo cáo năm thì số liệu báo cáo đã lưu vẫn giữ loại đó, dù thành tích đã xóa hết. Đã xóa số liệu tính sẵn cùng với loại thành tích.
 
+Người sửa hồ sơ cũng lập được phiếu quỹ, gặp sau đợt 9: báo cáo ghi thủ quỹ lập phiếu nhưng ai có quyền Sửa cũng lập, sửa, xóa phiếu được. Đã tách vai thủ quỹ cho từng cây; ngoài chủ cây chỉ thủ quỹ ghi được sổ quỹ.
+
 ## 12. Lưu ý khi nâng cấp
 
+- Migration `tree_treasurer` thêm cột `laThuQuy` vào CHIASECAY. Người được mời quyền Sửa không còn lập được phiếu quỹ cho tới khi chủ cây tích Thủ quỹ ở hộp Chia sẻ. Tài khoản quản trị gắn thẳng vào cây và từng lập phiếu ở đó thì thành thủ quỹ; file sao lưu cũ khi khôi phục cũng theo quy tắc này.
 - Migration `role_names` đổi tên hiển thị ba nhóm quyền thành Quản trị viên, Thành viên hệ thống, Khách. Mã nhóm và quyền giữ nguyên. File sao lưu cũ khi khôi phục cũng được đổi tên như vậy.
 - Migration `tree_catalogs` thêm cột `maCayGiaPha` vào 7 bảng danh mục. Mục đang có thành mục chung. Nhóm Thành viên được mở màn Danh mục để chủ cây thêm mục riêng; mục chung và tham số chỉ nhóm Quản trị sửa được.
 - Migration `split_condolence_visit` tách khoản chi "Phúng viếng & thăm hỏi hiếu hỷ": phiếu của người còn sống (hoặc lập trước ngày mất) chuyển sang "Thăm hỏi, hiếu hỷ", mã phiếu, ngày và số tiền giữ nguyên. File sao lưu cũ khi khôi phục cũng được tách như vậy.

@@ -2,9 +2,9 @@ import { Router } from 'express';
 import {
   requireAuth,
   requireFundView,
+  requireFundWrite,
   requireLinkedMember,
   requirePermission,
-  requireTreeAccess,
   requireWritePermission,
 } from '../middleware/auth.middleware.js';
 import {
@@ -40,7 +40,7 @@ fundRouter.post(
   '/trees/:treeId/fund/receipts',
   requireAuth,
   requireWritePermission('quy-dong-ho'),
-  requireTreeAccess,
+  requireFundWrite,
   requireLinkedMember,
   asyncHandler(async (req, res) => {
     const created = await createReceipt(
@@ -61,7 +61,7 @@ fundRouter.put(
   '/trees/:treeId/fund/receipts/:id',
   requireAuth,
   requireWritePermission('quy-dong-ho'),
-  requireTreeAccess,
+  requireFundWrite,
   requireLinkedMember,
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
@@ -79,7 +79,7 @@ fundRouter.delete(
   '/trees/:treeId/fund/receipts/:id',
   requireAuth,
   requireWritePermission('quy-dong-ho'),
-  requireTreeAccess,
+  requireFundWrite,
   requireLinkedMember,
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
@@ -102,7 +102,7 @@ fundRouter.post(
   '/trees/:treeId/fund/disbursements',
   requireAuth,
   requireWritePermission('quy-dong-ho'),
-  requireTreeAccess,
+  requireFundWrite,
   requireLinkedMember,
   asyncHandler(async (req, res) => {
     const created = await createDisbursement(
@@ -123,7 +123,7 @@ fundRouter.put(
   '/trees/:treeId/fund/disbursements/:id',
   requireAuth,
   requireWritePermission('quy-dong-ho'),
-  requireTreeAccess,
+  requireFundWrite,
   requireLinkedMember,
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
@@ -141,7 +141,7 @@ fundRouter.delete(
   '/trees/:treeId/fund/disbursements/:id',
   requireAuth,
   requireWritePermission('quy-dong-ho'),
-  requireTreeAccess,
+  requireFundWrite,
   requireLinkedMember,
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
