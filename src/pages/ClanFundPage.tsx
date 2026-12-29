@@ -855,9 +855,8 @@ export const ClanFundPage: React.FC = () => {
 
       {/* Fund Ledger */}
       <HeritageCard
+        className="mb-6"
         title="Sổ quỹ thu chi"
-        badge={periodValid ? `${ledgerRows.length} chứng từ` : 'Bộ lọc chưa hợp lệ'}
-        subtitle={periodValid && criteria !== periodLabel(ALL_TIME) ? criteria : undefined}
         bodyClassName="p-0"
       >
         <div className="flex flex-wrap items-start gap-3 px-5 py-4">
@@ -888,7 +887,7 @@ export const ClanFundPage: React.FC = () => {
           />
         </div>
         {periodValid && (
-          <dl className="grid grid-cols-2 border-y border-line bg-well md:grid-cols-4">
+          <dl className="grid grid-cols-2 border-y border-line bg-well last:rounded-b-panel last:border-b-0 md:grid-cols-4">
             {periodTotals.map(([label, amount]) => (
               <div key={label} className="px-5 py-2.5">
                 <dt className="text-sm text-muted">{label}</dt>
@@ -901,11 +900,19 @@ export const ClanFundPage: React.FC = () => {
         )}
         {charts && (
           <div
-            className={`grid grid-cols-1 gap-x-8 gap-y-6 border-b border-line px-5 py-4 ${flow.length <= 6 ? 'xl:grid-cols-2' : ''}`}
+            className={`grid grid-cols-1 gap-x-8 gap-y-6 px-5 py-4 ${flow.length <= 6 ? 'xl:grid-cols-2' : ''}`}
           >
             {charts}
           </div>
         )}
+      </HeritageCard>
+
+      <HeritageCard
+        title="Danh sách phiếu"
+        badge={periodValid ? `${ledgerRows.length} chứng từ` : 'Bộ lọc chưa hợp lệ'}
+        subtitle={periodValid && criteria !== periodLabel(ALL_TIME) ? criteria : undefined}
+        bodyClassName="p-0"
+      >
         <div className="table-scroll">
           <table className="archival-table">
             <thead>
