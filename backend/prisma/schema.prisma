@@ -420,7 +420,7 @@ model QuyTacXungHo {
 model ChiaSeCay {
   maCayGiaPha String
   tenDangNhap String
-  /// "Xem", "Sửa" (hồ sơ) hoặc "Thủ quỹ" (chỉ sổ quỹ)
+  /// "Xem", "Sửa" (hồ sơ) hoặc "Thủ quỹ" (hồ sơ và sổ quỹ)
   quyen       String
   /// "Chờ đồng ý" hoặc "Đã đồng ý"; từ chối, rời cây hoặc thu hồi thì xóa dòng
   trangThai   String  @default("Chờ đồng ý")

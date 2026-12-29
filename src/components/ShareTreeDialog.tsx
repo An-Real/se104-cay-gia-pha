@@ -228,7 +228,7 @@ export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }>
                     onChange={(e) =>
                       void changeShare(share, { quyen: e.target.value as QuyenChiaSe })
                     }
-                    className="heritage-input !w-52"
+                    className="heritage-input !w-64"
                   >
                     {ROLE_OPTIONS.map(([value, label]) => (
                       <option key={value} value={value}>

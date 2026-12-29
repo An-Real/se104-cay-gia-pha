@@ -61,27 +61,27 @@ export interface TreeAccess {
   quaLoiMoi?: boolean;
 }
 
-export const canEditTree = (access?: TreeAccess) =>
-  access?.quyen === 'Chủ sở hữu' || access?.quyen === 'Được biên tập';
-
-/** Lập, sửa, xóa phiếu thu chi: chủ cây và thủ quỹ. Thủ quỹ chỉ lo sổ quỹ, không nhập hồ sơ. */
+/** Lập, sửa, xóa phiếu thu chi: chủ cây và thủ quỹ. */
 export const canEditFund = (access?: TreeAccess) =>
   access?.quyen === 'Chủ sở hữu' || access?.quyen === 'Thủ quỹ';
 
-/** Sổ quỹ dành cho thủ quỹ, người trong họ (đã gắn với một thành viên) và người được sửa cây. */
+/** Nhập và sửa hồ sơ. Thủ quỹ cũng làm được, và thêm việc ghi sổ quỹ. */
+export const canEditTree = (access?: TreeAccess) =>
+  canEditFund(access) || access?.quyen === 'Được biên tập';
+
+/** Sổ quỹ dành cho người trong họ (đã gắn với một thành viên) và người được sửa cây. */
 export const canViewFund = (access?: TreeAccess) =>
-  canEditTree(access) || canEditFund(access) || Boolean(access?.maThanhVien);
+  canEditTree(access) || Boolean(access?.maThanhVien);
 
 /** Người lạ xem cây công khai: không thấy quỹ, sự kiện, báo cáo và thông tin riêng của người còn sống. */
 export const isPublicOnly = (access?: TreeAccess) => access?.quyen === 'Công khai';
 
 /**
  * Ẩn thông tin riêng của người còn sống: với người lạ, và với người được mời chỉ xem mà không gắn
- * với ai trong cây. Người trong họ và người được sửa cây vẫn thấy đủ; thủ quỹ cũng vậy vì khoản chi
- * mừng thọ, phúng viếng dựa vào tuổi và ngày sinh, ngày mất.
+ * với ai trong cây. Người trong họ và người được sửa cây vẫn thấy đủ.
  */
 export const hidesLivingDetails = (access?: TreeAccess) =>
-  !canEditTree(access) && !canEditFund(access) && !access?.maThanhVien;
+  !canEditTree(access) && !access?.maThanhVien;
 
 /**
  * Các cây của riêng tài khoản: cây mình tạo, cây đã nhận lời mời và cây có thành viên được quản trị
@@ -115,7 +115,6 @@ export async function listTreeAccess(auth: AuthContext): Promise<Map<string, Tre
   for (const share of shares) {
     const current = access.get(share.maCayGiaPha);
     access.set(share.maCayGiaPha, {
-      // Chủ cây giao làm thủ quỹ thì chỉ là thủ quỹ, kể cả khi được quản trị gắn thẳng vào cây
       quyen:
         share.quyen === 'Thủ quỹ'
           ? 'Thủ quỹ'

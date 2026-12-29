@@ -192,10 +192,10 @@ export const requireTreeMember = requireTree(
   (name) => `Lịch sự kiện và báo cáo của cây "${name}" chỉ dành cho người được chủ cây mời.`
 );
 
-/** Xem sổ quỹ: thủ quỹ, người trong họ và người được sửa cây. */
+/** Xem sổ quỹ: người trong họ và người được sửa cây. */
 export const requireFundView = requireTree(
   canViewFund,
-  (name) => `Sổ quỹ của cây "${name}" chỉ dành cho thủ quỹ, người trong họ và người được sửa cây.`
+  (name) => `Sổ quỹ của cây "${name}" chỉ dành cho người trong họ và người được sửa cây.`
 );
 
 /** Lập, sửa, xóa phiếu thu chi: chủ cây và thủ quỹ. */
@@ -204,7 +204,7 @@ export const requireFundWrite = requireTree(
   (name) => `Chỉ chủ cây và thủ quỹ của "${name}" lập, sửa, xóa được phiếu thu chi.`
 );
 
-/** Thêm, sửa, xóa dữ liệu trong cây: chủ cây hoặc người được mời với quyền Sửa. */
+/** Thêm, sửa, xóa dữ liệu trong cây: chủ cây, người được mời với quyền Sửa hoặc Thủ quỹ. */
 export const requireTreeAccess = requireTree(
   canEditTree,
   (name) => `Bạn chỉ được xem cây gia phả "${name}", không được sửa.`

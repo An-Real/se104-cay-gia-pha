@@ -11,7 +11,7 @@ export const ROLE_NAMES: Record<QuyenChiaSe, string> = {
 export const ROLE_OPTIONS: Array<[QuyenChiaSe, string]> = [
   ['Xem', `${ROLE_NAMES.Xem} (chỉ xem)`],
   ['Sửa', `${ROLE_NAMES.Sửa} (sửa hồ sơ)`],
-  ['Thủ quỹ', `${ROLE_NAMES['Thủ quỹ']} (lập phiếu)`],
+  ['Thủ quỹ', `${ROLE_NAMES['Thủ quỹ']} (sửa hồ sơ, lập phiếu)`],
 ];
 
 /** Vai của người đang đăng nhập trên một cây được mời vào. */

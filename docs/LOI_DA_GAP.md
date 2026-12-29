@@ -209,7 +209,7 @@ Người sửa hồ sơ cũng lập được phiếu quỹ, gặp sau đợt 9: 
 
 ## 12. Lưu ý khi nâng cấp
 
-- Migration `treasurer_role` đổi thủ quỹ từ ô đánh dấu thành một vai riêng (cột `quyen` = "Thủ quỹ", bỏ cột `laThuQuy`): thủ quỹ chỉ ghi sổ quỹ, không sửa hồ sơ, và không cần gắn với ai trong cây. Phiếu thu chi thêm cột `nguoiLap` là tài khoản lập phiếu; phiếu cũ vẫn hiện tên thủ quỹ đã ghi. Tài khoản đã lập phiếu thì không xóa được, chỉ khóa.
+- Migration `treasurer_role` đổi thủ quỹ từ ô đánh dấu thành một vai riêng (cột `quyen` = "Thủ quỹ", bỏ cột `laThuQuy`): thủ quỹ sửa được hồ sơ như Thành viên, thêm việc ghi sổ quỹ, và không cần gắn với ai trong cây. Phiếu thu chi thêm cột `nguoiLap` là tài khoản lập phiếu; phiếu cũ vẫn hiện tên thủ quỹ đã ghi. Tài khoản đã lập phiếu thì không xóa được, chỉ khóa.
 - Migration `tree_treasurer` thêm cột `laThuQuy` vào CHIASECAY. Người được mời quyền Sửa không còn lập được phiếu quỹ cho tới khi chủ cây tích Thủ quỹ ở hộp Chia sẻ. Tài khoản quản trị gắn thẳng vào cây và từng lập phiếu ở đó thì thành thủ quỹ; file sao lưu cũ khi khôi phục cũng theo quy tắc này.
 - Migration `role_names` đổi tên hiển thị ba nhóm quyền thành Quản trị viên, Thành viên hệ thống, Khách. Mã nhóm và quyền giữ nguyên. File sao lưu cũ khi khôi phục cũng được đổi tên như vậy.
 - Migration `tree_catalogs` thêm cột `maCayGiaPha` vào 7 bảng danh mục. Mục đang có thành mục chung. Nhóm Thành viên được mở màn Danh mục để chủ cây thêm mục riêng; mục chung và tham số chỉ nhóm Quản trị sửa được.

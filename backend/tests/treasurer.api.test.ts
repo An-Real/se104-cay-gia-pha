@@ -77,20 +77,20 @@ test('Người được sửa hồ sơ xem được quỹ nhưng không ghi đư
   assert.deepEqual([tree.quyen, tree.thuocQuanLy, tree.xemQuy, tree.ghiQuy], ['Được biên tập', true, true, false]);
 });
 
-test('Thủ quỹ chỉ ghi được sổ quỹ, không sửa hồ sơ, thành tích, sự kiện, danh mục', async () => {
+test('Thủ quỹ làm được mọi việc của Thành viên và ghi được sổ quỹ, không sửa danh mục, quyền', async () => {
   assert.equal((await call('PUT', SHARE, admin, { quyen: 'Thủ quỹ' })).status, 200);
   assert.deepEqual(await writeAll(hung), ALLOWED);
-  assert.equal((await editMember(hung)).status, 403);
+  assert.equal((await editMember(hung)).status, 200);
   const achievement = { maThanhVien: 'TV015', maLoaiThanhTich: 'LTT01', ngayPhatSinh: '2024-05-05' };
-  assert.equal((await call('POST', `${TREE}/achievements`, hung, achievement)).status, 403);
-  assert.equal((await call('POST', `${TREE}/events/scan-longevity`, hung, { year: 2030 })).status, 403);
+  assert.equal((await call('POST', `${TREE}/achievements`, hung, achievement)).status, 201);
+  assert.equal((await call('POST', `${TREE}/events/scan-longevity`, hung, { year: 2030 })).status, 200);
   const reason = { tenLoaiThuChi: 'Chi riêng', phanLoai: 'Chi', dinhMucChi: null };
   assert.equal((await call('POST', `${TREE}/catalogs/loaiThuChi`, hung, reason)).status, 403);
   assert.equal((await call('PUT', SHARE, hung, { quyen: 'Sửa' })).status, 403);
   const other = await call('POST', '/trees/CGP02/fund/receipts', hung, { ...receipt, memberId: 'TV021' });
   assert.equal(other.status, 403);
   const tree = await treeOf(hung);
-  assert.deepEqual([tree.quyen, tree.thuocQuanLy, tree.ghiQuy], ['Thủ quỹ', false, true]);
+  assert.deepEqual([tree.quyen, tree.thuocQuanLy, tree.ghiQuy], ['Thủ quỹ', true, true]);
 });
 
 test('Thủ quỹ không cần là người trong cây; phiếu ghi tên tài khoản, có gắn thì ghi tên trong cây', async () => {
@@ -132,10 +132,10 @@ test('Đổi lại thành chỉ xem thì hết ghi được sổ', async () => {
   assert.deepEqual(await writeAll(hung), DENIED);
 });
 
-test('Tài khoản quản trị gắn thẳng vào cây là thủ quỹ thì chỉ lo quỹ, thôi thủ quỹ thì không ghi được sổ', async () => {
+test('Tài khoản quản trị gắn thẳng vào cây thôi làm thủ quỹ thì không ghi được sổ quỹ', async () => {
   assert.deepEqual(await writeAll(admin), ALLOWED);
   assert.deepEqual(await writeAll(lan), ALLOWED);
-  assert.equal((await editMember(lan)).status, 403, 'thủ quỹ thì không sửa hồ sơ');
+  assert.equal((await editMember(lan)).status, 200);
   assert.equal((await call('DELETE', `${TREE}/shares/thuquy_lan`, admin)).status, 200);
   assert.deepEqual(await writeAll(lan), DENIED);
   assert.equal((await editMember(lan)).status, 200);
