@@ -27,7 +27,7 @@ export function availableOn(day: string, receipts: PhieuThuQuy[], expenses: Phie
 
 /**
  * Tiền phúng viếng đã chi cho một người từ ngày mất và các phiếu đã lập; định mức QĐ8 tính trên tổng này.
- * Người còn sống thì chưa có khoản phúng viếng nào.
+ * Người còn sống thì không có khoản phúng viếng nào, chỉ có thăm hỏi, hiếu hỷ.
  */
 export function condolencePaid(
   death: KetThuc | undefined,

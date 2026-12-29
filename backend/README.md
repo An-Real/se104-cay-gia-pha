@@ -38,7 +38,7 @@ Route tách theo phân hệ trong `src/routes/`: thành viên, thành tích, k�
 - Tham số (`/api/settings/params`) có ngày áp dụng; đổi giá trị thì ngày áp dụng là hôm nay, phiếu và hồ sơ cũ không tính lại. Chỉ sửa, không xóa.
 - Phiếu chi khen thưởng gửi `achievementId`; mỗi thành tích chỉ được thưởng một lần và không xóa được khi đã thưởng.
 - Số dư quỹ được kiểm tra theo từng ngày, cả khi lập, sửa phiếu lẫn khi xóa phiếu thu.
-- Định mức chi là cột `dinhMucChi` của LOAITHUCHI, để trống là không giới hạn: mỗi phiếu không vượt định mức; riêng phúng viếng tính tổng tiền cho một người, dù chia thành nhiều phiếu. Khen thưởng dùng `dinhMucKhenThuong` của LOAITHANHTICH. Sửa phiếu cũ mà giữ nguyên số tiền thì không bị định mức mới chặn.
+- Định mức chi là cột `dinhMucChi` của LOAITHUCHI, để trống là không giới hạn: mỗi phiếu không vượt định mức; riêng phúng viếng tính tổng tiền cho một người, dù chia thành nhiều phiếu. Phúng viếng chỉ chi cho người đã mất, từ ngày mất trở đi; người còn sống dùng khoản "Thăm hỏi, hiếu hỷ". Khen thưởng dùng `dinhMucKhenThuong` của LOAITHANHTICH. Sửa phiếu cũ mà giữ nguyên số tiền thì không bị định mức mới chặn.
 - Không ghi được hai thành tích trùng người, loại, ngày và nội dung.
 - Ghi nhận kết thúc thì sự kiện sắp tới do người đó chủ trì chuyển sang người chủ trì mới, lễ mừng thọ sau ngày mất bị bỏ. Xóa hồ sơ kết thúc không đưa các sự kiện này về như cũ.
 - Xóa hồ sơ kết thúc thì thành viên trở lại "Còn sống" và lễ giỗ tự tạo bị xóa theo; còn phiếu chi phúng viếng cho người đó thì không xóa được.

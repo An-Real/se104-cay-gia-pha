@@ -139,8 +139,9 @@ async function main() {
       { maLoaiThuChi: 'LTC02', tenLoaiThuChi: 'Công đức tu bổ Từ đường', phanLoai: 'Thu' },
       { maLoaiThuChi: 'LTC03', tenLoaiThuChi: 'Đóng góp Quỹ chung dòng họ', phanLoai: 'Thu' },
       { maLoaiThuChi: 'LTC04', tenLoaiThuChi: 'Khen thưởng thành tích khuyến học', phanLoai: 'Chi' },
-      { maLoaiThuChi: 'LTC05', tenLoaiThuChi: 'Phúng viếng & thăm hỏi hiếu hỷ', phanLoai: 'Chi', dinhMucChi: 2000000 },
+      { maLoaiThuChi: 'LTC05', tenLoaiThuChi: 'Phúng viếng', phanLoai: 'Chi', dinhMucChi: 2000000 },
       { maLoaiThuChi: 'LTC06', tenLoaiThuChi: 'Chi tổ chức lễ giỗ tổ & mừng thọ', phanLoai: 'Chi' },
+      { maLoaiThuChi: 'LTC07', tenLoaiThuChi: 'Thăm hỏi, hiếu hỷ', phanLoai: 'Chi', dinhMucChi: 2000000 },
     ],
   });
 

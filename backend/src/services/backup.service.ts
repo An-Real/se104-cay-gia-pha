@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
+import { nextCode } from '../utils/codeGen.js';
 import { AppError } from '../utils/errors.js';
 import { isCondolenceReason, isRewardReason } from '../utils/fundReasons.js';
 import { writeLock } from '../utils/lock.js';
@@ -50,6 +51,9 @@ const TABLES = [
 const OPTIONAL_TABLES = new Set<string>(['chiaSeCay']);
 
 const OLD_CONDOLENCE_PARAM = 'DinhMucPhungVieng';
+const OLD_CONDOLENCE_NAME = 'Phúng viếng & thăm hỏi hiếu hỷ';
+const CONDOLENCE_NAME = 'Phúng viếng';
+const VISIT_NAME = 'Thăm hỏi, hiếu hỷ';
 
 const KEEP: Record<BackupKind, number> = { auto: 14, manual: 30, 'pre-restore': 10 };
 const FILE_PATTERN = /^giaphaviet-(\d{8}T\d{9}Z)-(auto|manual|pre-restore)\.json$/;
@@ -126,6 +130,41 @@ function moveOldCondolenceQuota(snapshot: Snapshot): Snapshot {
   };
 }
 
+/**
+ * File tạo khi phúng viếng và thăm hỏi còn chung một khoản chi: tách thành hai khoản,
+ * theo đúng quy tắc của migration split_condolence_visit.
+ */
+function splitOldCondolence(snapshot: Snapshot): Snapshot {
+  const reasons = snapshot.loaiThuChi;
+  const old = reasons.find((row) => row.tenLoaiThuChi === OLD_CONDOLENCE_NAME);
+  if (!old) return snapshot;
+  const visit = reasons.find((row) => row.tenLoaiThuChi === VISIT_NAME) ?? {
+    ...old,
+    maLoaiThuChi: nextCode('LTC', reasons.map((row) => String(row.maLoaiThuChi)), 2),
+    tenLoaiThuChi: VISIT_NAME,
+  };
+  const renamed = reasons.some((row) => row.tenLoaiThuChi === CONDOLENCE_NAME)
+    ? old
+    : { ...old, tenLoaiThuChi: CONDOLENCE_NAME };
+  const deathDayOf = new Map(
+    snapshot.ketThuc.map((row) => [row.maThanhVien, String(row.ngayGioMat).slice(0, 10)])
+  );
+  return {
+    ...snapshot,
+    loaiThuChi: [
+      ...reasons.filter((row) => row !== old && row !== visit),
+      renamed,
+      visit,
+    ],
+    phieuChiQuy: snapshot.phieuChiQuy.map((row) => {
+      if (row.maLoaiThuChi !== old.maLoaiThuChi) return row;
+      const deathDay = deathDayOf.get(row.maThanhVienNhan);
+      const isCondolence = deathDay !== undefined && deathDay <= String(row.ngayChi);
+      return isCondolence ? row : { ...row, maLoaiThuChi: visit.maLoaiThuChi };
+    }),
+  };
+}
+
 /** Chỉ giữ các cột có trong lược đồ và kiểm tra kiểu của từng cột. */
 function parseSnapshot(payload: unknown): Snapshot {
   const file = payload as { schemaVersion?: unknown; database?: unknown } | null;
@@ -168,7 +207,7 @@ function parseSnapshot(payload: unknown): Snapshot {
   const linksRecorded = (database.phieuChiQuy as Row[]).some((row) => 'maGhiNhan' in row);
   const linked = linksRecorded ? snapshot : linkOldRewards(snapshot);
   const quotaRecorded = (database.loaiThuChi as Row[]).some((row) => 'dinhMucChi' in row);
-  return quotaRecorded ? linked : moveOldCondolenceQuota(linked);
+  return splitOldCondolence(quotaRecorded ? linked : moveOldCondolenceQuota(linked));
 }
 
 async function readDatabase(): Promise<Snapshot> {

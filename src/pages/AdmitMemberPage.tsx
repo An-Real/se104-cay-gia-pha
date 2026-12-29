@@ -32,7 +32,12 @@ import {
   PageHeader,
   StatusBadge,
 } from '../components/ui/Primitives';
-import { EditButton, FormActions, SecondaryButton } from '../components/ui/actions';
+import {
+  EditButton,
+  FormActions,
+  ResetFilterButton,
+  SecondaryButton,
+} from '../components/ui/actions';
 
 interface FeedbackState {
   type: 'success' | 'error' | 'info';
@@ -778,17 +783,19 @@ export const AdmitMemberPage: React.FC = () => {
             ? `${matchedMembers.length}/${membersInTree.length} thành viên`
             : `${membersInTree.length} thành viên`
         }
+        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
         bodyClassName="p-0"
       >
-        <div className="px-5 py-3">
-          <input
-            type="search"
-            aria-label="Lọc danh sách thành viên"
-            placeholder="Lọc theo họ tên hoặc mã"
-            value={listQuery}
-            onChange={(e) => setListQuery(e.target.value)}
-            className="heritage-input max-w-xs"
-          />
+        <div className="px-5 py-4">
+          <Field label="Họ tên hoặc mã thành viên" className="w-full sm:w-72">
+            <input
+              type="search"
+              value={listQuery}
+              onChange={(e) => setListQuery(e.target.value)}
+              placeholder="Ví dụ: khanh linh"
+              className="heritage-input"
+            />
+          </Field>
         </div>
         <div className="table-scroll">
           <table className="archival-table">

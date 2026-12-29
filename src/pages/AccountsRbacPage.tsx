@@ -1,8 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Lock, LockOpen } from 'lucide-react';
 import { useGenealogy } from '../store/GenealogyContext';
 import type { ChucNang, ScreenId, TrangThaiTaiKhoan } from '../types/models';
-import { formatDateVN } from '../utils/format';
+import { foldText, formatDateVN } from '../utils/format';
 import {
   checkNewPassword,
   collectErrors,
@@ -22,13 +22,20 @@ import {
   type RoleWithPermissions,
 } from '../services/authApi';
 import { useUnsaved } from '../hooks/useUnsaved';
+import { useEntryState } from '../hooks/useEntryState';
 import { usePaged } from '../hooks/usePaged';
 import { BackupPanel } from '../components/BackupPanel';
 import { DeleteButton, FeedbackDialog, ModalDialog } from '../components/ui/Dialog';
 import { Field, HeritageForm } from '../components/ui/Field';
 import { Pager } from '../components/ui/Pager';
 import { FeedbackBanner, HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
-import { AddButton, EditButton, FormActions, IconButton } from '../components/ui/actions';
+import {
+  AddButton,
+  EditButton,
+  FormActions,
+  IconButton,
+  ResetFilterButton,
+} from '../components/ui/actions';
 
 const GUEST_BLOCKED = new Set<ScreenId>([
   'tiep-nhan',
@@ -44,7 +51,17 @@ export const AccountsRbacPage: React.FC = () => {
   const { db, currentUser, refreshDatabase, syncRolePermissions } = useGenealogy();
 
   const [accounts, setAccounts] = useState<ApiAccount[]>([]);
-  const paged = usePaged('tai-khoan', accounts, accountId);
+  const [listQuery, setListQuery] = useEntryState('tai-khoan-tim', '');
+  const matchedAccounts = useMemo(() => {
+    const query = foldText(listQuery);
+    if (!query) return accounts;
+    return accounts.filter((tk) =>
+      [tk.tenDangNhap, tk.hoTenHienThi, tk.maThanhVien, tk.thanhVien?.hoTen].some((text) =>
+        foldText(text ?? '').includes(query)
+      )
+    );
+  }, [accounts, listQuery]);
+  const paged = usePaged('tai-khoan', matchedAccounts, accountId, listQuery);
   const [roles, setRoles] = useState<RoleWithPermissions[]>([]);
   const [functionsList, setFunctionsList] = useState<ChucNang[]>([]);
   const [loading, setLoading] = useState(true);
@@ -186,6 +203,8 @@ export const AccountsRbacPage: React.FC = () => {
       setModalOpen(false);
       setFeedback({ type: 'success', message: res.message });
       await loadData();
+      // Ô tìm đang che mất tài khoản vừa thêm thì bỏ tìm để thấy ngay
+      if (!isEdit) setListQuery('');
       paged.reveal(res.data?.tenDangNhap ?? tenDangNhap);
       void refreshDatabase();
     } finally {
@@ -298,9 +317,25 @@ export const AccountsRbacPage: React.FC = () => {
       <HeritageCard
         className="mb-6"
         title="Danh sách tài khoản"
-        badge={`${accounts.length} tài khoản`}
+        badge={
+          listQuery.trim()
+            ? `${matchedAccounts.length}/${accounts.length} tài khoản`
+            : `${accounts.length} tài khoản`
+        }
+        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
         bodyClassName="p-0"
       >
+        <div className="px-5 py-4">
+          <Field label="Tên tài khoản hoặc thành viên" className="w-full sm:w-72">
+            <input
+              type="search"
+              value={listQuery}
+              onChange={(e) => setListQuery(e.target.value)}
+              placeholder="Ví dụ: khanh linh"
+              className="heritage-input"
+            />
+          </Field>
+        </div>
         <div className="table-scroll">
           <table className="archival-table">
             <thead>
@@ -320,10 +355,14 @@ export const AccountsRbacPage: React.FC = () => {
                     Đang tải danh sách tài khoản...
                   </td>
                 </tr>
-              ) : accounts.length === 0 ? (
+              ) : matchedAccounts.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="cell-empty">
-                    {loadError ? 'Chưa tải được danh sách tài khoản.' : 'Chưa có tài khoản nào.'}
+                    {accounts.length > 0
+                      ? 'Không có tài khoản nào khớp với tên đang tìm.'
+                      : loadError
+                        ? 'Chưa tải được danh sách tài khoản.'
+                        : 'Chưa có tài khoản nào.'}
                   </td>
                 </tr>
               ) : (

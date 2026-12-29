@@ -119,11 +119,12 @@ export async function listEvents(
       query.onlyUpcoming === 'true' ? ev.nextAnniversary?.isUrgent : happensInYear(ev, year)
     );
 
-  enriched.sort((a, b) => {
-    const cmp = a.displaySolarDate.localeCompare(b.displaySolarDate);
-    if (cmp !== 0) return cmp;
-    return a.maSuKien.localeCompare(b.maSuKien);
-  });
+  const shownDate = (ev: (typeof enriched)[number]) =>
+    (query.onlyUpcoming === 'true' && ev.nextAnniversary?.solarIso) || ev.displaySolarDate;
+  enriched.sort(
+    (a, b) =>
+      shownDate(a).localeCompare(shownDate(b)) || a.maSuKien.localeCompare(b.maSuKien)
+  );
 
   return {
     treeId,

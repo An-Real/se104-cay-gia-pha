@@ -319,7 +319,7 @@ export const EventsAnniversaryPage: React.FC = () => {
         subtitle={activeTree?.tenCayGiaPha}
         criteria={[
           [
-            `Năm ${filterYear}`,
+            !onlyUpcoming && `Năm ${filterYear}`,
             filterType !== 'all' && `Loại sự kiện: ${filterType}`,
             filterMonthAL !== 'all' && `Tháng ${filterMonthAL} Âm lịch`,
             onlyUpcoming && `Chỉ gồm lễ giỗ trong ${reminderDays} ngày tới`,
@@ -478,7 +478,11 @@ export const EventsAnniversaryPage: React.FC = () => {
 
       {/* Events Table */}
       <HeritageCard
-        title={`Lịch giỗ và sự kiện năm ${filterYear}`}
+        title={
+          onlyUpcoming
+            ? `Lễ giỗ trong ${reminderDays} ngày tới`
+            : `Lịch giỗ và sự kiện năm ${filterYear}`
+        }
         badge={`${events.length} sự kiện`}
         headerRight={
           <ResetFilterButton
@@ -494,11 +498,14 @@ export const EventsAnniversaryPage: React.FC = () => {
       >
         <div className="no-print flex flex-wrap items-end gap-4 px-5 py-4">
           <Field className="w-32" label="Năm xem lịch">
+            {/* Giỗ sắp tới tính từ hôm nay, có thể sang đầu năm sau, nên không xét năm đang chọn */}
             <select
-              value={filterYear}
+              disabled={onlyUpcoming}
+              value={onlyUpcoming ? '' : filterYear}
               onChange={(e) => setFilterYear(Number(e.target.value))}
               className="heritage-input"
             >
+              {onlyUpcoming && <option value="">Không xét</option>}
               {yearOptions.map((y) => (
                 <option key={y} value={y}>
                   Năm {y}

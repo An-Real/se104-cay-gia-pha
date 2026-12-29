@@ -94,6 +94,13 @@ export const AchievementPage: React.FC = () => {
         (!filterYear || a.ngayPhatSinh.slice(0, 4) === filterYear)
     )
     .sort((a, b) => b.ngayPhatSinh.localeCompare(a.ngayPhatSinh));
+  // Chỉ liệt kê năm có thành tích; năm đang lọc vẫn giữ dù thành tích cuối của năm đó vừa bị xóa
+  const yearOptions = [
+    ...new Set([
+      ...treeAchievements.map((a) => a.ngayPhatSinh.slice(0, 4)),
+      ...(filterYear ? [filterYear] : []),
+    ]),
+  ].sort((a, b) => b.localeCompare(a));
   const paged = usePaged(
     'thanh-tich',
     filteredAchievements,
@@ -271,6 +278,14 @@ export const AchievementPage: React.FC = () => {
         className="mt-6"
         title="Thành tích đã ghi nhận"
         badge={`${filteredAchievements.length}/${treeAchievements.length} thành tích`}
+        headerRight={
+          <ResetFilterButton
+            onClick={() => {
+              setFilterType('');
+              setFilterYear('');
+            }}
+          />
+        }
         bodyClassName="p-0"
       >
         <div className="flex flex-wrap items-end gap-4 px-5 py-4">
@@ -289,21 +304,19 @@ export const AchievementPage: React.FC = () => {
             </select>
           </Field>
           <Field label="Năm" className="w-full sm:w-32">
-            <input
-              type="number"
+            <select
               className="heritage-input"
               value={filterYear}
               onChange={(e) => setFilterYear(e.target.value)}
-              placeholder="Tất cả"
-            />
+            >
+              <option value="">Tất cả</option>
+              {yearOptions.map((year) => (
+                <option key={year} value={year}>
+                  Năm {year}
+                </option>
+              ))}
+            </select>
           </Field>
-          <ResetFilterButton
-            className="ml-auto"
-            onClick={() => {
-              setFilterType('');
-              setFilterYear('');
-            }}
-          />
         </div>
         <div className="table-scroll">
           <table className="archival-table">

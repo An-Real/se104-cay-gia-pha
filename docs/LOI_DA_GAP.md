@@ -195,8 +195,15 @@ Lỗi bố cục gặp sau đợt 9: ở màn Tra cứu thành viên và màn L�
 
 Bộ lọc quá dài gặp sau đợt 9: màn Tra cứu thành viên hiện một lúc chín ô lọc và sắp xếp, đẩy bảng xuống thấp. Đã chỉ để Họ tên hoặc mã, Đời, Trạng thái; Quê quán, Nghề nghiệp, Giới tính, Năm sinh nằm trong nút "Lọc thêm", nút ghi số ô đang lọc. Sắp xếp bằng cách bấm tiêu đề cột Họ tên, Ngày sinh, Đời.
 
+Lỗi phúng viếng vượt định mức gặp sau đợt 9: khoản chi "Phúng viếng & thăm hỏi hiếu hỷ" gộp hai việc khác nhau, nên lập được nhiều phiếu phúng viếng cho một người còn sống mà định mức mỗi người không chặn. Đã tách thành "Phúng viếng" (chỉ cho người đã mất, từ ngày mất trở đi, tổng mỗi người không quá định mức) và "Thăm hỏi, hiếu hỷ" (định mức tính từng phiếu).
+
+Lỗi lịch giỗ sai năm gặp sau đợt 9: chọn năm 2025 rồi tích "Giỗ trong 7 ngày tới" thì tiêu đề ghi 2025 nhưng bảng hiện giỗ cuối 2026, đầu 2027, và giỗ đầu năm sau xếp trước giỗ cuối năm nay. Giỗ sắp tới tính từ hôm nay nên không phụ thuộc năm đang xem. Đã đổi tiêu đề và bản in thành "Lễ giỗ trong 7 ngày tới", khóa ô Năm khi đang tích, và xếp theo ngày giỗ sắp tới.
+
+Bộ lọc không nhất quán gặp sau đợt 9: màn Thành tích để nút Làm mới trong hàng ô lọc và bắt gõ năm; màn Tiếp nhận có ô tìm không nhãn, không nút Làm mới; màn Kết thúc và Tài khoản không có ô tìm. Đã làm theo mẫu của màn Tra cứu và Lịch giỗ: ô lọc có nhãn, nút "Làm mới bộ lọc" ở góc phải tiêu đề khung, năm thì chọn trong danh sách.
+
 ## 12. Lưu ý khi nâng cấp
 
+- Migration `split_condolence_visit` tách khoản chi "Phúng viếng & thăm hỏi hiếu hỷ": phiếu của người còn sống (hoặc lập trước ngày mất) chuyển sang "Thăm hỏi, hiếu hỷ", mã phiếu, ngày và số tiền giữ nguyên. File sao lưu cũ khi khôi phục cũng được tách như vậy.
 - Migration `expense_quota_column` chuyển giá trị `DinhMucPhungVieng` đang đặt sang khoản chi phúng viếng rồi xóa tham số cũ. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.
 - Sau migration `share_trees`, mọi cây đang có đều thành riêng tư. Chủ cây vào Quản lý đa phả hệ, bấm Chia sẻ để mời người hoặc bật công khai cho khách xem.
 

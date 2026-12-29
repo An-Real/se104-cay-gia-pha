@@ -143,10 +143,23 @@ test('G07, G03: tổng phúng viếng một người không quá định mức; 
   assert.equal((await call('DELETE', deathUrl)).status, 200);
 });
 
-test('H01: phiếu thăm hỏi lúc còn sống không tính là phúng viếng', async () => {
-  const visit = { memberId: 'TV017', reasonId: 'LTC05', date: isoDay(-10), amount: 2_000_000 };
-  const before = await call('POST', `${FUND}/disbursements`, visit);
-  assert.equal(before.status, 201, before.message);
+test('Phúng viếng chỉ chi cho người đã mất từ ngày mất; người còn sống dùng khoản thăm hỏi, hiếu hỷ', async () => {
+  const url = `${FUND}/disbursements`;
+  const condolence = { memberId: 'TV017', reasonId: 'LTC05', date: isoDay(-4), amount: QUOTA };
+  assertFieldError(await call('POST', url, condolence), 400, 'memberId', /còn sống/);
+
+  // Thăm hỏi tính định mức theo từng phiếu, nên hai việc khác nhau thì hai phiếu
+  const visit = { ...condolence, reasonId: 'LTC07', date: isoDay(-10) };
+  const visits = [await call('POST', url, visit), await call('POST', url, visit)];
+  for (const row of visits) assert.equal(row.status, 201, row.message);
+  assertFieldError(await call('POST', url, { ...visit, amount: QUOTA + 1 }), 400, 'amount', /mỗi phiếu/);
+  assertFieldError(
+    await call('PUT', `${url}/${visits[0].data.maPhieuChi}`, { ...visit, reasonId: 'LTC05' }),
+    400,
+    'memberId',
+    /còn sống/
+  );
+
   const death = await call(
     'POST',
     `${TREE}/deaths`,
@@ -156,22 +169,24 @@ test('H01: phiếu thăm hỏi lúc còn sống không tính là phúng viếng'
   const deathUrl = `${TREE}/deaths/${death.data.death.maKetThuc}`;
   const { maThanhVien: _member, ...details } = deathOf('TV017', `${isoDay(-2)}T08:00`, 'TV012');
 
-  const condolence = await call('POST', `${FUND}/disbursements`, { ...visit, date: isoDay(-4) });
-  assert.equal(condolence.status, 201, condolence.message);
+  assertFieldError(await call('POST', url, { ...condolence, date: isoDay(-6) }), 400, 'date', /trước ngày/);
+  assertFieldError(await call('POST', url, { ...visit, date: isoDay(-4) }), 400, 'date', /sau ngày/);
+  const paid = await call('POST', url, condolence);
+  assert.equal(paid.status, 201, paid.message);
   assertFieldError(
     await call('PUT', deathUrl, details),
     400,
     'ngayGioMat',
-    new RegExp(condolence.data.maPhieuChi)
+    new RegExp(paid.data.maPhieuChi)
   );
   const blocked = await call('DELETE', deathUrl);
   assert.equal(blocked.status, 409);
-  assert.doesNotMatch(blocked.message, new RegExp(before.data.maPhieuChi));
+  assert.doesNotMatch(blocked.message, new RegExp(visits[0].data.maPhieuChi));
 
-  for (const row of [condolence, before]) {
-    const url = `${FUND}/disbursements/${row.data.maPhieuChi}`;
-    if (row === before) assert.equal((await call('DELETE', deathUrl)).status, 200);
-    assert.equal((await call('DELETE', url)).status, 200);
+  assert.equal((await call('DELETE', `${url}/${paid.data.maPhieuChi}`)).status, 200);
+  assert.equal((await call('DELETE', deathUrl)).status, 200);
+  for (const row of visits) {
+    assert.equal((await call('DELETE', `${url}/${row.data.maPhieuChi}`)).status, 200);
   }
 });
 
@@ -198,7 +213,7 @@ test('G17: định mức bằng 0 thì báo không chi được; phiếu cũ v�
 test('Định mức chi là cột của từng khoản chi: đặt thì có tác dụng, để trống thì không giới hạn', async () => {
   const catalog = '/settings/catalogs/loaiThuChi';
   const festival = { tenLoaiThuChi: 'Chi tổ chức lễ giỗ tổ & mừng thọ', phanLoai: 'Chi' };
-  const condolence = { tenLoaiThuChi: 'Phúng viếng & thăm hỏi hiếu hỷ', phanLoai: 'Chi' };
+  const condolence = { tenLoaiThuChi: 'Phúng viếng', phanLoai: 'Chi' };
   const spend = { memberId: 'TV012', reasonId: 'LTC06', date: today, amount: 1001 };
 
   assert.equal((await call('PUT', `${catalog}/LTC06`, { ...festival, dinhMucChi: 1000 })).status, 200);

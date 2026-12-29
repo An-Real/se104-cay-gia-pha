@@ -187,16 +187,12 @@ export const ClanFundPage: React.FC = () => {
 
   const deathOf = (memberId: string) => treeDeaths.find((k) => k.maThanhVien === memberId);
 
-  /** Điền sẵn phần định mức phúng viếng còn lại; người còn sống là phiếu thăm hỏi nên không ghi chú phúng viếng. */
+  /** Điền sẵn phần định mức phúng viếng còn lại của người đã mất. */
   const suggestCondolence = (memberId: string, quota: number | null | undefined) => {
-    const death = deathOf(memberId);
-    const { total } = condolencePaid(death, otherExpenses, chiReasons);
+    const { total } = condolencePaid(deathOf(memberId), otherExpenses, chiReasons);
     const remaining = (quota ?? 0) - total;
     setSoTien(remaining > 0 ? String(remaining) : '');
-    setGhiChu((note) => {
-      if (death) return note || CONDOLENCE_NOTE;
-      return note === CONDOLENCE_NOTE ? '' : note;
-    });
+    setGhiChu((note) => note || CONDOLENCE_NOTE);
   };
 
   const handleReasonChange = (code: string, memberId = maThanhVienGD) => {
@@ -204,6 +200,8 @@ export const ClanFundPage: React.FC = () => {
     setMaGhiNhan('');
     const reason = chiReasons.find((l) => l.maLoaiThuChi === code);
     if (reason && isCondolenceReason(reason)) {
+      // Phúng viếng chỉ chi cho người đã mất, nên người còn sống đang chọn được bỏ ra
+      if (memberId && !deathOf(memberId)) setMaThanhVienGD('');
       suggestCondolence(memberId, reason.dinhMucChi);
       return;
     }
@@ -297,11 +295,12 @@ export const ClanFundPage: React.FC = () => {
   const isReward = Boolean(selectedReason && isRewardReason(selectedReason));
   const isCondolence = Boolean(selectedReason && isCondolenceReason(selectedReason));
   const quota = isReward ? quotaOf(maGhiNhan) : (selectedReason?.dinhMucChi ?? undefined);
-  const death = deathOf(maThanhVienGD);
-  const paid =
-    isCondolence && death && ngayGD >= death.ngayGioMat.slice(0, 10)
-      ? condolencePaid(death, otherExpenses, chiReasons)
-      : { total: 0, codes: '' };
+  const recipients = isCondolence
+    ? treeMembers.filter((m) => deathOf(m.maThanhVien))
+    : treeMembers;
+  const paid = isCondolence
+    ? condolencePaid(deathOf(maThanhVienGD), otherExpenses, chiReasons)
+    : { total: 0, codes: '' };
   // Định mức mới không áp dụng lại cho phiếu cũ, nên số tiền đang có trên phiếu luôn giữ được
   const keepsQuotaTarget =
     editing?.memberId === maThanhVienGD &&
@@ -755,6 +754,7 @@ export const ClanFundPage: React.FC = () => {
                   label={isThu ? 'Người đóng góp' : 'Người nhận tiền'}
                   required
                   error={errors.memberId}
+                  hint={isCondolence ? 'Phúng viếng chỉ chi cho người đã mất' : undefined}
                 >
                   <select
                     value={maThanhVienGD}
@@ -762,9 +762,13 @@ export const ClanFundPage: React.FC = () => {
                     className="heritage-input"
                   >
                     <option value="">
-                      {treeMembers.length > 0 ? '— Chọn thành viên —' : 'Cây chưa có thành viên'}
+                      {recipients.length > 0
+                        ? '— Chọn thành viên —'
+                        : isCondolence
+                          ? 'Cây chưa có ai đã mất'
+                          : 'Cây chưa có thành viên'}
                     </option>
-                    {treeMembers.map((m) => (
+                    {recipients.map((m) => (
                       <option key={m.maThanhVien} value={m.maThanhVien}>
                         {m.hoTen} (Đời {m.doi})
                       </option>

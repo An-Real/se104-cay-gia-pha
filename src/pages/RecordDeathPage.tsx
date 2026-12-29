@@ -6,19 +6,25 @@ import { useGenealogy } from '../store/GenealogyContext';
 import type { KetThuc } from '../types/models';
 import { condolencePaid } from '../utils/fund';
 import { isCondolenceReason } from '../utils/fundReasons';
-import { formatDateTimeVN, isValidDateInput, nowDateTimeLocal } from '../utils/format';
+import { foldText, formatDateTimeVN, isValidDateInput, nowDateTimeLocal } from '../utils/format';
 import { formatLunarShort, solarIsoToLunar } from '../utils/lunar';
 import { focusFirstField, revealForm } from '../utils/revealForm';
 import { guardUnsaved } from '../utils/unsaved';
 import { checkDate, collectErrors, requireChoice, type FieldErrors } from '../utils/validate';
 import { useUnsaved } from '../hooks/useUnsaved';
+import { useEntryState } from '../hooks/useEntryState';
 import { usePaged } from '../hooks/usePaged';
 import { DateInput } from '../components/ui/DateInput';
 import { DeleteButton, FeedbackDialog } from '../components/ui/Dialog';
 import { Pager } from '../components/ui/Pager';
 import { Field, HeritageForm } from '../components/ui/Field';
 import { HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
-import { EditButton, FormActions, SecondaryButton } from '../components/ui/actions';
+import {
+  EditButton,
+  FormActions,
+  ResetFilterButton,
+  SecondaryButton,
+} from '../components/ui/actions';
 
 const DEFAULT_WORSHIP_PLACE = 'Từ đường dòng họ';
 
@@ -94,7 +100,17 @@ export const RecordDeathPage: React.FC = () => {
   const anniversaryOf = (record: KetThuc) =>
     treeEvents.find((e) => e.loaiSuKien === 'Giỗ' && e.maNhanVatChinh === record.maThanhVien);
 
-  const paged = usePaged('ket-thuc', treeDeaths, deathId, activeTreeId);
+  const [listQuery, setListQuery] = useEntryState('ket-thuc-tim', '');
+  const matchedDeaths = useMemo(() => {
+    const query = foldText(listQuery);
+    if (!query) return treeDeaths;
+    return treeDeaths.filter((k) =>
+      [k.maKetThuc, k.maThanhVien, memberById.get(k.maThanhVien)?.hoTen ?? ''].some((text) =>
+        foldText(text).includes(query)
+      )
+    );
+  }, [treeDeaths, memberById, listQuery]);
+  const paged = usePaged('ket-thuc', matchedDeaths, deathId, `${activeTreeId}|${listQuery}`);
 
   const resetForm = () => {
     setEditing(null);
@@ -161,6 +177,8 @@ export const RecordDeathPage: React.FC = () => {
     setSaving(false);
     if (res.ok && res.data) {
       replaceDeathLocal(res.data.member, res.data);
+      // Ô tìm đang che mất hồ sơ vừa lưu thì bỏ tìm để thấy ngay
+      if (!matchedDeaths.some((k) => k.maKetThuc === res.data?.death.maKetThuc)) setListQuery('');
       paged.reveal(res.data.death.maKetThuc);
       // Sự kiện khác có thể đã đổi người chủ trì hoặc được gỡ
       void refreshDatabase();
@@ -337,9 +355,25 @@ export const RecordDeathPage: React.FC = () => {
       <HeritageCard
         className="mt-6"
         title="Hồ sơ kết thúc và lịch giỗ đã tạo"
-        badge={`${treeDeaths.length} hồ sơ`}
+        badge={
+          listQuery.trim()
+            ? `${matchedDeaths.length}/${treeDeaths.length} hồ sơ`
+            : `${treeDeaths.length} hồ sơ`
+        }
+        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
         bodyClassName="p-0"
       >
+        <div className="px-5 py-4">
+          <Field label="Họ tên hoặc mã" className="w-full sm:w-72">
+            <input
+              type="search"
+              value={listQuery}
+              onChange={(e) => setListQuery(e.target.value)}
+              placeholder="Ví dụ: khanh linh"
+              className="heritage-input"
+            />
+          </Field>
+        </div>
         <div className="table-scroll">
           <table className="archival-table">
             <thead>
@@ -355,10 +389,12 @@ export const RecordDeathPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {treeDeaths.length === 0 ? (
+              {matchedDeaths.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="cell-empty">
-                    Chưa có hồ sơ kết thúc nào trong cây gia phả này.
+                    {treeDeaths.length === 0
+                      ? 'Chưa có hồ sơ kết thúc nào trong cây gia phả này.'
+                      : 'Không có hồ sơ nào khớp với họ tên hoặc mã đang tìm.'}
                   </td>
                 </tr>
               ) : (
