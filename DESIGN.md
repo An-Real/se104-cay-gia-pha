@@ -41,7 +41,7 @@ There is one light theme, one text size and no sound, so the header holds only t
 | `actions.tsx` | One component per common action: `SaveButton`, `AddButton`, `EditButton`, `CancelButton`, `CloseButton`, `PrintButton`, `ExportCsvButton`, `ResetFilterButton`, `RetryButton`, and `FormActions` |
 | `Dialog.tsx` | `ModalDialog`, `SideDrawer`, `ConfirmDialog`, `DeleteButton`, `FeedbackDialog` |
 | `Field.tsx` | `HeritageForm`, `Field`, `MoneyField` |
-| `Primitives.tsx` | `PageHeader`, `HeritageCard`, `FieldGroup`, `FeedbackBanner`, `StatusBadge`, `SegmentedControl` |
+| `Primitives.tsx` | `PageHeader`, `HeritageCard`, `FieldGroup`, `FeedbackBanner`, `StatusBadge`, `SegmentedControl`, `TabList` |
 | `Charts.tsx` | `ColumnChart`, `BarChart` |
 | `PeriodPicker.tsx`, `DateInput.tsx`, `PrintSheet.tsx` | Period filter, date entry, printed sheet |
 
@@ -54,7 +54,8 @@ The result of saving or deleting data on a page is a `FeedbackDialog`: a small b
 - Page header, right side: links to other screens, then Xuất CSV, In, and the main button last.
 - Form: `* bắt buộc nhập` on the left; Hủy then Lưu at the bottom right. The button always reads "Lưu"; the card title says what is saved.
 - Dialog: "Đóng" with an X at the top right, Hủy or Đóng at the bottom right. A delete dialog names the object and the consequence, and starts on Hủy.
-- Lists: filters in a titled card, reset at the right end (when one filter drives several cards, it is a slim bar above them, and a filter for the list alone sits in the list's title row, as on the fund screen), row actions right-aligned with Xóa last.
+- Lists: filters in a titled card, reset at the right end, row actions right-aligned with Xóa last.
+- A table and charts of the same filtered data share one card (fund screen): filter, totals, then a `TabList` that shows one part at a time, the list first. Every filter in the row changes both parts; balances always count income and expenses together.
 - Cards: at most two buttons (the main action last); rarer actions (edit, backup, delete) sit in the `MoreMenu` “…” button in the top right corner.
 
 **Behaviour**

@@ -196,3 +196,57 @@ export function SegmentedControl<T extends string>({
     </div>
   );
 }
+
+/** Thẻ chuyển giữa các phần của cùng một khung; phần nội dung mang id `<id>-panel`. */
+export function TabList<T extends string>({
+  id,
+  label,
+  tabs,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  tabs: Array<[T, string, number?]>;
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const move = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const at = tabs.findIndex(([tab]) => tab === value);
+    const next = (at + step + tabs.length) % tabs.length;
+    onChange(tabs[next][0]);
+    (event.currentTarget.children[next] as HTMLElement).focus();
+  };
+  return (
+    <div role="tablist" aria-label={label} onKeyDown={move} className="flex gap-6">
+      {tabs.map(([tab, text, count]) => (
+        <button
+          key={tab}
+          type="button"
+          role="tab"
+          id={`${id}-${tab}`}
+          aria-selected={tab === value}
+          aria-controls={`${id}-panel`}
+          tabIndex={tab === value ? 0 : -1}
+          onClick={() => onChange(tab)}
+          className={`relative flex min-h-13 items-center gap-2 whitespace-nowrap text-base font-bold ${
+            tab === value ? 'text-action' : 'text-normal hover:text-action'
+          }`}
+        >
+          {text}
+          {count !== undefined && (
+            <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-normal">
+              {count}
+            </span>
+          )}
+          {tab === value && (
+            <span className="absolute inset-x-0 -bottom-px h-[3px] bg-action-fill" />
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
