@@ -54,6 +54,8 @@ function formatQuota(row: CatalogRow): string {
 interface CatalogMeta {
   key: CatalogKey;
   label: string;
+  /** Tên ngắn trên nút chọn, để các nút vừa một hàng. */
+  tab?: string;
   idColumn: string;
   nameColumn: string;
   nameLabel: string;
@@ -66,6 +68,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'loaiThanhTich',
     label: 'Loại thành tích và định mức thưởng',
+    tab: 'Thành tích',
     idColumn: 'maLoaiThanhTich',
     nameColumn: 'tenLoaiThanhTich',
     nameLabel: 'Tên loại thành tích',
@@ -94,6 +97,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'loaiQuanHe',
     label: 'Loại quan hệ',
+    tab: 'Quan hệ',
     idColumn: 'maLoaiQuanHe',
     nameColumn: 'tenLoaiQuanHe',
     nameLabel: 'Tên loại quan hệ',
@@ -101,6 +105,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'nguyenNhanMat',
     label: 'Nguyên nhân mất',
+    tab: 'Lý do mất',
     idColumn: 'maNguyenNhan',
     nameColumn: 'tenNguyenNhan',
     nameLabel: 'Tên nguyên nhân',
@@ -108,6 +113,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'diaDiemMaiTang',
     label: 'Địa điểm mai táng',
+    tab: 'Mai táng',
     idColumn: 'maDiaDiem',
     nameColumn: 'tenDiaDiem',
     nameLabel: 'Tên địa điểm',
@@ -115,6 +121,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'mocTuoiMungTho',
     label: 'Mốc tuổi mừng thọ',
+    tab: 'Mừng thọ',
     idColumn: 'maMocTuoi',
     nameColumn: 'danhHieuMungTho',
     nameLabel: 'Danh hiệu mừng thọ',
@@ -128,6 +135,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'loaiThuChi',
     label: 'Nội dung thu, lý do chi',
+    tab: 'Thu chi',
     idColumn: 'maLoaiThuChi',
     nameColumn: 'tenLoaiThuChi',
     nameLabel: 'Tên khoản thu hoặc chi',
@@ -529,6 +537,7 @@ export const RulesSettingsPage: React.FC = () => {
               <button
                 key={tab.key}
                 type="button"
+                title={tab.tab && tab.label}
                 aria-pressed={tab.key === activeKey}
                 onClick={() => handleSelectCatalog(tab.key)}
                 className={`frame px-3 py-1.5 text-sm font-semibold ${
@@ -537,7 +546,7 @@ export const RulesSettingsPage: React.FC = () => {
                     : 'frame-line-strong bg-field text-normal hover:frame-line-strong hover:bg-raised hover:text-strong'
                 }`}
               >
-                {tab.label}
+                {tab.tab ?? tab.label}
               </button>
             ))}
           </div>
