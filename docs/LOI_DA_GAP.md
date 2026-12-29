@@ -187,6 +187,8 @@ Lỗi thiết kế dữ liệu gặp sau đợt 9: định mức phúng viếng 
 
 Lỗi vẽ phả đồ gặp sau đợt 9: đường từ ông bà rơi vào giữa hàng vợ chồng nên trông như dâu rể là con đẻ; người tái hôn thì hai bà nối với nhau và mọi con dồn về một chỗ. Nguyên nhân là đường nối luôn căn giữa cả hàng. Đã sửa: đường từ cha mẹ rơi đúng vào người con ruột, mỗi vợ (chồng) nối riêng với người đó và xếp theo ngày cưới, con đi xuống từ dấu nối của đúng cha mẹ mình (`src/utils/treeLayout.ts`).
 
+Lỗi bảng trống gặp sau đợt 9: ở màn Tiếp nhận thành viên, lọc danh sách mà không ai khớp thì bảng chỉ còn hàng tiêu đề, không có dòng báo như các màn khác. Đã thêm dòng báo không có thành viên nào khớp, và dòng báo riêng khi cây chưa có ai.
+
 ## 12. Lưu ý khi nâng cấp
 
 - Migration `expense_quota_column` chuyển giá trị `DinhMucPhungVieng` đang đặt sang khoản chi phúng viếng rồi xóa tham số cũ. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.

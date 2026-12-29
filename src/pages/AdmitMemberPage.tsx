@@ -832,6 +832,17 @@ export const AdmitMemberPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
+              {displayedMembers.length === 0 && (
+                <tr>
+                  <td colSpan={10} className="cell-empty">
+                    {membersInTree.length > 0
+                      ? 'Không có thành viên nào khớp với họ tên hoặc mã đang tìm.'
+                      : isSyncing
+                        ? 'Đang tải danh sách thành viên...'
+                        : 'Cây gia phả này chưa có thành viên nào.'}
+                  </td>
+                </tr>
+              )}
               {displayedMembers.map((m) => {
                 const oldM = m.maThanhVienCu ? memberMap.get(m.maThanhVienCu) : null;
                 const chaM = m.maCha ? memberMap.get(m.maCha) : null;
