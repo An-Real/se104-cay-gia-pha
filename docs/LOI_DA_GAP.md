@@ -181,6 +181,8 @@ Một kỳ vọng test cũ đã đổi: rà soát mừng thọ của năm 2026 t
 | Z02 | Mất ngày 30 âm, năm nào tháng đó chỉ có 29 ngày thì giỗ bị đẩy sang mùng 1 tháng sau | Đổi âm sang dương luôn cộng đủ 30 ngày | Tháng thiếu thì lấy ngày cuối tháng (29) |
 | Z03 | Xóa người chỉ có thành tích vẫn được và mất luôn thành tích, dù hộp xóa ghi phải xóa thành tích trước | Kiểm tra trước khi xóa không đếm thành tích | Còn thành tích thì không cho xóa, thông báo ghi rõ số thành tích |
 
+Lỗi giao diện gặp sau đợt 9: ở màn Thu chi, bảng phiếu nằm chung khung với biểu đồ quỹ nên trông dính vào nhau. Đã tách thành khung riêng "Danh sách phiếu".
+
 ## 12. Lưu ý khi nâng cấp
 
 - Sau migration `share_trees`, mọi cây đang có đều thành riêng tư. Chủ cây vào Quản lý đa phả hệ, bấm Chia sẻ để mời người hoặc bật công khai cho khách xem.
