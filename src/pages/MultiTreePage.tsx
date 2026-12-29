@@ -135,8 +135,8 @@ const TreeListCard: React.FC<{ badge: string; children: React.ReactNode }> = ({
               setKeyword(e.target.value);
               if (!e.target.value) closeResults();
             }}
-            placeholder="Tìm cây công khai theo tên"
-            className="heritage-input min-w-0 !w-52 sm:!w-72"
+            placeholder="Tìm cây công khai"
+            className="heritage-input min-w-0 !w-46 sm:!w-72"
           />
           <PrimaryButton type="submit" disabled={busy} icon={<Search className="h-4 w-4" />}>
             Tìm
