@@ -5,19 +5,30 @@ import { createDeathApi, deleteDeathApi, updateDeathApi } from '../services/deat
 import { useGenealogy } from '../store/GenealogyContext';
 import type { KetThuc } from '../types/models';
 import { condolencePaid } from '../utils/fund';
-import { formatDateTimeVN, isValidDateInput, nowDateTimeLocal } from '../utils/format';
+import { isCondolenceReason } from '../utils/fundReasons';
+import { foldText, formatDateTimeVN, isValidDateInput, nowDateTimeLocal } from '../utils/format';
 import { formatLunarShort, solarIsoToLunar } from '../utils/lunar';
 import { focusFirstField, revealForm } from '../utils/revealForm';
 import { guardUnsaved } from '../utils/unsaved';
 import { checkDate, collectErrors, requireChoice, type FieldErrors } from '../utils/validate';
 import { useUnsaved } from '../hooks/useUnsaved';
+import { useEntryState } from '../hooks/useEntryState';
+import { usePaged } from '../hooks/usePaged';
 import { DateInput } from '../components/ui/DateInput';
 import { DeleteButton, FeedbackDialog } from '../components/ui/Dialog';
+import { Pager } from '../components/ui/Pager';
 import { Field, HeritageForm } from '../components/ui/Field';
 import { HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
-import { EditButton, FormActions, SecondaryButton } from '../components/ui/actions';
+import {
+  EditButton,
+  FormActions,
+  ResetFilterButton,
+  SecondaryButton,
+} from '../components/ui/actions';
 
 const DEFAULT_WORSHIP_PLACE = 'Từ đường dòng họ';
+
+const deathId = (k: KetThuc) => k.maKetThuc;
 
 export const RecordDeathPage: React.FC = () => {
   const {
@@ -26,7 +37,6 @@ export const RecordDeathPage: React.FC = () => {
     treeDeaths,
     treeEvents,
     treeExpenses,
-    dinhMucPhungVieng,
     activeTreeId,
     prefill,
     clearPrefill,
@@ -36,6 +46,9 @@ export const RecordDeathPage: React.FC = () => {
     canAccess,
     canWrite,
   } = useGenealogy();
+  const condolenceQuota =
+    db.loaiThuChi.find((l) => l.phanLoai === 'Chi' && isCondolenceReason(l))?.dinhMucChi ??
+    Infinity;
 
   const [editing, setEditing] = useState<KetThuc | null>(null);
   const [maThanhVien, setMaThanhVien] = useState('');
@@ -86,6 +99,18 @@ export const RecordDeathPage: React.FC = () => {
     : '—';
   const anniversaryOf = (record: KetThuc) =>
     treeEvents.find((e) => e.loaiSuKien === 'Giỗ' && e.maNhanVatChinh === record.maThanhVien);
+
+  const [listQuery, setListQuery] = useEntryState('ket-thuc-tim', '');
+  const matchedDeaths = useMemo(() => {
+    const query = foldText(listQuery);
+    if (!query) return treeDeaths;
+    return treeDeaths.filter((k) =>
+      [k.maKetThuc, k.maThanhVien, memberById.get(k.maThanhVien)?.hoTen ?? ''].some((text) =>
+        foldText(text).includes(query)
+      )
+    );
+  }, [treeDeaths, memberById, listQuery]);
+  const paged = usePaged('ket-thuc', matchedDeaths, deathId, `${activeTreeId}|${listQuery}`);
 
   const resetForm = () => {
     setEditing(null);
@@ -152,6 +177,9 @@ export const RecordDeathPage: React.FC = () => {
     setSaving(false);
     if (res.ok && res.data) {
       replaceDeathLocal(res.data.member, res.data);
+      // Ô tìm đang che mất hồ sơ vừa lưu thì bỏ tìm để thấy ngay
+      if (!matchedDeaths.some((k) => k.maKetThuc === res.data?.death.maKetThuc)) setListQuery('');
+      paged.reveal(res.data.death.maKetThuc);
       // Sự kiện khác có thể đã đổi người chủ trì hoặc được gỡ
       void refreshDatabase();
       // Vẽ lại form ngay để ô Thành viên đã mở khóa khi nhận con trỏ
@@ -327,9 +355,25 @@ export const RecordDeathPage: React.FC = () => {
       <HeritageCard
         className="mt-6"
         title="Hồ sơ kết thúc và lịch giỗ đã tạo"
-        badge={`${treeDeaths.length} hồ sơ`}
+        badge={
+          listQuery.trim()
+            ? `${matchedDeaths.length}/${treeDeaths.length} hồ sơ`
+            : `${treeDeaths.length} hồ sơ`
+        }
+        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
         bodyClassName="p-0"
       >
+        <div className="px-5 py-4">
+          <Field label="Họ tên hoặc mã" className="w-full sm:w-72">
+            <input
+              type="search"
+              value={listQuery}
+              onChange={(e) => setListQuery(e.target.value)}
+              placeholder="Ví dụ: khanh linh"
+              className="heritage-input"
+            />
+          </Field>
+        </div>
         <div className="table-scroll">
           <table className="archival-table">
             <thead>
@@ -345,14 +389,16 @@ export const RecordDeathPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {treeDeaths.length === 0 ? (
+              {matchedDeaths.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="cell-empty">
-                    Chưa có hồ sơ kết thúc nào trong cây gia phả này.
+                    {treeDeaths.length === 0
+                      ? 'Chưa có hồ sơ kết thúc nào trong cây gia phả này.'
+                      : 'Không có hồ sơ nào khớp với họ tên hoặc mã đang tìm.'}
                   </td>
                 </tr>
               ) : (
-                treeDeaths.map((k) => {
+                paged.rows.map((k) => {
                   const m = memberById.get(k.maThanhVien);
                   const nn = db.nguyenNhanMat.find((n) => n.maNguyenNhan === k.maNguyenNhan);
                   const dd = db.diaDiemMaiTang.find((d) => d.maDiaDiem === k.maDiaDiem);
@@ -388,7 +434,7 @@ export const RecordDeathPage: React.FC = () => {
                             <StatusBadge variant="success">Đã chi {paid.codes}</StatusBadge>
                           )}
                           {canWrite('quy-dong-ho') &&
-                            (paid.total === 0 || paid.total < dinhMucPhungVieng) && (
+                            (paid.total === 0 || paid.total < condolenceQuota) && (
                               <SecondaryButton
                                 compact
                                 title="Lập phiếu chi phúng viếng"
@@ -424,6 +470,7 @@ export const RecordDeathPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pager {...paged.pager} />
       </HeritageCard>
     </div>
   );

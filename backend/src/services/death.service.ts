@@ -304,7 +304,7 @@ export async function updateDeath(treeId: string, id: string, input: DeathDetail
   );
 }
 
-/** Phiếu phúng viếng đã chi cho một người từ ngày mất trở đi; phiếu thăm hỏi lúc còn sống không tính. */
+/** Phiếu phúng viếng đã chi cho một người từ ngày mất trở đi. */
 async function findCondolences(db: Db, maThanhVien: string, deathDay: string) {
   const vouchers = await db.phieuChiQuy.findMany({
     where: { maThanhVienNhan: maThanhVien, ngayChi: { gte: deathDay } },

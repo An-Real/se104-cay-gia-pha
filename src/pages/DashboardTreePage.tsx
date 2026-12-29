@@ -7,6 +7,13 @@ import {
   findUnrenderedSpouseLinks,
   type TreeNodeUnit,
 } from '../utils/treeGraph';
+import {
+  COMPACT_METRICS,
+  DETAIL_METRICS,
+  layoutUnit,
+  type TreeMetrics,
+  type UnitLayout,
+} from '../utils/treeLayout';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
@@ -14,10 +21,13 @@ import {
   GitBranch,
   GitCompareArrows,
   ChartColumn,
+  IdCard,
   Loader2,
+  Maximize,
+  Minus,
+  Plus,
   Search,
-  ZoomIn,
-  ZoomOut,
+  type LucideIcon,
 } from 'lucide-react';
 import { useGenealogy } from '../store/GenealogyContext';
 import type { ThanhVien } from '../types/models';
@@ -45,7 +55,6 @@ import { SideDrawer } from '../components/ui/Dialog';
 import { FeedbackBanner } from '../components/ui/Primitives';
 import {
   AddButton,
-  IconButton,
   PrintButton,
   RetryButton,
   SecondaryButton,
@@ -107,8 +116,9 @@ const ArchivalPlaque: React.FC<{
         onClick={() => onSelect(member)}
         onMouseEnter={() => onHoverChange(member.maThanhVien)}
         onMouseLeave={() => onHoverChange(null)}
-        className={`group seal-press relative isolate rounded-control ${
-          compact ? 'w-[5.6rem] px-1.5 py-2 text-center' : 'w-[14.5rem] px-3.5 py-3 text-left'
+        style={{ width: `${(compact ? COMPACT_METRICS : DETAIL_METRICS).card}rem` }}
+        className={`group seal-press relative isolate shrink-0 rounded-control ${
+          compact ? 'px-1.5 py-2 text-center' : 'px-3.5 py-3 text-left'
         } ${isDimmed ? 'opacity-40' : ''}`}
       >
         <span
@@ -177,6 +187,74 @@ const ArchivalPlaque: React.FC<{
 );
 ArchivalPlaque.displayName = 'ArchivalPlaque';
 
+const rem = (value: number) => `${+value.toFixed(3)}rem`;
+/** Bề dày của đường nối */
+const LINE = 0.25;
+
+/** Một đoạn đường nối thẳng đứng, `x` là tâm; dài thêm một chút hai đầu để liền với đoạn kề. */
+const Post: React.FC<{ x: number; top: string; bottom: string; lit?: boolean }> = ({
+  x,
+  top,
+  bottom,
+  lit,
+}) => (
+  <div
+    className={`pointer-events-none absolute ${lit ? 'bg-action' : 'bg-branch'}`}
+    style={{ left: rem(x - LINE / 2), width: rem(LINE), top, bottom, clipPath: CARVED_POST }}
+  />
+);
+
+/** Một đoạn đường nối ngang từ `from` tới `to`. */
+const Bar: React.FC<{ from: number; to: number; top: string; lit?: boolean }> = ({
+  from,
+  to,
+  top,
+  lit,
+}) => (
+  <div
+    className={`pointer-events-none absolute ${lit ? 'bg-action' : 'bg-branch'}`}
+    style={{
+      left: rem(Math.min(from, to) - LINE / 2),
+      width: rem(Math.abs(to - from) + LINE),
+      height: rem(LINE),
+      top,
+      clipPath: CARVED_BAR,
+    }}
+  />
+);
+
+/** Đường từ cha mẹ xuống các con: mỗi cặp cha mẹ một thanh ngang riêng, rơi vào đúng người con ruột. */
+const DescentLines: React.FC<{ layout: UnitLayout; metrics: TreeMetrics }> = React.memo(
+  ({ layout, metrics }) => (
+    <div
+      aria-hidden="true"
+      className="relative"
+      style={{ height: rem(metrics.drop + (layout.lanes - 1) * metrics.lane + metrics.post) }}
+    >
+      {layout.groups.map((group) => {
+        const barTop = metrics.drop + (layout.lanes - 1 - group.lane) * metrics.lane;
+        return (
+          <React.Fragment key={group.key}>
+            <Post x={group.x} top="-2px" bottom={`calc(100% - ${rem(barTop + LINE)})`} />
+            {group.right - group.left > 0.01 && (
+              <Bar from={group.left} to={group.right} top={rem(barTop)} />
+            )}
+            {group.children.map((child) => (
+              <Post
+                key={child.layout.unit.primary.maThanhVien}
+                x={child.left + child.layout.anchor}
+                top={rem(barTop)}
+                bottom={`calc(${rem(-child.layout.overLevels * metrics.lane)} - 2px)`}
+              />
+            ))}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  )
+);
+DescentLines.displayName = 'DescentLines';
+
 /** Một con số tóm tắt, viết liền một dòng để phần lớn màn hình dành cho cây. */
 const Stat: React.FC<{ value: React.ReactNode; label: string; onOpen?: () => void }> = ({
   value,
@@ -187,12 +265,34 @@ const Stat: React.FC<{ value: React.ReactNode; label: string; onOpen?: () => voi
   return (
     <Box
       {...(onOpen && { type: 'button' as const, onClick: onOpen })}
-      className={`border-line px-5 py-2 text-left text-sm text-normal sm:px-6 ${onOpen ? 'hover:bg-raised' : ''}`}
+      className={`border-line px-5 py-2 text-left text-sm text-normal sm:px-4 ${onOpen ? 'hover:bg-raised' : ''}`}
     >
       <strong className="text-base tabular-nums text-strong">{value}</strong> {label}
     </Box>
   );
 };
+
+/** Nút trong khung thu phóng: không viền riêng vì cả cụm đã chung một khung. */
+const MAP_BUTTON =
+  'inline-flex h-8 items-center justify-center rounded-control hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40';
+
+/** Mũi tên ở mép trái, mép phải của cây, chỉ hiện khi bên đó còn nhánh khuất. Màn cảm ứng thì vuốt. */
+const PanButton: React.FC<{
+  icon: LucideIcon;
+  label: string;
+  className: string;
+  onClick: () => void;
+}> = ({ icon: Icon, label, className, onClick }) => (
+  <button
+    type="button"
+    title={label}
+    aria-label={label}
+    onClick={onClick}
+    className={`no-print frame frame-line-strong absolute top-1/2 z-20 hidden h-14 w-9 -translate-y-1/2 items-center justify-center bg-panel text-strong hover:frame-carved hover:bg-raised lg:flex ${className}`}
+  >
+    <Icon className="h-5 w-5" />
+  </button>
+);
 
 const MIN_ZOOM = 0.35;
 /** Mức nhỏ nhất mà chữ trên thẻ còn đọc được, dùng khi mới mở cây. */
@@ -233,11 +333,6 @@ export const DashboardTreePage: React.FC = () => {
 
   const showFund = canAccess('quy-dong-ho') && Boolean(activeTree?.xemQuy);
   const statCount = 2 + Number(showFund) + Number(canAccess('su-kien'));
-  const statColumns = {
-    2: 'sm:grid-cols-2',
-    3: 'sm:grid-cols-3',
-    4: 'sm:grid-cols-4',
-  }[statCount];
   const statsTitle = canAccess('su-kien') ? 'Thống kê và lịch giỗ' : 'Thống kê';
   const activeTreeId = activeTree?.maCayGiaPha ?? null;
 
@@ -479,6 +574,12 @@ export const DashboardTreePage: React.FC = () => {
     [treeMembers, graphLinks, adjacency]
   );
 
+  const metrics = overview ? COMPACT_METRICS : DETAIL_METRICS;
+  const treeLayouts = useMemo(
+    () => treeUnits.map((unit) => layoutUnit(unit, metrics)),
+    [treeUnits, metrics]
+  );
+
   const crossBranchSpouseLinks = useMemo(
     () => findUnrenderedSpouseLinks(treeUnits, graphLinks),
     [treeUnits, graphLinks]
@@ -644,109 +745,110 @@ export const DashboardTreePage: React.FC = () => {
     return birth ? `${m.hoTen} (${birth} – ${end})` : m.hoTen;
   };
 
-  const renderUnit = (unit: TreeNodeUnit): React.ReactNode => {
-    const deathPrimary = deathByMemberId.get(unit.primary.maThanhVien);
-    const primaryInLineage = activeLineageIds
-      ? activeLineageIds.has(unit.primary.maThanhVien)
-      : false;
-    const primaryDimmed = activeLineageIds ? !primaryInLineage : false;
+  const renderUnit = (layout: UnitLayout): React.ReactNode => {
+    const { primary } = layout.unit;
+    const overHeight = layout.overLevels * metrics.lane;
+    const children = layout.groups.flatMap((group) => group.children);
     return (
-      <div key={unit.primary.maThanhVien} className="flex flex-col items-center">
-        <div className="flex items-center">
-          <ArchivalPlaque
-            member={unit.primary}
-            deathYear={deathPrimary ? getYearFromIso(deathPrimary.ngayGioMat) : undefined}
-            occupationName={occupationById.get(unit.primary.maNgheNghiep) ?? ''}
-            isSelected={selectedMemberId === unit.primary.maThanhVien}
-            isHighlighted={matchedIds.has(unit.primary.maThanhVien)}
-            isCurrentMatch={currentMatch?.maThanhVien === unit.primary.maThanhVien}
-            isInLineage={primaryInLineage}
-            isDimmed={primaryDimmed}
-            compact={overview}
-            onSelect={handleSelectPlaque}
-            onHoverChange={setHoveredMemberId}
-          />
-          {unit.spouses.map((sp) => {
-            const deathSp = deathByMemberId.get(sp.maThanhVien);
-            const spInLineage = activeLineageIds ? activeLineageIds.has(sp.maThanhVien) : false;
-            const spDimmed = activeLineageIds ? !spInLineage : false;
+      <div
+        key={primary.maThanhVien}
+        className="relative shrink-0"
+        style={{ width: rem(layout.width), paddingTop: overHeight ? rem(overHeight) : undefined }}
+      >
+        <div className="relative">
+          {layout.marriages.map(({ from, to, x, over }) => {
+            const lit = Boolean(
+              activeLineageIds?.has(from.maThanhVien) && activeLineageIds.has(to.maThanhVien)
+            );
+            const dimmed = Boolean(
+              activeLineageIds &&
+                !activeLineageIds.has(from.maThanhVien) &&
+                !activeLineageIds.has(to.maThanhVien)
+            );
+            const half = metrics.link / 2;
+            const hasChildren = layout.groups.some((g) => g.fromMarriage && g.x === x);
+            const overTop = over && rem(-over.level * metrics.lane);
+            // Đường vòng tới từ phía trên nên chỉ nối ngang sang thẻ của người ở xa
+            const toRight = over && over.x < x;
             return (
-              <React.Fragment key={sp.maThanhVien}>
-                <div className="flex items-center" title="Vợ chồng">
-                  <div
-                    className={`h-1 ${overview ? 'w-1' : 'w-3'} ${
-                      primaryInLineage && spInLineage ? 'bg-action' : 'bg-branch'
-                    }`}
-                  />
-                  <MarriageKnotIcon
-                    size={overview ? 14 : 24}
-                    className={`shrink-0 transition-opacity ${
-                      primaryDimmed && spDimmed ? 'opacity-35' : 'opacity-100'
-                    }`}
-                  />
-                  <div
-                    className={`h-1 ${overview ? 'w-1' : 'w-3'} ${
-                      primaryInLineage && spInLineage ? 'bg-action' : 'bg-branch'
-                    }`}
-                  />
-                </div>
+              <React.Fragment key={to.maThanhVien}>
+                {hasChildren && <Post x={x} top="50%" bottom="-2px" />}
+                {over && overTop && (
+                  <>
+                    <Post x={over.x} top={overTop} bottom="calc(100% - 2px)" lit={lit} />
+                    <Bar from={over.x} to={x} top={overTop} lit={lit} />
+                    <Post x={x} top={overTop} bottom="50%" lit={lit} />
+                  </>
+                )}
+                <Bar
+                  from={over && toRight ? x : x - half}
+                  to={over && !toRight ? x : x + half}
+                  top={`calc(50% - ${rem(LINE / 2)})`}
+                  lit={lit}
+                />
+                <span
+                  title={`Vợ chồng: ${from.hoTen} và ${to.hoTen}`}
+                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 ${
+                    dimmed ? 'opacity-35' : ''
+                  }`}
+                  style={{ left: rem(x) }}
+                >
+                  <MarriageKnotIcon size={overview ? 14 : 24} />
+                </span>
+              </React.Fragment>
+            );
+          })}
+          {/* Thẻ cùng hàng cao bằng nhau để đường nối chạm đúng mép thẻ */}
+          <div
+            className="flex w-max items-stretch"
+            style={{ marginLeft: rem(layout.rowLeft), gap: rem(metrics.link) }}
+          >
+            {layout.cards.map((member) => {
+              const id = member.maThanhVien;
+              const death = deathByMemberId.get(id);
+              const inLineage = activeLineageIds?.has(id) ?? false;
+              return (
                 <ArchivalPlaque
-                  member={sp}
-                  deathYear={deathSp ? getYearFromIso(deathSp.ngayGioMat) : undefined}
-                  occupationName={occupationById.get(sp.maNgheNghiep) ?? ''}
-                  isSelected={selectedMemberId === sp.maThanhVien}
-                  isHighlighted={matchedIds.has(sp.maThanhVien)}
-                  isCurrentMatch={currentMatch?.maThanhVien === sp.maThanhVien}
-                  isInLineage={spInLineage}
-                  isDimmed={spDimmed}
-                  isSpouse
+                  key={id}
+                  member={member}
+                  deathYear={death ? getYearFromIso(death.ngayGioMat) : undefined}
+                  occupationName={occupationById.get(member.maNgheNghiep) ?? ''}
+                  isSelected={selectedMemberId === id}
+                  isHighlighted={matchedIds.has(id)}
+                  isCurrentMatch={currentMatch?.maThanhVien === id}
+                  isInLineage={inLineage}
+                  isDimmed={activeLineageIds !== null && !inLineage}
+                  isSpouse={member !== primary}
                   compact={overview}
                   onSelect={handleSelectPlaque}
                   onHoverChange={setHoveredMemberId}
                 />
-              </React.Fragment>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
-        {unit.children.length > 0 && (
-          <div className="flex flex-col items-center">
-            <div
-              className={`-my-0.5 w-1 bg-branch ${overview ? 'h-5' : 'h-8'}`}
-              style={{ clipPath: CARVED_POST }}
-            />
-            <div
-              className={`relative flex items-start justify-center ${overview ? 'gap-2' : 'gap-6'}`}
-            >
-              {unit.children.map((child, idx) => {
-                const isOnly = unit.children.length === 1;
-                const isFirst = idx === 0;
-                const isLast = idx === unit.children.length - 1;
+        {children.length > 0 && (
+          <>
+            <DescentLines layout={layout} metrics={metrics} />
+            <div className="flex items-start">
+              {children.map((child, i) => {
+                const previous = children[i - 1];
+                const gap = previous
+                  ? child.left - previous.left - previous.layout.width
+                  : child.left;
                 return (
                   <div
-                    key={child.primary.maThanhVien}
-                    className="relative flex flex-col items-center"
+                    key={child.layout.unit.primary.maThanhVien}
+                    className="shrink-0"
+                    style={{ marginLeft: rem(gap) }}
                   >
-                    {!isOnly && (
-                      <div
-                        className="absolute top-0 h-1 bg-branch"
-                        style={{
-                          clipPath: CARVED_BAR,
-                          left: isFirst ? 'calc(50% - 2px)' : overview ? '-0.3rem' : '-0.8rem',
-                          right: isLast ? 'calc(50% - 2px)' : overview ? '-0.3rem' : '-0.8rem',
-                        }}
-                      />
-                    )}
-                    <div
-                      className={`-mb-0.5 w-1 bg-branch ${overview ? 'h-[1.125rem]' : 'h-[1.875rem]'}`}
-                      style={{ clipPath: CARVED_POST }}
-                    />
-                    {renderUnit(child)}
+                    {renderUnit(child.layout)}
                   </div>
                 );
               })}
             </div>
-          </div>
+          </>
         )}
       </div>
     );
@@ -883,7 +985,7 @@ export const DashboardTreePage: React.FC = () => {
       </section>
 
       <section
-        className={`no-print grid grid-cols-2 border-b ${statColumns} divide-x divide-line border-line bg-panel max-sm:[&>*:nth-child(n+3)]:border-t`}
+        className="no-print grid grid-cols-2 divide-x divide-line overflow-hidden border-b border-line bg-panel max-sm:[&>*:nth-child(n+3)]:border-t sm:flex sm:flex-wrap sm:[&>*:first-child]:pl-7 sm:[&>*]:-mb-px sm:[&>*]:grow sm:[&>*]:whitespace-nowrap sm:[&>*]:border-b"
       >
         <Stat
           value={graphLoading || graphError ? '—' : effectiveStats.total}
@@ -908,54 +1010,41 @@ export const DashboardTreePage: React.FC = () => {
             onOpen={() => navigate('su-kien')}
           />
         )}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setStatsOpen(true)}
+          className={`flex items-center gap-2 border-line px-5 py-2 text-left text-sm font-semibold text-action hover:bg-raised sm:px-4 ${
+            statCount % 2 === 0 ? 'max-sm:col-span-2' : ''
+          }`}
+        >
+          <ChartColumn className="h-4 w-4 shrink-0" />
+          {canAccess('su-kien') ? 'Thống kê, lịch giỗ' : 'Thống kê'}
+        </button>
       </section>
-      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <section className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip">
         <div aria-hidden="true" className="tree-scenery no-print" />
-        <div className="no-print relative z-10 flex flex-wrap items-center justify-end gap-3 px-6 pb-2 pt-4">
-          <h2 className="sr-only">Phả đồ huyết thống</h2>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            {(hiddenSides.left || hiddenSides.right) && (
-              <>
-                <IconButton
-                  icon={ChevronLeft}
-                  label="Xem nhánh bên trái"
-                  disabled={!hiddenSides.left}
-                  onClick={() => panSideways(-1)}
-                />
-                <IconButton
-                  icon={ChevronRight}
-                  label="Xem nhánh bên phải"
-                  disabled={!hiddenSides.right}
-                  onClick={() => panSideways(1)}
-                />
-              </>
+        <h2 className="sr-only">Phả đồ huyết thống</h2>
+        {treeUnits.length > 0 && (
+          <>
+            {hiddenSides.left && (
+              <PanButton
+                icon={ChevronLeft}
+                label="Xem nhánh bên trái"
+                className="left-3"
+                onClick={() => panSideways(-1)}
+              />
             )}
-            <IconButton icon={ZoomOut} label="Thu nhỏ (phím [)" onClick={() => stepZoom(-1)} />
-            <span className="w-11 text-center tabular-nums text-normal">
-              {Math.round(zoom * 100)}%
-            </span>
-            <IconButton icon={ZoomIn} label="Phóng to (phím ])" onClick={() => stepZoom(1)} />
-            <SecondaryButton compact aria-pressed={overview} onClick={toggleOverview}>
-              {overview ? 'Xem thẻ chi tiết' : 'Xem toàn cây'}
-            </SecondaryButton>
-            <SecondaryButton
-              compact
-              icon={<ChartColumn className="h-4 w-4" />}
-              aria-haspopup="dialog"
-              onClick={() => setStatsOpen(true)}
-            >
-              {canAccess('su-kien') ? 'Thống kê, lịch giỗ' : 'Thống kê'}
-              {canAccess('su-kien') && urgentGioCount > 0 && (
-                <span
-                  title={`${urgentGioCount} ngày giỗ trong ${soNgayNhacGio} ngày tới`}
-                  className="rounded-full bg-warning-soft px-1.5 text-xs font-bold tabular-nums text-warning"
-                >
-                  {urgentGioCount}
-                </span>
-              )}
-            </SecondaryButton>
-          </div>
-        </div>
+            {hiddenSides.right && (
+              <PanButton
+                icon={ChevronRight}
+                label="Xem nhánh bên phải"
+                className="right-3"
+                onClick={() => panSideways(1)}
+              />
+            )}
+          </>
+        )}
 
         <div
           ref={scrollContainerRef}
@@ -965,7 +1054,7 @@ export const DashboardTreePage: React.FC = () => {
           onMouseLeave={handleCanvasMouseUp}
           onClickCapture={handleCanvasClick}
           onScroll={measureHiddenSides}
-          className={`relative z-10 flex-1 overflow-auto min-h-[520px] px-6 py-6 lg:min-h-0 ${
+          className={`relative z-10 flex-1 overflow-auto min-h-[520px] px-6 pb-20 pt-6 lg:min-h-0 ${
             isDragging ? 'cursor-grabbing select-none' : 'cursor-grab'
           }`}
         >
@@ -1003,7 +1092,7 @@ export const DashboardTreePage: React.FC = () => {
             </div>
           ) : (
             <div className="flex min-w-max justify-center">
-              <div ref={treeContentRef} className="relative inline-flex gap-10" style={{ zoom }}>
+              <div ref={treeContentRef} className="relative inline-flex items-start gap-10" style={{ zoom }}>
                 {crossSpouseSegments.length > 0 && (
                   <svg
                     aria-hidden="true"
@@ -1040,7 +1129,7 @@ export const DashboardTreePage: React.FC = () => {
                     })}
                   </svg>
                 )}
-                {treeUnits.map(renderUnit)}
+                {treeLayouts.map(renderUnit)}
               </div>
             </div>
           )}
@@ -1050,6 +1139,51 @@ export const DashboardTreePage: React.FC = () => {
           <div className="animate-unfurl pointer-events-none absolute bottom-12 left-1/2 z-20 -translate-x-1/2 rounded-full max-sm:w-[92%] max-sm:text-center sm:whitespace-nowrap border border-line bg-panel px-4 py-1.5 text-sm text-strong">
             <strong>{hoveredMember.hoTen}</strong>, đời {hoveredMember.doi}:{' '}
             {activeLineageIds.size - 1} người cùng dòng
+          </div>
+        )}
+
+        {treeUnits.length > 0 && (
+          /* Cao 0 để nổi trên cây; màn nhỏ thì dính trên thanh menu dưới khi cuộn trang */
+          <div className="no-print pointer-events-none sticky bottom-20 z-20 flex h-0 items-end justify-end px-4 lg:static">
+            <div
+              role="group"
+              aria-label="Thu phóng phả đồ"
+              className="frame frame-line-strong pointer-events-auto mb-3 flex shrink-0 items-center bg-panel p-0.5 text-sm text-strong"
+            >
+              <button
+                type="button"
+                aria-pressed={overview}
+                onClick={toggleOverview}
+                className={`${MAP_BUTTON} gap-2 px-3 font-medium`}
+              >
+                {overview ? <IdCard className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+                {overview ? 'Xem thẻ chi tiết' : 'Xem toàn cây'}
+              </button>
+              <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
+              <button
+                type="button"
+                title="Thu nhỏ (phím [)"
+                aria-label="Thu nhỏ (phím [)"
+                disabled={zoom <= MIN_ZOOM}
+                onClick={() => stepZoom(-1)}
+                className={`${MAP_BUTTON} w-9`}
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <span className="w-11 text-center tabular-nums text-normal">
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                type="button"
+                title="Phóng to (phím ])"
+                aria-label="Phóng to (phím ])"
+                disabled={zoom >= MAX_ZOOM}
+                onClick={() => stepZoom(1)}
+                className={`${MAP_BUTTON} w-9`}
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         )}
 

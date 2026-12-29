@@ -279,6 +279,8 @@ model LoaiThuChi {
   maLoaiThuChi  String @id
   tenLoaiThuChi String @unique
   phanLoai      String
+  /// Định mức của khoản chi; NULL là không có định mức. Khen thưởng dùng định mức ở LOAITHANHTICH.
+  dinhMucChi    Int?
 
   phieuThuQuy PhieuThuQuy[]
   phieuChiQuy PhieuChiQuy[]

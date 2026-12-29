@@ -62,6 +62,17 @@ function validatedData(catalog: CatalogKey, payload: unknown): Record<string, un
   if (catalog === 'loaiThuChi') {
     if (input.phanLoai !== 'Thu' && input.phanLoai !== 'Chi') throw fieldError('phanLoai', 'Vui lòng chọn Thu hoặc Chi.');
     data.phanLoai = input.phanLoai;
+    const quota = input.dinhMucChi;
+    if (quota !== undefined) {
+      const valid = typeof quota === 'number' && Number.isSafeInteger(quota) && quota >= 0 && quota <= MAX_QUOTA_AMOUNT;
+      if (quota !== null && !valid) {
+        throw fieldError(
+          'dinhMucChi',
+          `Định mức chi phải để trống hoặc là số nguyên từ 0 đến ${formatVnd(MAX_QUOTA_AMOUNT)}.`
+        );
+      }
+      data.dinhMucChi = quota;
+    }
   }
   return data;
 }
@@ -99,7 +110,7 @@ function assertRelationName(id: string, name: string, current?: string) {
   }
 }
 
-/** Khoản chi có định mức được nhận biết theo tên, nên đổi tên không được làm mất định mức. */
+/** Cách tính định mức của khen thưởng và phúng viếng nhận biết theo tên, nên đổi tên không được làm mất cách tính. */
 function assertFundReasonName(name: string, current: string) {
   for (const [matches, phrase] of [
     [isRewardReason, 'khen thưởng'],
@@ -109,11 +120,23 @@ function assertFundReasonName(name: string, current: string) {
     if (before && !matches({ maLoaiThuChi: '', tenLoaiThuChi: name })) {
       throw fieldError(
         'tenLoaiThuChi',
-        `Khoản chi này có định mức riêng nên tên phải giữ cụm từ "${phrase}".`,
+        `Khoản chi này có cách tính định mức riêng nên tên phải giữ cụm từ "${phrase}".`,
         'FUND_REASON_LOCKED',
         409
       );
     }
+  }
+}
+
+/** Khoản thu không có định mức; khen thưởng theo định mức của từng loại thành tích. */
+function assertExpenseQuota(name: string, phanLoai: unknown, quota: unknown) {
+  if (quota === null || quota === undefined) return;
+  if (phanLoai === 'Thu') throw fieldError('dinhMucChi', 'Khoản thu không có định mức chi.');
+  if (isRewardReason({ maLoaiThuChi: '', tenLoaiThuChi: name })) {
+    throw fieldError(
+      'dinhMucChi',
+      'Định mức khen thưởng đặt theo từng loại thành tích, không đặt ở khoản chi này.'
+    );
   }
 }
 
@@ -150,6 +173,10 @@ async function writeCatalogItem(catalog: string, payload: unknown, id?: string) 
   }
   if (catalog === 'loaiThuChi' && existing) {
     assertFundReasonName(name, String(existing[config.name]));
+  }
+  if (catalog === 'loaiThuChi') {
+    const quota = data.dinhMucChi === undefined ? existing?.dinhMucChi : data.dinhMucChi;
+    assertExpenseQuota(name, data.phanLoai, quota);
   }
   if (catalog === 'loaiThuChi' && existing && existing.phanLoai !== data.phanLoai) {
     const [receipts, disbursements] = await Promise.all([

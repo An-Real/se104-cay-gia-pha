@@ -200,6 +200,7 @@ export interface LoaiThuChi {
   maLoaiThuChi: string;
   tenLoaiThuChi: string;
   phanLoai: PhanLoaiThuChi;
+  dinhMucChi: number | null; // VND (QĐ8); null là không có định mức
 }
 
 // 18. TAIKHOAN
@@ -239,7 +240,6 @@ export interface PhanQuyen {
 export interface ThamSo {
   tenThamSo:
     | 'SoNgayNhacGioTruoc'
-    | 'DinhMucPhungVieng'
     | 'SoCayGiaPhaToiDa'
     | 'TuoiLamChaMeToiThieu'
     | 'TuoiKetHonToiThieu';

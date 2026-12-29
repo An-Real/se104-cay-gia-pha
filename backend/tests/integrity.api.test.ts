@@ -89,7 +89,7 @@ test('F03: tham số có ngày áp dụng, giá trị trước đó, người s�
     [14, original.giaTri, today, 'admin']
   );
   // Tham số không đổi giá trị thì giữ nguyên ngày áp dụng
-  assert.equal((await paramOf('DinhMucPhungVieng')).ngayApDung, '2025-01-01');
+  assert.equal((await paramOf('SoCayGiaPhaToiDa')).ngayApDung, '2025-01-01');
   assert.equal((await call('DELETE', '/settings/params')).status, 404);
   await call('PUT', '/settings/params', { SoNgayNhacGioTruoc: original.giaTri });
 });
@@ -269,24 +269,53 @@ test('Khôi phục được bản sao lưu tạo trước khi có ngày áp dụ
     .filter((row: any) => !row.tenThamSo.startsWith('Tuoi'))
     .map(({ tenThamSo, giaTri, moTa }: any) => ({ tenThamSo, giaTri, moTa }));
   for (const row of old.database.phieuChiQuy) delete row.maGhiNhan;
+  // Lúc đó phúng viếng và thăm hỏi còn chung một khoản chi
+  old.database.loaiThuChi = old.database.loaiThuChi
+    .filter((row: any) => row.maLoaiThuChi !== 'LTC07')
+    .map(({ dinhMucChi: _quota, ...row }: any) =>
+      row.maLoaiThuChi === 'LTC05' ? { ...row, tenLoaiThuChi: 'Phúng viếng & thăm hỏi hiếu hỷ' } : row
+    );
+  const voucher = { ...old.database.phieuChiQuy[0], maLoaiThuChi: 'LTC05', ngayChi: '2026-01-10' };
+  old.database.phieuChiQuy.push(
+    { ...voucher, maPhieuChi: 'PC901', maThanhVienNhan: 'TV015' },
+    { ...voucher, maPhieuChi: 'PC902', maThanhVienNhan: 'TV005' },
+    { ...voucher, maPhieuChi: 'PC903', maThanhVienNhan: 'TV005', ngayChi: '2018-01-10' }
+  );
+  old.database.thamSo.push({ tenThamSo: 'DinhMucPhungVieng', giaTri: 1_500_000, moTa: '' });
 
   assert.equal((await call('POST', '/backup/restore', old)).status, 200);
   const relinked = await ctx.prisma.phieuChiQuy.findUniqueOrThrow({
     where: { maPhieuChi: 'PC001' },
   });
   assert.equal(relinked.maGhiNhan, 'TT002');
+  // Định mức phúng viếng còn nằm trong tham số thì chuyển sang khoản chi phúng viếng
+  const quotas = async () =>
+    (await ctx.prisma.loaiThuChi.findMany({ where: { dinhMucChi: { not: null } } })).map(
+      (row) => [row.maLoaiThuChi, row.dinhMucChi]
+    );
+  assert.deepEqual(await quotas(), [['LTC05', 1_500_000], ['LTC07', 1_500_000]]);
+  const moved = await ctx.prisma.phieuChiQuy.findMany({
+    where: { maPhieuChi: { startsWith: 'PC90' } },
+    include: { loaiThuChi: true },
+    orderBy: { maPhieuChi: 'asc' },
+  });
+  assert.deepEqual(
+    moved.map((row) => row.loaiThuChi.tenLoaiThuChi),
+    ['Thăm hỏi, hiếu hỷ', 'Phúng viếng', 'Thăm hỏi, hiếu hỷ']
+  );
+  assert.equal(await ctx.prisma.thamSo.count({ where: { tenThamSo: 'DinhMucPhungVieng' } }), 0);
   const params = (await call('GET', '/settings/params')).data;
   assert.deepEqual(
     params.map((row: any) => [row.tenThamSo, row.giaTri, row.ngayApDung]),
     [
       ['SoNgayNhacGioTruoc', 7, '2025-01-01'],
-      ['DinhMucPhungVieng', 2_000_000, '2025-01-01'],
       ['SoCayGiaPhaToiDa', 20, '2025-01-01'],
       ['TuoiLamChaMeToiThieu', 16, '2025-01-01'],
       ['TuoiKetHonToiThieu', 16, '2025-01-01'],
     ]
   );
   assert.equal((await call('POST', '/backup/restore', file)).status, 200);
+  assert.deepEqual(await quotas(), [['LTC05', 2_000_000], ['LTC07', 2_000_000]]);
   const linked = await ctx.prisma.phieuChiQuy.findUniqueOrThrow({ where: { maPhieuChi: 'PC001' } });
   assert.equal(linked.maGhiNhan, 'TT002');
 });

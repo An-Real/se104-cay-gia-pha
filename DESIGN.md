@@ -41,7 +41,7 @@ There is one light theme, one text size and no sound, so the header holds only t
 | `actions.tsx` | One component per common action: `SaveButton`, `AddButton`, `EditButton`, `CancelButton`, `CloseButton`, `PrintButton`, `ExportCsvButton`, `ResetFilterButton`, `RetryButton`, and `FormActions` |
 | `Dialog.tsx` | `ModalDialog`, `SideDrawer`, `ConfirmDialog`, `DeleteButton`, `FeedbackDialog` |
 | `Field.tsx` | `HeritageForm`, `Field`, `MoneyField` |
-| `Primitives.tsx` | `PageHeader`, `HeritageCard`, `FieldGroup`, `FeedbackBanner`, `StatusBadge`, `SegmentedControl` |
+| `Primitives.tsx` | `PageHeader`, `HeritageCard`, `FieldGroup`, `FeedbackBanner`, `StatusBadge`, `SegmentedControl`, `TabList` |
 | `Charts.tsx` | `ColumnChart`, `BarChart` |
 | `PeriodPicker.tsx`, `DateInput.tsx`, `PrintSheet.tsx` | Period filter, date entry, printed sheet |
 
@@ -55,6 +55,7 @@ The result of saving or deleting data on a page is a `FeedbackDialog`: a small b
 - Form: `* bắt buộc nhập` on the left; Hủy then Lưu at the bottom right. The button always reads "Lưu"; the card title says what is saved.
 - Dialog: "Đóng" with an X at the top right, Hủy or Đóng at the bottom right. A delete dialog names the object and the consequence, and starts on Hủy.
 - Lists: filters in a titled card, reset at the right end, row actions right-aligned with Xóa last.
+- A table and charts of the same filtered data share one card under the filter card (fund screen): totals, then a `TabList` that shows one part at a time, the list first. Every filter changes both parts; balances always count income and expenses together.
 - Cards: at most two buttons (the main action last); rarer actions (edit, backup, delete) sit in the `MoreMenu` “…” button in the top right corner.
 
 **Behaviour**
@@ -101,5 +102,5 @@ Panels fade in (`animate-unfurl`). Both stop under `prefers-reduced-motion`.
   - Pedigree plaques, lines and initials are `clip-path` shapes. Initials are small seals: red for men, pale red for women and spouses, dark for the deceased.
   - The sign-in page is plain dark lacquer red (`login-scene`, no picture) with `SealTitle`, the square GIA / PHẢ lettering taken from the logo, in white and without a box; the sign-in card uses the same white as every card. This is the only red background; work screens stay neutral. Use `SealTitle` there only; every other text stays in the one interface font.
   - Printed pages have no carved strokes.
-- **Pedigree**: the tree gets the whole width and, from 1024 px, exactly the height left under the top bar; it scrolls and drags inside its own frame. The key figures are one line above it. Charts, death anniversaries, longevity feasts and the family note are in a panel that slides in from the right ("Thống kê, lịch giỗ"); the button shows a count when an anniversary is near. "Xem toàn cây" switches to name-only plaques sized to fit the frame. Searching scrolls to the first match and marks it; Enter or the Người trước, Người kế tiếp buttons step through the rest.
+- **Pedigree**: the tree gets the whole width and, from 1024 px, exactly the height left under the top bar; it scrolls and drags inside its own frame. The key figures are one line above it, and that line ends with "Thống kê, lịch giỗ", which slides in a panel from the right with charts, death anniversaries, longevity feasts and the family note. Controls that move the tree float on it, as on a map: one frame at the bottom right holds "Xem toàn cây" and the zoom, and an arrow shows at the left or right edge only while branches are hidden on that side (from 1024 px; smaller screens swipe). "Xem toàn cây" switches to name-only plaques sized to fit the frame. Searching scrolls to the first match and marks it; Enter or the Người trước, Người kế tiếp buttons step through the rest.
 - **Mobile (390 px)**: menu drawer, bottom bar, stacked forms; wide tables scroll inside their card.

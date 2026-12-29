@@ -12,8 +12,10 @@ import { focusFirstField, revealForm } from '../utils/revealForm';
 import { guardUnsaved } from '../utils/unsaved';
 import { checkDate, collectErrors, requireChoice, type FieldErrors } from '../utils/validate';
 import { useUnsaved } from '../hooks/useUnsaved';
+import { usePaged } from '../hooks/usePaged';
 import { DateInput } from '../components/ui/DateInput';
 import { DeleteButton, FeedbackDialog } from '../components/ui/Dialog';
+import { Pager } from '../components/ui/Pager';
 import { Field, HeritageForm } from '../components/ui/Field';
 import { HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
 import {
@@ -22,6 +24,8 @@ import {
   ResetFilterButton,
   SecondaryButton,
 } from '../components/ui/actions';
+
+const achievementId = (a: GhiNhanThanhTich) => a.maGhiNhan;
 
 export const AchievementPage: React.FC = () => {
   const {
@@ -90,6 +94,19 @@ export const AchievementPage: React.FC = () => {
         (!filterYear || a.ngayPhatSinh.slice(0, 4) === filterYear)
     )
     .sort((a, b) => b.ngayPhatSinh.localeCompare(a.ngayPhatSinh));
+  // Chỉ liệt kê năm có thành tích; năm đang lọc vẫn giữ dù thành tích cuối của năm đó vừa bị xóa
+  const yearOptions = [
+    ...new Set([
+      ...treeAchievements.map((a) => a.ngayPhatSinh.slice(0, 4)),
+      ...(filterYear ? [filterYear] : []),
+    ]),
+  ].sort((a, b) => b.localeCompare(a));
+  const paged = usePaged(
+    'thanh-tich',
+    filteredAchievements,
+    achievementId,
+    `${activeTreeId}|${filterType}|${filterYear}`
+  );
 
   const resetForm = () => {
     setEditingId(null);
@@ -135,6 +152,7 @@ export const AchievementPage: React.FC = () => {
     setSaving(false);
     if (res.ok && res.data) {
       upsertAchievementLocal(res.data);
+      paged.reveal(res.data.maGhiNhan);
       resetForm();
       // Bộ lọc đang che mất dòng vừa lưu thì bỏ lọc để thấy ngay
       if (filterType !== res.data.maLoaiThanhTich) setFilterType('');
@@ -260,6 +278,14 @@ export const AchievementPage: React.FC = () => {
         className="mt-6"
         title="Thành tích đã ghi nhận"
         badge={`${filteredAchievements.length}/${treeAchievements.length} thành tích`}
+        headerRight={
+          <ResetFilterButton
+            onClick={() => {
+              setFilterType('');
+              setFilterYear('');
+            }}
+          />
+        }
         bodyClassName="p-0"
       >
         <div className="flex flex-wrap items-end gap-4 px-5 py-4">
@@ -278,21 +304,19 @@ export const AchievementPage: React.FC = () => {
             </select>
           </Field>
           <Field label="Năm" className="w-full sm:w-32">
-            <input
-              type="number"
+            <select
               className="heritage-input"
               value={filterYear}
               onChange={(e) => setFilterYear(e.target.value)}
-              placeholder="Tất cả"
-            />
+            >
+              <option value="">Tất cả</option>
+              {yearOptions.map((year) => (
+                <option key={year} value={year}>
+                  Năm {year}
+                </option>
+              ))}
+            </select>
           </Field>
-          <ResetFilterButton
-            className="ml-auto"
-            onClick={() => {
-              setFilterType('');
-              setFilterYear('');
-            }}
-          />
         </div>
         <div className="table-scroll">
           <table className="archival-table">
@@ -317,7 +341,7 @@ export const AchievementPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredAchievements.map((item) => {
+                paged.rows.map((item) => {
                   const member = memberById.get(item.maThanhVien);
                   const ltt = typeById.get(item.maLoaiThanhTich);
                   const phieuDaChi = rewardOf.get(item.maGhiNhan);
@@ -380,6 +404,7 @@ export const AchievementPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pager {...paged.pager} />
       </HeritageCard>
     </div>
   );

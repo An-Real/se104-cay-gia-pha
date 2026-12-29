@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowDownLeft, ArrowUpRight, Printer } from 'lucide-react';
 import { useGenealogy } from '../store/GenealogyContext';
+import type { PhieuChiQuy, PhieuThuQuy } from '../types/models';
 import { downloadCsv, formatDateVN, formatVND, isValidDateInput, todayIso } from '../utils/format';
 import { moneyScale } from '../utils/chartScale';
 import {
@@ -18,6 +19,7 @@ import { focusFirstField, revealForm } from '../utils/revealForm';
 import { guardUnsaved } from '../utils/unsaved';
 import { useUnsaved } from '../hooks/useUnsaved';
 import { useEntryState } from '../hooks/useEntryState';
+import { usePaged } from '../hooks/usePaged';
 import {
   checkDate,
   checkMoney,
@@ -43,11 +45,13 @@ import { AncientCoinIcon } from '../components/ui/ArchivalIcons';
 import { ColumnChart } from '../components/ui/Charts';
 import { DeleteButton, FeedbackDialog } from '../components/ui/Dialog';
 import { Field, HeritageForm, MoneyField } from '../components/ui/Field';
+import { Pager } from '../components/ui/Pager';
 import {
   FeedbackBanner,
   HeritageCard,
   PageHeader,
   SegmentedControl,
+  TabList,
   StatusBadge,
 } from '../components/ui/Primitives';
 import {
@@ -65,6 +69,11 @@ const LEDGER_FILTERS = [
   ['chi', 'Phiếu chi'],
 ] as const;
 
+const FLOW_SERIES = [
+  { type: 'thu', name: 'Thu', color: 1 },
+  { type: 'chi', name: 'Chi', color: 2 },
+] as const;
+
 const CONDOLENCE_NOTE = 'Chi phúng viếng theo định mức dòng họ';
 
 interface LedgerRow {
@@ -79,6 +88,10 @@ interface LedgerRow {
   achievementId: string | null;
 }
 
+const savedVoucherId = (saved: PhieuThuQuy | PhieuChiQuy | undefined) =>
+  saved && ('maPhieuThu' in saved ? saved.maPhieuThu : saved.maPhieuChi);
+const ledgerRowId = (row: LedgerRow) => row.id;
+
 export const ClanFundPage: React.FC = () => {
   const {
     db,
@@ -90,7 +103,6 @@ export const ClanFundPage: React.FC = () => {
     treeAchievements,
     treeDeaths,
     fundSummary,
-    dinhMucPhungVieng,
     prefill,
     clearPrefill,
     canWrite,
@@ -101,6 +113,7 @@ export const ClanFundPage: React.FC = () => {
   const [voucherType, setVoucherType] = useState<'thu' | 'chi'>('thu');
   const [ledgerFilter, setLedgerFilter] = useEntryState<'all' | 'thu' | 'chi'>('so-quy', 'all');
   const [period, setPeriod] = useEntryState<Period>('so-quy-ky', ALL_TIME);
+  const [ledgerView, setLedgerView] = useEntryState<'list' | 'chart'>('so-quy-phan', 'list');
   const [editing, setEditing] = useState<LedgerRow | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
@@ -174,16 +187,12 @@ export const ClanFundPage: React.FC = () => {
 
   const deathOf = (memberId: string) => treeDeaths.find((k) => k.maThanhVien === memberId);
 
-  /** Điền sẵn phần định mức phúng viếng còn lại; người còn sống là phiếu thăm hỏi nên không ghi chú phúng viếng. */
-  const suggestCondolence = (memberId: string) => {
-    const death = deathOf(memberId);
-    const { total } = condolencePaid(death, otherExpenses, chiReasons);
-    const remaining = dinhMucPhungVieng - total;
+  /** Điền sẵn phần định mức phúng viếng còn lại của người đã mất. */
+  const suggestCondolence = (memberId: string, quota: number | null | undefined) => {
+    const { total } = condolencePaid(deathOf(memberId), otherExpenses, chiReasons);
+    const remaining = (quota ?? 0) - total;
     setSoTien(remaining > 0 ? String(remaining) : '');
-    setGhiChu((note) => {
-      if (death) return note || CONDOLENCE_NOTE;
-      return note === CONDOLENCE_NOTE ? '' : note;
-    });
+    setGhiChu((note) => note || CONDOLENCE_NOTE);
   };
 
   const handleReasonChange = (code: string, memberId = maThanhVienGD) => {
@@ -191,7 +200,9 @@ export const ClanFundPage: React.FC = () => {
     setMaGhiNhan('');
     const reason = chiReasons.find((l) => l.maLoaiThuChi === code);
     if (reason && isCondolenceReason(reason)) {
-      suggestCondolence(memberId);
+      // Phúng viếng chỉ chi cho người đã mất, nên người còn sống đang chọn được bỏ ra
+      if (memberId && !deathOf(memberId)) setMaThanhVienGD('');
+      suggestCondolence(memberId, reason.dinhMucChi);
       return;
     }
     // Số tiền và ghi chú điền sẵn theo định mức không dùng cho lý do khác
@@ -202,7 +213,7 @@ export const ClanFundPage: React.FC = () => {
   const handleMemberChange = (memberId: string) => {
     setMaThanhVienGD(memberId);
     setMaGhiNhan('');
-    if (isCondolence) suggestCondolence(memberId);
+    if (isCondolence) suggestCondolence(memberId, selectedReason?.dinhMucChi);
   };
 
   // Mở từ màn hình Thành tích hoặc Kết thúc: điền sẵn phiếu chi khen thưởng, phúng viếng
@@ -283,12 +294,13 @@ export const ClanFundPage: React.FC = () => {
   const selectedReason = db.loaiThuChi.find((l) => l.maLoaiThuChi === maLoaiThuChi);
   const isReward = Boolean(selectedReason && isRewardReason(selectedReason));
   const isCondolence = Boolean(selectedReason && isCondolenceReason(selectedReason));
-  const quota = isReward ? quotaOf(maGhiNhan) : isCondolence ? dinhMucPhungVieng : undefined;
-  const death = deathOf(maThanhVienGD);
-  const paid =
-    isCondolence && death && ngayGD >= death.ngayGioMat.slice(0, 10)
-      ? condolencePaid(death, otherExpenses, chiReasons)
-      : { total: 0, codes: '' };
+  const quota = isReward ? quotaOf(maGhiNhan) : (selectedReason?.dinhMucChi ?? undefined);
+  const recipients = isCondolence
+    ? treeMembers.filter((m) => deathOf(m.maThanhVien))
+    : treeMembers;
+  const paid = isCondolence
+    ? condolencePaid(deathOf(maThanhVienGD), otherExpenses, chiReasons)
+    : { total: 0, codes: '' };
   // Định mức mới không áp dụng lại cho phiếu cũ, nên số tiền đang có trên phiếu luôn giữ được
   const keepsQuotaTarget =
     editing?.memberId === maThanhVienGD &&
@@ -368,11 +380,14 @@ export const ClanFundPage: React.FC = () => {
     if (res.ok) {
       await refreshFund(treeId);
       cancelEdit();
-      // Kỳ hoặc loại phiếu đang lọc che mất phiếu vừa lưu thì mở rộng ra để thấy ngay
+      // Biểu đồ, kỳ hoặc loại phiếu đang lọc che mất phiếu vừa lưu thì mở danh sách ra để thấy ngay
+      setLedgerView('list');
       if (ledgerFilter !== voucherType) setLedgerFilter('all');
       if ((period.from && ngayGD < period.from) || (period.to && ngayGD > period.to)) {
         setPeriod(ALL_TIME);
       }
+      const savedId = editing?.id ?? savedVoucherId(res.data);
+      if (savedId) paged.reveal(savedId);
       focusFirstField(formRef.current);
       setFeedback({ type: 'success', message: res.message });
     } else {
@@ -440,6 +455,12 @@ export const ClanFundPage: React.FC = () => {
   const ledgerRows = periodRows.filter(
     (row) => ledgerFilter === 'all' || row.type === ledgerFilter
   );
+  const paged = usePaged(
+    'so-quy',
+    ledgerRows,
+    ledgerRowId,
+    `${activeTree?.maCayGiaPha}|${ledgerFilter}|${period.kind}|${period.from}|${period.to}`
+  );
   const opening = period.from ? balanceAt(allRows, period.from, false) : 0;
   const totalIn = sumOf(periodRows, 'thu');
   const totalOut = sumOf(periodRows, 'chi');
@@ -465,18 +486,19 @@ export const ClanFundPage: React.FC = () => {
   const { divisor, unit } = moneyScale(
     flow.flatMap((group) => [group.thu, group.chi, group.balance])
   );
+  // Tồn quỹ luôn tính đủ thu lẫn chi, chỉ biểu đồ thu chi theo loại phiếu đang chọn
+  const flowSeries = FLOW_SERIES.filter(
+    ({ type }) => ledgerFilter === 'all' || type === ledgerFilter
+  );
   const charts = flow.length > 0 && (
     <>
       <ColumnChart
-        title="Thu và chi theo thời gian"
+        title={`${flowSeries.length > 1 ? 'Thu và chi' : flowSeries[0].name} theo thời gian`}
         unit={unit}
-        series={[
-          { name: 'Thu', color: 1 },
-          { name: 'Chi', color: 2 },
-        ]}
-        groups={flow.map(({ label, thu, chi }) => ({
-          label,
-          values: [thu / divisor, chi / divisor],
+        series={flowSeries}
+        groups={flow.map((group) => ({
+          label: group.label,
+          values: flowSeries.map(({ type }) => group[type] / divisor),
         }))}
       />
       <ColumnChart
@@ -732,6 +754,7 @@ export const ClanFundPage: React.FC = () => {
                   label={isThu ? 'Người đóng góp' : 'Người nhận tiền'}
                   required
                   error={errors.memberId}
+                  hint={isCondolence ? 'Phúng viếng chỉ chi cho người đã mất' : undefined}
                 >
                   <select
                     value={maThanhVienGD}
@@ -739,9 +762,13 @@ export const ClanFundPage: React.FC = () => {
                     className="heritage-input"
                   >
                     <option value="">
-                      {treeMembers.length > 0 ? '— Chọn thành viên —' : 'Cây chưa có thành viên'}
+                      {recipients.length > 0
+                        ? '— Chọn thành viên —'
+                        : isCondolence
+                          ? 'Cây chưa có ai đã mất'
+                          : 'Cây chưa có thành viên'}
                     </option>
-                    {treeMembers.map((m) => (
+                    {recipients.map((m) => (
                       <option key={m.maThanhVien} value={m.maThanhVien}>
                         {m.hoTen} (Đời {m.doi})
                       </option>
@@ -853,20 +880,15 @@ export const ClanFundPage: React.FC = () => {
         </div>
       )}
 
-      {/* Fund Ledger */}
-      <HeritageCard
-        title="Sổ quỹ thu chi"
-        badge={periodValid ? `${ledgerRows.length} chứng từ` : 'Bộ lọc chưa hợp lệ'}
-        subtitle={periodValid && criteria !== periodLabel(ALL_TIME) ? criteria : undefined}
-        bodyClassName="p-0"
-      >
-        <div className="flex flex-wrap items-start gap-3 px-5 py-4">
+      {/* Kỳ xem đổi cả dòng tổng, danh sách lẫn biểu đồ; loại phiếu lọc danh sách và biểu đồ thu chi, còn số dư luôn tính đủ thu lẫn chi */}
+      <HeritageCard className="mb-6" title="Bộ lọc sổ quỹ">
+        <div className="flex flex-wrap items-start gap-3">
           <PeriodPicker
             value={period}
             firstYear={Number(firstDay.slice(0, 4))}
             onChange={setPeriod}
           />
-          <Field label="Loại phiếu" className="w-28 min-w-0">
+          <Field label="Loại phiếu" className="w-32 min-w-0">
             <select
               value={ledgerFilter}
               onChange={(e) => setLedgerFilter(e.target.value as typeof ledgerFilter)}
@@ -887,8 +909,15 @@ export const ClanFundPage: React.FC = () => {
             }}
           />
         </div>
+      </HeritageCard>
+
+      <HeritageCard
+        title="Sổ quỹ thu chi"
+        badge={periodValid ? undefined : 'Bộ lọc chưa hợp lệ'}
+        bodyClassName=""
+      >
         {periodValid && (
-          <dl className="grid grid-cols-2 border-y border-line bg-well md:grid-cols-4">
+          <dl className="grid grid-cols-2 border-b border-line bg-well md:grid-cols-4">
             {periodTotals.map(([label, amount]) => (
               <div key={label} className="px-5 py-2.5">
                 <dt className="text-sm text-muted">{label}</dt>
@@ -899,95 +928,117 @@ export const ClanFundPage: React.FC = () => {
             ))}
           </dl>
         )}
-        {charts && (
-          <div
-            className={`grid grid-cols-1 gap-x-8 gap-y-6 border-b border-line px-5 py-4 ${flow.length <= 6 ? 'xl:grid-cols-2' : ''}`}
-          >
-            {charts}
-          </div>
-        )}
-        <div className="table-scroll">
-          <table className="archival-table">
-            <thead>
-              <tr>
-                <th>Mã phiếu</th>
-                <th>Loại</th>
-                <th>Ngày lập</th>
-                <th>Người đóng, nhận</th>
-                <th>Nội dung</th>
-                <th className="text-right">Số tiền</th>
-                <th>Thủ quỹ</th>
-                <th className="text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ledgerRows.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="cell-empty">
-                    {emptyLedgerText}
-                  </td>
-                </tr>
-              ) : (
-                ledgerRows.map((row) => {
-                  const person = memberById.get(row.memberId);
-                  const thuQuy = db.thanhVien.find((m) => m.maThanhVien === row.thuQuyId);
-                  const reason = db.loaiThuChi.find((l) => l.maLoaiThuChi === row.reasonId);
-                  return (
-                    <tr key={row.id}>
-                      <td className="whitespace-nowrap font-bold text-muted">{row.id}</td>
-                      <td>
-                        <StatusBadge variant={row.type === 'thu' ? 'success' : 'neutral'}>
-                          {row.type === 'thu' ? 'Phiếu thu' : 'Phiếu chi'}
-                        </StatusBadge>
-                      </td>
-                      <td className="text-normal">{formatDateVN(row.date)}</td>
-                      <td className="cell-text font-semibold text-strong">
-                        {person?.hoTen ?? row.memberId}
-                      </td>
-                      <td className="cell-text">
-                        <div className="font-semibold text-strong">
-                          {reason?.tenLoaiThuChi ?? '—'}
-                        </div>
-                        {row.achievementId && (
-                          <div className="mt-0.5">{achievementNameOf(row.achievementId)}</div>
-                        )}
-                        {row.note && <div className="mt-0.5 text-muted">{row.note}</div>}
-                      </td>
-                      <td className="whitespace-nowrap text-right font-bold text-strong">
-                        {row.type === 'thu' ? '+' : '−'}
-                        {formatVND(row.amount)}
-                      </td>
-                      <td className="text-muted">{thuQuy?.hoTen ?? 'Thủ quỹ'}</td>
-                      <td>
-                        <div className="flex items-center justify-end gap-1.5">
-                          <IconButton
-                            icon={Printer}
-                            label={`In phiếu ${row.id}`}
-                            onClick={() => printVoucher(row)}
-                          />
-                          {editable && (
-                            <>
-                              <EditButton
-                                iconOnly
-                                what={`phiếu ${row.id}`}
-                                onClick={() => guardUnsaved(() => startEdit(row))}
-                              />
-                              <DeleteButton
-                                iconOnly
-                                what={`phiếu ${row.type} ${row.id}`}
-                                consequence={`Phiếu ${formatVND(row.amount)} ngày ${formatDateVN(row.date)} của ${nameOf(row.memberId)} bị xóa khỏi sổ quỹ, không lấy lại được. Số dư quỹ ${row.type === 'thu' ? 'giảm' : 'tăng'} đúng số tiền này.`}
-                                onConfirm={() => void handleDelete(row.type, row.id)}
-                              />
-                            </>
-                          )}
-                        </div>
-                      </td>
+        <div className="border-b border-line px-5">
+          <TabList
+            id="so-quy"
+            label="Nội dung sổ quỹ"
+            tabs={[
+              ['list', 'Danh sách phiếu', periodValid ? ledgerRows.length : undefined],
+              ['chart', 'Biểu đồ'],
+            ]}
+            value={ledgerView}
+            onChange={setLedgerView}
+          />
+        </div>
+        <div role="tabpanel" id="so-quy-panel" aria-labelledby={`so-quy-${ledgerView}`}>
+          {ledgerView === 'chart' ? (
+            charts ? (
+              <div
+                className={`grid grid-cols-1 gap-x-8 gap-y-6 px-5 py-4 ${flow.length <= 6 ? 'xl:grid-cols-2' : ''}`}
+              >
+                {charts}
+              </div>
+            ) : (
+              <p className="px-5 py-10 text-center text-muted">{emptyLedgerText}</p>
+            )
+          ) : (
+            <>
+              <div className="table-scroll">
+                <table className="archival-table">
+                  <thead>
+                    <tr>
+                      <th>Mã phiếu</th>
+                      <th>Loại</th>
+                      <th>Ngày lập</th>
+                      <th>Người đóng, nhận</th>
+                      <th>Nội dung</th>
+                      <th className="text-right">Số tiền</th>
+                      <th>Thủ quỹ</th>
+                      <th className="text-right">Thao tác</th>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                  </thead>
+                  <tbody>
+                    {ledgerRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="cell-empty">
+                          {emptyLedgerText}
+                        </td>
+                      </tr>
+                    ) : (
+                      paged.rows.map((row) => {
+                        const person = memberById.get(row.memberId);
+                        const thuQuy = db.thanhVien.find((m) => m.maThanhVien === row.thuQuyId);
+                        const reason = db.loaiThuChi.find((l) => l.maLoaiThuChi === row.reasonId);
+                        return (
+                          <tr key={row.id}>
+                            <td className="whitespace-nowrap font-bold text-muted">{row.id}</td>
+                            <td>
+                              <StatusBadge variant={row.type === 'thu' ? 'success' : 'neutral'}>
+                                {row.type === 'thu' ? 'Phiếu thu' : 'Phiếu chi'}
+                              </StatusBadge>
+                            </td>
+                            <td className="text-normal">{formatDateVN(row.date)}</td>
+                            <td className="cell-text font-semibold text-strong">
+                              {person?.hoTen ?? row.memberId}
+                            </td>
+                            <td className="cell-text">
+                              <div className="font-semibold text-strong">
+                                {reason?.tenLoaiThuChi ?? '—'}
+                              </div>
+                              {row.achievementId && (
+                                <div className="mt-0.5">{achievementNameOf(row.achievementId)}</div>
+                              )}
+                              {row.note && <div className="mt-0.5 text-muted">{row.note}</div>}
+                            </td>
+                            <td className="whitespace-nowrap text-right font-bold text-strong">
+                              {row.type === 'thu' ? '+' : '−'}
+                              {formatVND(row.amount)}
+                            </td>
+                            <td className="text-muted">{thuQuy?.hoTen ?? 'Thủ quỹ'}</td>
+                            <td>
+                              <div className="flex items-center justify-end gap-1.5">
+                                <IconButton
+                                  icon={Printer}
+                                  label={`In phiếu ${row.id}`}
+                                  onClick={() => printVoucher(row)}
+                                />
+                                {editable && (
+                                  <>
+                                    <EditButton
+                                      iconOnly
+                                      what={`phiếu ${row.id}`}
+                                      onClick={() => guardUnsaved(() => startEdit(row))}
+                                    />
+                                    <DeleteButton
+                                      iconOnly
+                                      what={`phiếu ${row.type} ${row.id}`}
+                                      consequence={`Phiếu ${formatVND(row.amount)} ngày ${formatDateVN(row.date)} của ${nameOf(row.memberId)} bị xóa khỏi sổ quỹ, không lấy lại được. Số dư quỹ ${row.type === 'thu' ? 'giảm' : 'tăng'} đúng số tiền này.`}
+                                      onConfirm={() => void handleDelete(row.type, row.id)}
+                                    />
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <Pager {...paged.pager} />
+            </>
+          )}
         </div>
       </HeritageCard>
     </div>

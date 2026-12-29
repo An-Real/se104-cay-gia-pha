@@ -14,6 +14,7 @@ import { DateInput } from '../components/ui/DateInput';
 import { PrintSheet } from '../components/ui/PrintSheet';
 import { useUnsaved } from '../hooks/useUnsaved';
 import { useEntryState } from '../hooks/useEntryState';
+import { usePaged } from '../hooks/usePaged';
 import { daysUntilSolarDate, formatLunarShort, solarIsoToLunar } from '../utils/lunar';
 import {
   createEventApi,
@@ -28,6 +29,7 @@ import {
 import { LongevityMedallionIcon, MemorialLotusIcon } from '../components/ui/ArchivalIcons';
 import { DeleteButton, FeedbackDialog, ModalDialog } from '../components/ui/Dialog';
 import { Field, HeritageForm } from '../components/ui/Field';
+import { Pager } from '../components/ui/Pager';
 import { FeedbackBanner, HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
 import {
   AddButton,
@@ -52,6 +54,8 @@ function timingOf(ev: ApiEventItem, shownDate: string): string {
   return ev.loaiSuKien === 'Mừng thọ' ? 'Đã tổ chức' : 'Đã qua';
 }
 
+const eventId = (ev: ApiEventItem) => ev.maSuKien;
+
 export const EventsAnniversaryPage: React.FC = () => {
   const {
     activeTree,
@@ -71,6 +75,12 @@ export const EventsAnniversaryPage: React.FC = () => {
   const [onlyUpcoming, setOnlyUpcoming] = useEntryState('su-kien-sap-toi', false);
 
   const [events, setEvents] = useState<ApiEventItem[]>([]);
+  const paged = usePaged(
+    'su-kien',
+    events,
+    eventId,
+    `${activeTreeId}|${filterYear}|${filterType}|${filterMonthAL}|${onlyUpcoming}`
+  );
   const [upcomingData, setUpcomingData] = useState<UpcomingEventsPayload | null>(null);
   const [reminderDays, setReminderDays] = useState<number>(fallbackReminderDays);
   const [loading, setLoading] = useState(true);
@@ -252,7 +262,10 @@ export const EventsAnniversaryPage: React.FC = () => {
       if (typeHides) setFilterType('all');
       if (monthHides) setFilterMonthAL('all');
       if (upcomingHides) setOnlyUpcoming(false);
-      if (!yearHides && !typeHides && !monthHides && !upcomingHides) await fetchEventsData();
+      if (yearHides || typeHides || monthHides || upcomingHides) setEvents([]);
+      else await fetchEventsData();
+      const savedId = editingEvent?.maSuKien ?? res.data?.maSuKien;
+      if (savedId) paged.reveal(savedId);
       void refreshDatabase();
     } finally {
       setSubmitting(false);
@@ -306,7 +319,7 @@ export const EventsAnniversaryPage: React.FC = () => {
         subtitle={activeTree?.tenCayGiaPha}
         criteria={[
           [
-            `Năm ${filterYear}`,
+            !onlyUpcoming && `Năm ${filterYear}`,
             filterType !== 'all' && `Loại sự kiện: ${filterType}`,
             filterMonthAL !== 'all' && `Tháng ${filterMonthAL} Âm lịch`,
             onlyUpcoming && `Chỉ gồm lễ giỗ trong ${reminderDays} ngày tới`,
@@ -394,9 +407,7 @@ export const EventsAnniversaryPage: React.FC = () => {
           badge={`${upcomingCount} sự kiện`}
         >
           {upcomingCount === 0 ? (
-            <p className="text-sm text-muted">
-              Không có sự kiện nào.
-            </p>
+            <p className="text-sm text-muted">Không có sự kiện nào.</p>
           ) : (
             <ul className="space-y-2 text-sm">
               {upcoming.map(({ ev, solarIso, days }) => (
@@ -428,9 +439,7 @@ export const EventsAnniversaryPage: React.FC = () => {
             badge={`${longevityCandidates.length} cụ`}
           >
             {longevityCandidates.length === 0 ? (
-              <p className="text-sm text-muted">
-                Không có cụ nào.
-              </p>
+              <p className="text-sm text-muted">Không có cụ nào.</p>
             ) : (
               <ul className="space-y-2 text-sm">
                 {longevityCandidates.map((c) => (
@@ -467,15 +476,36 @@ export const EventsAnniversaryPage: React.FC = () => {
         )}
       </div>
 
-      {/* Filter Bar */}
-      <HeritageCard className="mb-6" title="Bộ lọc lịch sự kiện">
-        <div className="flex flex-wrap items-end gap-4">
+      {/* Events Table */}
+      <HeritageCard
+        title={
+          onlyUpcoming
+            ? `Lễ giỗ trong ${reminderDays} ngày tới`
+            : `Lịch giỗ và sự kiện năm ${filterYear}`
+        }
+        badge={`${events.length} sự kiện`}
+        headerRight={
+          <ResetFilterButton
+            onClick={() => {
+              setFilterYear(currentYear);
+              setFilterType('all');
+              setFilterMonthAL('all');
+              setOnlyUpcoming(false);
+            }}
+          />
+        }
+        bodyClassName="p-0"
+      >
+        <div className="no-print flex flex-wrap items-end gap-4 px-5 py-4">
           <Field className="w-32" label="Năm xem lịch">
+            {/* Giỗ sắp tới tính từ hôm nay, có thể sang đầu năm sau, nên không xét năm đang chọn */}
             <select
-              value={filterYear}
+              disabled={onlyUpcoming}
+              value={onlyUpcoming ? '' : filterYear}
               onChange={(e) => setFilterYear(Number(e.target.value))}
               className="heritage-input"
             >
+              {onlyUpcoming && <option value="">Không xét</option>}
               {yearOptions.map((y) => (
                 <option key={y} value={y}>
                   Năm {y}
@@ -522,24 +552,7 @@ export const EventsAnniversaryPage: React.FC = () => {
             <BellRing className="h-4 w-4 text-muted" />
             <span>Giỗ trong {reminderDays} ngày tới</span>
           </label>
-          <ResetFilterButton
-            className="ml-auto"
-            onClick={() => {
-              setFilterYear(currentYear);
-              setFilterType('all');
-              setFilterMonthAL('all');
-              setOnlyUpcoming(false);
-            }}
-          />
         </div>
-      </HeritageCard>
-
-      {/* Events Table */}
-      <HeritageCard
-        title={`Lịch giỗ và sự kiện năm ${filterYear}`}
-        badge={`${events.length} sự kiện`}
-        bodyClassName="p-0"
-      >
         <div className={`table-scroll transition-opacity ${loading ? 'opacity-60' : ''}`}>
           <table className="archival-table">
             <thead>
@@ -569,7 +582,7 @@ export const EventsAnniversaryPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                events.map((ev, idx) => {
+                paged.rows.map((ev, idx) => {
                   const mainPerson = ev.nhanVatChinh ?? memberById.get(ev.maNhanVatChinh);
                   const hostPerson = ev.nguoiChuTri ?? memberById.get(ev.maNguoiChuTri);
                   const milestone = ev.mocTuoi;
@@ -579,7 +592,7 @@ export const EventsAnniversaryPage: React.FC = () => {
 
                   return (
                     <tr key={ev.maSuKien} className={isUrgent ? 'bg-warning-soft' : ''}>
-                      <td className="text-center text-muted">{idx + 1}</td>
+                      <td className="text-center text-muted">{paged.start + idx + 1}</td>
                       <td className="cell-text">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap">
                           <StatusBadge
@@ -652,15 +665,14 @@ export const EventsAnniversaryPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pager {...paged.pager} />
       </HeritageCard>
 
       <ModalDialog
         open={editable && formOpen}
         onClose={closeForm}
         title={editingEvent ? 'Sửa sự kiện' : 'Thêm sự kiện'}
-        subtitle={
-          fromDeathRecord ? 'Muốn đổi ngày, hãy sửa hồ sơ kết thúc.' : undefined
-        }
+        subtitle={fromDeathRecord ? 'Muốn đổi ngày, hãy sửa hồ sơ kết thúc.' : undefined}
         maxWidthClass="max-w-2xl"
       >
         {formError && (

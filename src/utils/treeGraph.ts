@@ -19,6 +19,11 @@ function compareMembersStable(a: ThanhVien, b: ThanhVien): number {
   return a.maThanhVien.localeCompare(b.maThanhVien);
 }
 
+/** Vợ chồng xếp theo ngày cưới (ngày phát sinh quan hệ), trùng ngày thì theo ngày sinh. */
+function compareSpouses(a: ThanhVien, b: ThanhVien): number {
+  return (a.ngayPhatSinh ?? '').localeCompare(b.ngayPhatSinh ?? '') || compareMembersStable(a, b);
+}
+
 function pairKey(a: string, b: string): string {
   return a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
 }
@@ -184,19 +189,25 @@ export function buildTreeHierarchy(
 
   const isSpouseRecord = (id: string) => resolvedSpouseAnchor.has(id);
 
-  // Build spouseMap deterministically (also unwrap chains safely)
-  const spouseMap = new Map<string, ThanhVien[]>();
-  const sortedSpouses = [...resolvedSpouseAnchor.keys()]
-    .map((id) => byId.get(id)!)
-    .sort(compareMembersStable);
-
-  for (const sp of sortedSpouses) {
-    let anchorId = resolvedSpouseAnchor.get(sp.maThanhVien)!;
-    const seen = new Set<string>([sp.maThanhVien]);
+  /** Người trong họ mà một người dâu, rể thuộc về, kể cả khi nối qua một người dâu, rể khác. */
+  const bloodAnchorOf = (spouseId: string): string => {
+    let anchorId = resolvedSpouseAnchor.get(spouseId)!;
+    const seen = new Set<string>([spouseId]);
     while (resolvedSpouseAnchor.has(anchorId) && !seen.has(anchorId)) {
       seen.add(anchorId);
       anchorId = resolvedSpouseAnchor.get(anchorId)!;
     }
+    return anchorId;
+  };
+
+  // Build spouseMap deterministically
+  const spouseMap = new Map<string, ThanhVien[]>();
+  const sortedSpouses = [...resolvedSpouseAnchor.keys()]
+    .map((id) => byId.get(id)!)
+    .sort(compareSpouses);
+
+  for (const sp of sortedSpouses) {
+    const anchorId = bloodAnchorOf(sp.maThanhVien);
     const list = spouseMap.get(anchorId);
     if (list) list.push(sp);
     else spouseMap.set(anchorId, [sp]);
@@ -216,8 +227,8 @@ export function buildTreeHierarchy(
     for (const pid of rawParents) {
       if (!byId.has(pid) || pid === m.maThanhVien) continue;
       if (isSpouseRecord(pid)) {
-        const mapped = resolvedSpouseAnchor.get(pid);
-        if (mapped && byId.has(mapped) && mapped !== m.maThanhVien) {
+        const mapped = bloodAnchorOf(pid);
+        if (byId.has(mapped) && mapped !== m.maThanhVien) {
           candidates.push({ anchor: mapped, isDirectBlood: false });
         }
       } else {
@@ -273,6 +284,17 @@ export function buildTreeHierarchy(
 }
 
 /**
+ * Người mà `spouse` kết hôn cùng trong hàng vợ chồng của `unit`: thường là người trong họ, nhưng với
+ * chồng sau của một người con dâu góa thì là chính người con dâu đó.
+ */
+export function spouseAnchorInRow({ primary, spouses }: TreeNodeUnit, spouse: ThanhVien): string {
+  const ref = spouse.maThanhVienCu;
+  return ref && ref !== spouse.maThanhVien && spouses.some((s) => s.maThanhVien === ref)
+    ? ref
+    : primary.maThanhVien;
+}
+
+/**
  * Returns deduplicated `spouse` links whose endpoints are both rendered in `forest`
  * but are NOT already drawn side-by-side in `unit.spouses` (e.g. when both spouses
  * have recorded parents in separate branches).
@@ -287,7 +309,7 @@ export function findUnrenderedSpouseLinks(forest: TreeNodeUnit[], links: GraphLi
     renderedIds.add(unit.primary.maThanhVien);
     for (const sp of unit.spouses) {
       renderedIds.add(sp.maThanhVien);
-      inlineSpousePairs.add(pairKey(unit.primary.maThanhVien, sp.maThanhVien));
+      inlineSpousePairs.add(pairKey(spouseAnchorInRow(unit, sp), sp.maThanhVien));
     }
     for (const child of unit.children) {
       walk(child);

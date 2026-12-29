@@ -2,9 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { type CatalogKey, useGenealogy } from '../store/GenealogyContext';
 import type { ThamSo } from '../types/models';
 import { formatDateVN, formatVND } from '../utils/format';
+import { isRewardReason } from '../utils/fundReasons';
 import { focusFirstField, revealForm } from '../utils/revealForm';
 import { guardUnsaved } from '../utils/unsaved';
 import { useUnsaved } from '../hooks/useUnsaved';
+import { usePaged } from '../hooks/usePaged';
 import { PrintSheet } from '../components/ui/PrintSheet';
 import {
   checkInteger,
@@ -22,6 +24,7 @@ import {
 } from '../services/settingsApi';
 import { DeleteButton, FeedbackDialog } from '../components/ui/Dialog';
 import { Field, HeritageForm, MoneyField } from '../components/ui/Field';
+import { Pager } from '../components/ui/Pager';
 import {
   FieldGroup,
   HeritageCard,
@@ -29,6 +32,8 @@ import {
   StatusBadge,
 } from '../components/ui/Primitives';
 import { EditButton, FormActions, PrintButton } from '../components/ui/actions';
+
+const rowId = (row: { id: string }) => row.id;
 
 /** Khớp với MAX_QUOTA_AMOUNT ở backend/src/utils/money.ts */
 const MAX_QUOTA = 2_000_000_000;
@@ -42,6 +47,18 @@ interface CatalogExtra {
   format: (value: string | number) => string;
 }
 
+type CatalogRow = Record<string, string | number | null>;
+
+/** Khoản thu không có định mức; khen thưởng theo định mức của từng loại thành tích. */
+const takesQuota = (phanLoai: string, tenLoaiThuChi: string) =>
+  phanLoai === 'Chi' && !isRewardReason({ phanLoai, tenLoaiThuChi });
+
+function formatQuota(row: CatalogRow): string {
+  if (row.phanLoai !== 'Chi') return '—';
+  if (!takesQuota('Chi', String(row.tenLoaiThuChi))) return 'Theo loại thành tích';
+  return row.dinhMucChi === null ? 'Không giới hạn' : formatVND(Number(row.dinhMucChi));
+}
+
 interface CatalogMeta {
   key: CatalogKey;
   label: string;
@@ -49,6 +66,8 @@ interface CatalogMeta {
   nameColumn: string;
   nameLabel: string;
   extra?: CatalogExtra;
+  /** Có thêm cột định mức chi, được để trống. */
+  hasQuota?: boolean;
 }
 
 const CATALOGS: CatalogMeta[] = [
@@ -121,17 +140,22 @@ const CATALOGS: CatalogMeta[] = [
     nameColumn: 'tenLoaiThuChi',
     nameLabel: 'Tên khoản thu hoặc chi',
     extra: { column: 'phanLoai', label: 'Phân loại', format: String },
+    hasQuota: true,
   },
 ];
 
 interface RowDraft {
   name: string;
   extra: string;
+  quota: string;
 }
 
-const EMPTY_DRAFT: RowDraft = { name: '', extra: '' };
+const EMPTY_DRAFT: RowDraft = { name: '', extra: '', quota: '' };
 
-function checkDraft({ nameColumn, nameLabel, extra }: CatalogMeta, draft: RowDraft): FieldErrors {
+function checkDraft(
+  { nameColumn, nameLabel, extra, hasQuota }: CatalogMeta,
+  draft: RowDraft
+): FieldErrors {
   const lowerFirst = (text: string) => text.charAt(0).toLocaleLowerCase('vi') + text.slice(1);
   const checks: Record<string, string | undefined> = {
     [nameColumn]: requireText(draft.name, lowerFirst(nameLabel)),
@@ -142,15 +166,22 @@ function checkDraft({ nameColumn, nameLabel, extra }: CatalogMeta, draft: RowDra
     else if (extra.money) checks[extra.column] = checkMoney(draft.extra, label, extra.range);
     else checks[extra.column] = checkInteger(draft.extra, label, extra.range);
   }
+  if (hasQuota && draft.quota && takesQuota(draft.extra, draft.name)) {
+    checks.dinhMucChi = checkMoney(draft.quota, 'định mức chi', { min: 0, max: MAX_QUOTA });
+  }
   return collectErrors(checks);
 }
 
 const toPayload = (
-  { nameColumn, extra }: CatalogMeta,
+  { nameColumn, extra, hasQuota }: CatalogMeta,
   draft: RowDraft
 ): Record<string, unknown> => ({
   [nameColumn]: draft.name.trim(),
   ...(extra && { [extra.column]: extra.range ? Number(draft.extra) : draft.extra }),
+  ...(hasQuota && {
+    dinhMucChi:
+      draft.quota && takesQuota(draft.extra, draft.name) ? Number(draft.quota) : null,
+  }),
 });
 
 /** Ô nhập số có nhãn, tách hàng nghìn khi là số tiền. */
@@ -337,11 +368,14 @@ export const RulesSettingsPage: React.FC = () => {
     return () => controller.abort();
   }, []);
 
-  const rows = (db[activeKey] as unknown as Array<Record<string, string | number>>).map((row) => ({
+  const rows = (db[activeKey] as unknown as CatalogRow[]).map((row) => ({
     id: String(row[catalog.idColumn]),
     name: String(row[catalog.nameColumn]),
-    extra: extra ? row[extra.column] : '',
+    extra: extra ? row[extra.column]! : '',
+    quota: catalog.hasQuota ? (row.dinhMucChi ?? '') : '',
+    quotaText: catalog.hasQuota ? formatQuota(row) : '',
   }));
+  const paged = usePaged('danh-muc', rows, rowId, activeKey);
 
   const resetForm = () => {
     setEditingId(null);
@@ -360,7 +394,7 @@ export const RulesSettingsPage: React.FC = () => {
   const startEdit = (row: (typeof rows)[number]) =>
     guardUnsaved(() => {
       setEditingId(row.id);
-      setDraft({ name: row.name, extra: String(row.extra) });
+      setDraft({ name: row.name, extra: String(row.extra), quota: String(row.quota) });
       setErrors({});
       setFeedback(null);
       unsaved.settle();
@@ -383,6 +417,8 @@ export const RulesSettingsPage: React.FC = () => {
       return;
     }
     await refreshSettings();
+    const savedId = res.data?.[catalog.idColumn];
+    if (savedId) paged.reveal(String(savedId));
     resetForm();
     focusFirstField(formRef.current);
     setFeedback({ type: 'success', message: res.message });
@@ -411,6 +447,7 @@ export const RulesSettingsPage: React.FC = () => {
               <th style={{ width: '20%' }}>Mã</th>
               <th>{catalog.nameLabel}</th>
               {extra && <th>{extra.label}</th>}
+              {catalog.hasQuota && <th>Định mức chi</th>}
             </tr>
           </thead>
           <tbody>
@@ -420,6 +457,7 @@ export const RulesSettingsPage: React.FC = () => {
                 <td>{row.id}</td>
                 <td>{row.name}</td>
                 {extra && <td className="print-money">{extra.format(row.extra)}</td>}
+                {catalog.hasQuota && <td className="print-money">{row.quotaText}</td>}
               </tr>
             ))}
           </tbody>
@@ -531,65 +569,84 @@ export const RulesSettingsPage: React.FC = () => {
                       </select>
                     </Field>
                   )}
+                  {catalog.hasQuota && takesQuota(draft.extra, draft.name) && (
+                    <MoneyField
+                      className="w-full shrink-0 sm:w-52"
+                      label="Định mức chi (đ)"
+                      hint="Để trống nếu không giới hạn"
+                      error={errors.dinhMucChi}
+                      value={draft.quota}
+                      onChange={(value) => setDraft((d) => ({ ...d, quota: value }))}
+                    />
+                  )}
                 </div>
                 <FormActions onCancel={resetForm} saving={saving} />
               </FieldGroup>
             </HeritageForm>
           </div>
 
-          <div className="table-scroll rounded-control border border-line">
-            <table className="archival-table">
-              <thead>
-                <tr>
-                  <th className="w-24">Mã</th>
-                  <th>{catalog.nameLabel}</th>
-                  {extra && (
-                    <th className={extra.range ? 'w-52 text-right' : 'w-52'}>{extra.label}</th>
-                  )}
-                  <th className="w-36 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td className="font-semibold text-muted">{row.id}</td>
-                    <td className="cell-text font-medium text-strong">{row.name}</td>
+          <div className="rounded-control border border-line">
+            <div className="table-scroll">
+              <table className="archival-table">
+                <thead>
+                  <tr>
+                    <th className="w-24">Mã</th>
+                    <th>{catalog.nameLabel}</th>
                     {extra && (
-                      <td
-                        className={
-                          extra.range
-                            ? 'whitespace-nowrap text-right font-semibold text-strong'
-                            : ''
-                        }
-                      >
-                        {extra.range ? (
-                          extra.format(row.extra)
-                        ) : (
-                          <StatusBadge variant={row.extra === 'Thu' ? 'success' : 'neutral'}>
-                            {row.extra}
-                          </StatusBadge>
-                        )}
-                      </td>
+                      <th className={extra.range ? 'w-52 text-right' : 'w-52'}>{extra.label}</th>
                     )}
-                    <td className="text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <EditButton
-                          iconOnly
-                          what={`mục ${row.name}`}
-                          onClick={() => startEdit(row)}
-                        />
-                        <DeleteButton
-                          iconOnly
-                          what={`mục ${row.id}, ${row.name}`}
-                          consequence={`Mục này bị xóa khỏi danh mục “${catalog.label}” của mọi cây gia phả, không lấy lại được. Mục đang được dùng trong hồ sơ hoặc phiếu thì không xóa được.`}
-                          onConfirm={() => void handleDelete(row.id)}
-                        />
-                      </div>
-                    </td>
+                    {catalog.hasQuota && <th className="w-52 text-right">Định mức chi</th>}
+                    <th className="w-36 text-right">Thao tác</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {paged.rows.map((row) => (
+                    <tr key={row.id}>
+                      <td className="font-semibold text-muted">{row.id}</td>
+                      <td className="cell-text font-medium text-strong">{row.name}</td>
+                      {extra && (
+                        <td
+                          className={
+                            extra.range
+                              ? 'whitespace-nowrap text-right font-semibold text-strong'
+                              : ''
+                          }
+                        >
+                          {extra.range ? (
+                            extra.format(row.extra)
+                          ) : (
+                            <StatusBadge variant={row.extra === 'Thu' ? 'success' : 'neutral'}>
+                              {row.extra}
+                            </StatusBadge>
+                          )}
+                        </td>
+                      )}
+                      {catalog.hasQuota && (
+                        <td className="whitespace-nowrap text-right font-semibold text-strong">
+                          {row.quotaText}
+                        </td>
+                      )}
+                      <td className="text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <EditButton
+                            iconOnly
+                            what={`mục ${row.name}`}
+                            onClick={() => startEdit(row)}
+                          />
+                          <DeleteButton
+                            iconOnly
+                            what={`mục ${row.id}, ${row.name}`}
+                            consequence={`Mục này bị xóa khỏi danh mục “${catalog.label}” của mọi cây gia phả, không lấy lại được. Mục đang được dùng trong hồ sơ hoặc phiếu thì không xóa được.`}
+                            onConfirm={() => void handleDelete(row.id)}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager {...paged.pager} />
           </div>
         </HeritageCard>
       </div>

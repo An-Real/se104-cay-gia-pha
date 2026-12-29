@@ -173,8 +173,38 @@ Một kỳ vọng test cũ đã đổi: rà soát mừng thọ của năm 2026 t
 | Y05 | Hai người lạ không thể đặt cây trùng tên | Tên cây phải duy nhất trên toàn hệ thống | Tên chỉ cần duy nhất trong các cây của cùng một chủ |
 | Y06 | Người ngoài họ được mời chỉ xem vẫn thấy địa chỉ, ngày sinh người còn sống | Chỉ ẩn với người xem cây công khai | Ẩn cả với người được mời quyền Xem mà không gắn với ai trong cây; ẩn luôn lễ mừng thọ vì lộ năm sinh |
 
-## 11. Lưu ý khi nâng cấp
+## 11. Đợt 9: ba lỗi nghiệp vụ tìm thấy khi tập trả lời câu hỏi demo
 
+| Mã | Lỗi | Nguyên nhân | Cách sửa |
+| :--- | :--- | :--- | :--- |
+| Z01 | Con của bác mà nhỏ tuổi hơn thì bị gọi là "Em họ"; anh họ của cha mà nhỏ tuổi hơn cha thì bị gọi là "Chú" | Vai trong họ được so bằng tuổi của chính hai người | So theo người đứng đầu hai nhánh, tức là anh chị em ruột ở đời ngay dưới tổ tiên chung. Anh chị em ruột vẫn so tuổi |
+| Z02 | Mất ngày 30 âm, năm nào tháng đó chỉ có 29 ngày thì giỗ bị đẩy sang mùng 1 tháng sau | Đổi âm sang dương luôn cộng đủ 30 ngày | Tháng thiếu thì lấy ngày cuối tháng (29) |
+| Z03 | Xóa người chỉ có thành tích vẫn được và mất luôn thành tích, dù hộp xóa ghi phải xóa thành tích trước | Kiểm tra trước khi xóa không đếm thành tích | Còn thành tích thì không cho xóa, thông báo ghi rõ số thành tích |
+
+Lỗi giao diện gặp sau đợt 9: ở màn Thu chi, bảng phiếu nằm chung khung với biểu đồ quỹ nên trông dính vào nhau. Đã chia khung Sổ quỹ thành hai thẻ "Danh sách phiếu" và "Biểu đồ", mỗi lúc hiện một phần, dùng chung khung "Bộ lọc sổ quỹ" ở trên, giống các màn khác.
+
+Lỗi thiết kế dữ liệu gặp sau đợt 9: định mức phúng viếng là mức của riêng một khoản chi nhưng lại nằm trong bảng THAMSO, nên không đặt được định mức cho khoản chi khác. Đã chuyển thành cột `dinhMucChi` của LOAITHUCHI, để trống là không giới hạn. Phúng viếng vẫn tính tổng cho mỗi người mất; khoản chi khác thì mỗi phiếu không vượt định mức; khen thưởng vẫn theo loại thành tích.
+
+Lỗi vẽ phả đồ gặp sau đợt 9: đường từ ông bà rơi vào giữa hàng vợ chồng nên trông như dâu rể là con đẻ; người tái hôn thì hai bà nối với nhau và mọi con dồn về một chỗ. Nguyên nhân là đường nối luôn căn giữa cả hàng. Đã sửa: đường từ cha mẹ rơi đúng vào người con ruột, mỗi vợ (chồng) nối riêng với người đó và xếp theo ngày cưới, con đi xuống từ dấu nối của đúng cha mẹ mình (`src/utils/treeLayout.ts`).
+
+Lỗi bảng trống gặp sau đợt 9: ở màn Tiếp nhận thành viên, lọc danh sách mà không ai khớp thì bảng chỉ còn hàng tiêu đề, không có dòng báo như các màn khác. Đã thêm dòng báo không có thành viên nào khớp, và dòng báo riêng khi cây chưa có ai.
+
+Lỗi bảng quá dài gặp sau đợt 9: các bảng Thành tích, Kết thúc, Sự kiện, Phiếu quỹ, Tài khoản, Danh mục và Danh sách cây hiện hết mọi dòng, còn Tiếp nhận 50 dòng, Tra cứu 20 dòng. Đã cho mọi bảng danh sách chia trang 10 dòng, cùng một thanh Trước, Sau ở dưới bảng (`src/hooks/usePaged.ts`, `src/components/ui/Pager.tsx`). Đổi bộ lọc thì về trang 1, lưu xong thì tự lật tới trang có dòng vừa lưu; bản in, xuất CSV, số đếm và dòng tổng vẫn tính đủ.
+
+Lỗi bố cục gặp sau đợt 9: ở màn Tra cứu thành viên và màn Lịch giỗ, bộ lọc nằm ở khung riêng tách khỏi bảng mà nó lọc, khác với các bảng còn lại. Đã đưa bộ lọc vào cùng khung, ngay trên bảng. Màn Thu chi giữ khung lọc riêng vì bộ lọc đó dùng cho cả danh sách phiếu lẫn biểu đồ.
+
+Bộ lọc quá dài gặp sau đợt 9: màn Tra cứu thành viên hiện một lúc chín ô lọc và sắp xếp, đẩy bảng xuống thấp. Đã chỉ để Họ tên hoặc mã, Đời, Trạng thái; Quê quán, Nghề nghiệp, Giới tính, Năm sinh nằm trong nút "Lọc thêm", nút ghi số ô đang lọc. Sắp xếp bằng cách bấm tiêu đề cột Họ tên, Ngày sinh, Đời.
+
+Lỗi phúng viếng vượt định mức gặp sau đợt 9: khoản chi "Phúng viếng & thăm hỏi hiếu hỷ" gộp hai việc khác nhau, nên lập được nhiều phiếu phúng viếng cho một người còn sống mà định mức mỗi người không chặn. Đã tách thành "Phúng viếng" (chỉ cho người đã mất, từ ngày mất trở đi, tổng mỗi người không quá định mức) và "Thăm hỏi, hiếu hỷ" (định mức tính từng phiếu).
+
+Lỗi lịch giỗ sai năm gặp sau đợt 9: chọn năm 2025 rồi tích "Giỗ trong 7 ngày tới" thì tiêu đề ghi 2025 nhưng bảng hiện giỗ cuối 2026, đầu 2027, và giỗ đầu năm sau xếp trước giỗ cuối năm nay. Giỗ sắp tới tính từ hôm nay nên không phụ thuộc năm đang xem. Đã đổi tiêu đề và bản in thành "Lễ giỗ trong 7 ngày tới", khóa ô Năm khi đang tích, và xếp theo ngày giỗ sắp tới.
+
+Bộ lọc không nhất quán gặp sau đợt 9: màn Thành tích để nút Làm mới trong hàng ô lọc và bắt gõ năm; màn Tiếp nhận có ô tìm không nhãn, không nút Làm mới; màn Kết thúc và Tài khoản không có ô tìm. Đã làm theo mẫu của màn Tra cứu và Lịch giỗ: ô lọc có nhãn, nút "Làm mới bộ lọc" ở góc phải tiêu đề khung, năm thì chọn trong danh sách.
+
+## 12. Lưu ý khi nâng cấp
+
+- Migration `split_condolence_visit` tách khoản chi "Phúng viếng & thăm hỏi hiếu hỷ": phiếu của người còn sống (hoặc lập trước ngày mất) chuyển sang "Thăm hỏi, hiếu hỷ", mã phiếu, ngày và số tiền giữ nguyên. File sao lưu cũ khi khôi phục cũng được tách như vậy.
+- Migration `expense_quota_column` chuyển giá trị `DinhMucPhungVieng` đang đặt sang khoản chi phúng viếng rồi xóa tham số cũ. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.
 - Sau migration `share_trees`, mọi cây đang có đều thành riêng tư. Chủ cây vào Quản lý đa phả hệ, bấm Chia sẻ để mời người hoặc bật công khai cho khách xem.
 
 - Chạy `npm run db:migrate` trong `backend/` (Docker tự chạy). Migration sẽ dừng nếu dữ liệu cũ vi phạm ràng buộc, chẳng hạn phiếu có số tiền bằng 0.
@@ -182,7 +212,7 @@ Một kỳ vọng test cũ đã đổi: rà soát mừng thọ của năm 2026 t
 - File sao lưu tạo trước đợt 2 vẫn khôi phục được: tham số nhận ngày áp dụng mặc định 01/01/2025, phiếu thưởng cũ được gắn với thành tích khi khớp duy nhất theo người nhận và định mức.
 - Bản sao lưu trên máy chủ nằm trong `BACKUP_DIR` và có chứa mật khẩu đã băm, nên không đưa thư mục này lên Git.
 
-## 12. Chưa làm
+## 13. Chưa làm
 
 - Báo cáo ghi ASP.NET và SQL Server, còn code dùng Express và SQLite. Nhóm cần chọn sửa báo cáo hay sửa code.
 - Chưa lưu ảnh chân dung thành viên.
