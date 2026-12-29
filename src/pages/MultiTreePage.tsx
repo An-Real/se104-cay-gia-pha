@@ -33,6 +33,7 @@ import {
   AddButton,
   DangerButton,
   FormActions,
+  IconButton,
   PrimaryButton,
   SecondaryButton,
 } from '../components/ui/actions';
@@ -79,13 +80,24 @@ const LeaveButton: React.FC<{ tree: CayGiaPha; onConfirm: () => void }> = ({ tre
   );
 };
 
-/** Cây công khai của người khác không tự hiện ra, phải tìm theo tên hoặc mở bằng liên kết. */
-const PublicTreeSearch: React.FC = () => {
+/**
+ * Khung danh sách cây, ô tìm cây công khai nằm bên phải tiêu đề. Cây công khai của người khác không
+ * tự hiện ra, phải tìm theo tên hoặc mở bằng liên kết; kết quả nằm riêng phía trên bảng.
+ */
+const TreeListCard: React.FC<{ badge: string; children: React.ReactNode }> = ({
+  badge,
+  children,
+}) => {
   const { openPublicTree, navigate } = useGenealogy();
   const [keyword, setKeyword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<PublicTree[] | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const closeResults = () => {
+    setResults(null);
+    setError(null);
+  };
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,52 +120,72 @@ const PublicTreeSearch: React.FC = () => {
   };
 
   return (
-    <HeritageCard title="Tìm cây công khai" className="mb-6">
-      {error && <FeedbackBanner type="error" message={error} onClose={() => setError(null)} />}
-      <form onSubmit={handleSearch} className="flex flex-wrap gap-2">
-        <input
-          type="search"
-          aria-label="Tên cây gia phả cần tìm"
-          maxLength={100}
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
-          placeholder="Tên cây gia phả"
-          className="heritage-input min-w-0 !w-auto flex-1 basis-60"
-        />
-        <PrimaryButton type="submit" disabled={busy} icon={<Search className="h-4 w-4" />}>
-          Tìm
-        </PrimaryButton>
-      </form>
-      {results && (
-        <ul role="status" className="mt-3 divide-y divide-line">
-          {results.length === 0 && (
-            <li className="pt-2 text-sm text-muted">Không có cây công khai nào tên như vậy.</li>
-          )}
-          {results.map((tree) => (
-            <li
-              key={tree.maCayGiaPha}
-              className="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0"
-            >
-              <div className="min-w-0">
-                <div className="font-semibold text-strong [overflow-wrap:anywhere]">
-                  {tree.tenCayGiaPha}
-                </div>
-                <div className="text-sm text-muted">
-                  Chủ cây: {tree.tenChuCay}, {tree.soThanhVien} thành viên
-                </div>
+    <HeritageCard
+      title="Danh sách cây gia phả"
+      badge={badge}
+      bodyClassName="p-0"
+      headerRight={
+        <form onSubmit={handleSearch} role="search" className="flex gap-2">
+          <input
+            type="search"
+            aria-label="Tìm cây công khai theo tên"
+            maxLength={100}
+            value={keyword}
+            onChange={(e) => {
+              setKeyword(e.target.value);
+              if (!e.target.value) closeResults();
+            }}
+            placeholder="Tìm cây công khai theo tên"
+            className="heritage-input min-w-0 !w-52 sm:!w-72"
+          />
+          <PrimaryButton type="submit" disabled={busy} icon={<Search className="h-4 w-4" />}>
+            Tìm
+          </PrimaryButton>
+        </form>
+      }
+    >
+      {(error || results) && (
+        <div className="no-print border-b border-line px-5 py-4">
+          {error && <FeedbackBanner type="error" message={error} onClose={() => setError(null)} />}
+          {results && (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-bold text-strong">Cây công khai tìm được</h3>
+                <IconButton icon={X} label="Đóng kết quả tìm" onClick={closeResults} />
               </div>
-              <SecondaryButton
-                compact
-                disabled={busy}
-                icon={<GitBranch className="h-4 w-4" />}
-                onClick={() => void handleOpen(tree)}
-              >
-                Mở phả đồ
-              </SecondaryButton>
-            </li>
-          ))}
-        </ul>
+              <ul role="status" className="divide-y divide-line">
+                {results.length === 0 && (
+                  <li className="pt-2 text-sm text-muted">Không có cây công khai nào tên như vậy.</li>
+                )}
+                {results.map((tree) => (
+                  <li
+                    key={tree.maCayGiaPha}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-strong [overflow-wrap:anywhere]">
+                        {tree.tenCayGiaPha}
+                      </div>
+                      <div className="text-sm text-muted">
+                        Chủ cây: {tree.tenChuCay}, {tree.soThanhVien} thành viên
+                      </div>
+                    </div>
+                    <SecondaryButton
+                      compact
+                      disabled={busy}
+                      icon={<GitBranch className="h-4 w-4" />}
+                      onClick={() => void handleOpen(tree)}
+                    >
+                      Mở phả đồ
+                    </SecondaryButton>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
       )}
+      {children}
     </HeritageCard>
   );
 };
@@ -291,6 +323,11 @@ export const MultiTreePage: React.FC = () => {
   );
   const sharingTree = myTrees.find((tree) => tree.maCayGiaPha === sharingId);
 
+  const openTree = (tree: CayGiaPha) => {
+    setActiveTreeId(tree.maCayGiaPha);
+    navigate('dashboard');
+  };
+
   const renderTree = (tree: CayGiaPha) => {
           const count = db.thanhVien.filter((m) => m.maCayGiaPha === tree.maCayGiaPha).length;
           const maxGen = db.thanhVien
@@ -382,10 +419,7 @@ export const MultiTreePage: React.FC = () => {
                   <PrimaryButton
                     compact
                     icon={<GitBranch className="h-4 w-4" />}
-                    onClick={() => {
-                      setActiveTreeId(tree.maCayGiaPha);
-                      navigate('dashboard');
-                    }}
+                    onClick={() => openTree(tree)}
                   >
                     Mở phả đồ
                   </PrimaryButton>
@@ -474,14 +508,8 @@ export const MultiTreePage: React.FC = () => {
         </TreeSection>
       )}
 
-      <PublicTreeSearch />
-
-      {db.cayGiaPha.length > 0 && (
-        <HeritageCard
-          title="Danh sách cây gia phả"
-          badge={`${db.cayGiaPha.length} phả hệ`}
-          bodyClassName="p-0"
-        >
+      <TreeListCard badge={`${db.cayGiaPha.length} phả hệ`}>
+        {db.cayGiaPha.length > 0 ? (
           <div className="table-scroll">
             <table className="archival-table">
               <thead>
@@ -493,6 +521,7 @@ export const MultiTreePage: React.FC = () => {
                   <th>Chủ cây</th>
                   <th className="text-right">Số thành viên</th>
                   <th>Quyền</th>
+                  <th className="text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -509,14 +538,26 @@ export const MultiTreePage: React.FC = () => {
                       <td className="text-normal">{c.tenChuCay}</td>
                       <td className="text-right font-bold text-strong">{count}</td>
                       <td className="text-normal">{c.quyen}</td>
+                      <td className="text-right">
+                        <SecondaryButton
+                          compact
+                          aria-label={`Mở phả đồ ${c.tenCayGiaPha}`}
+                          icon={<GitBranch className="h-4 w-4" />}
+                          onClick={() => openTree(c)}
+                        >
+                          Mở
+                        </SecondaryButton>
+                      </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-        </HeritageCard>
-      )}
+        ) : (
+          <p className="p-5 text-sm text-muted">Bạn chưa có cây nào.</p>
+        )}
+      </TreeListCard>
 
       <ConfirmDialog
         open={deleting !== null}
