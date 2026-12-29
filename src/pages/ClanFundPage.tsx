@@ -95,6 +95,7 @@ const ledgerRowId = (row: LedgerRow) => row.id;
 export const ClanFundPage: React.FC = () => {
   const {
     db,
+    treeCatalogs,
     activeTree,
     currentUser,
     treeMembers,
@@ -118,12 +119,12 @@ export const ClanFundPage: React.FC = () => {
   const formRef = useRef<HTMLDivElement>(null);
 
   const thuReasons = useMemo(
-    () => db.loaiThuChi.filter((l) => l.phanLoai === 'Thu'),
-    [db.loaiThuChi]
+    () => treeCatalogs.loaiThuChi.filter((l) => l.phanLoai === 'Thu'),
+    [treeCatalogs.loaiThuChi]
   );
   const chiReasons = useMemo(
-    () => db.loaiThuChi.filter((l) => l.phanLoai === 'Chi'),
-    [db.loaiThuChi]
+    () => treeCatalogs.loaiThuChi.filter((l) => l.phanLoai === 'Chi'),
+    [treeCatalogs.loaiThuChi]
   );
 
   const [maThanhVienGD, setMaThanhVienGD] = useState('');
@@ -221,7 +222,11 @@ export const ClanFundPage: React.FC = () => {
     if (prefill?.screen !== 'quy-dong-ho') return;
     setVoucherType('chi');
     setMaThanhVienGD(prefill.memberId ?? '');
-    const reason = chiReasons.find(prefill.condolence ? isCondolenceReason : isRewardReason);
+    const reasons = chiReasons.filter(prefill.condolence ? isCondolenceReason : isRewardReason);
+    // Cây có thể có thêm khoản phúng viếng riêng: chọn khoản đầu tiên còn định mức cho người này
+    const { total } = condolencePaid(deathOf(prefill.memberId ?? ''), otherExpenses, chiReasons);
+    const reason =
+      reasons.find((l) => prefill.condolence && (l.dinhMucChi ?? Infinity) > total) ?? reasons[0];
     if (reason) handleReasonChange(reason.maLoaiThuChi, prefill.memberId ?? '');
     if (prefill.achievementId) chooseAchievement(prefill.achievementId);
     clearPrefill();

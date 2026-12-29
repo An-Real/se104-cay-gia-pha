@@ -1,5 +1,6 @@
 import type { LoaiThuChi, PhieuChiQuy, Prisma, ThanhVien } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
+import { usableIn } from '../utils/catalogs.js';
 import { getVietnamTodayIso, nextCode } from '../utils/codeGen.js';
 import { formatDateVn } from '../utils/dates.js';
 import { AppError, fieldError } from '../utils/errors.js';
@@ -53,7 +54,7 @@ async function validate(treeId: string, actorMemberId: string, input: FundPayloa
       include: { ketThuc: true },
     }),
     prisma.thanhVien.findUnique({ where: { maThanhVien: actorMemberId } }),
-    prisma.loaiThuChi.findUnique({ where: { maLoaiThuChi: input.reasonId } }),
+    prisma.loaiThuChi.findFirst({ where: { maLoaiThuChi: input.reasonId, ...usableIn(treeId) } }),
   ]);
   if (!member) throw fieldError('memberId', 'Thành viên không thuộc cây gia phả này.');
   if (!actor) throw new AppError('Tài khoản chưa liên kết với thành viên để lập phiếu.', 400);

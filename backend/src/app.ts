@@ -59,7 +59,7 @@ export function createApp() {
         deaths: 'GET|POST /api/trees/:treeId/deaths | PUT|DELETE /api/trees/:treeId/deaths/:id | GET /api/settings/death-catalogs',
         achievements: 'GET|POST /api/trees/:treeId/achievements | PUT|DELETE /api/trees/:treeId/achievements/:id | GET /api/settings/achievement-types',
         reports: 'GET /api/trees/:treeId/reports/demographics | GET /api/trees/:treeId/reports/achievements',
-        settings: 'GET /api/settings | POST /api/settings/catalogs/:catalog | PUT|DELETE /api/settings/catalogs/:catalog/:id | GET|PUT /api/settings/params',
+        settings: 'GET /api/settings | POST /api/settings/catalogs/:catalog | PUT|DELETE /api/settings/catalogs/:catalog/:id | POST /api/trees/:treeId/catalogs/:catalog | PUT|DELETE /api/trees/:treeId/catalogs/:catalog/:id | GET|PUT /api/settings/params',
         fund: 'GET|POST /api/trees/:treeId/fund/receipts | DELETE /api/trees/:treeId/fund/receipts/:id | GET|POST /api/trees/:treeId/fund/disbursements | DELETE /api/trees/:treeId/fund/disbursements/:id | GET /api/trees/:treeId/fund/summary',
         events: 'GET|POST /api/trees/:treeId/events | PUT|DELETE /api/trees/:treeId/events/:eventId',
         eventsUpcoming: 'GET /api/trees/:treeId/events/upcoming | POST /api/trees/:treeId/events/scan-longevity',

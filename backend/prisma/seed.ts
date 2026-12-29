@@ -190,7 +190,7 @@ async function main() {
     'quy-dong-ho', 'tra-cuu', 'xung-ho', 'bao-cao', 'quy-dinh', 'tai-khoan',
   ];
   const memberScreens = [
-    'dashboard', 'da-pha-he', 'tiep-nhan', 'thanh-tich', 'ket-thuc', 'su-kien', 'quy-dong-ho', 'tra-cuu', 'xung-ho', 'bao-cao',
+    'dashboard', 'da-pha-he', 'tiep-nhan', 'thanh-tich', 'ket-thuc', 'su-kien', 'quy-dong-ho', 'tra-cuu', 'xung-ho', 'bao-cao', 'quy-dinh',
   ];
   const guestScreens = ['dashboard', 'da-pha-he', 'tra-cuu', 'xung-ho'];
 

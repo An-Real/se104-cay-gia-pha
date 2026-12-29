@@ -1,5 +1,6 @@
 import { prisma } from '../db/prisma.js';
 import type { AuthContext } from '../middleware/auth.middleware.js';
+import { visibleIn } from '../utils/catalogs.js';
 import { disbursementToJson, receiptToJson } from '../utils/money.js';
 import {
   canViewFund,
@@ -8,7 +9,7 @@ import {
   hidesLivingDetails,
   isPublicOnly,
   listFunctions,
-  listTreeAccess,
+  listViewableTrees,
 } from './access.service.js';
 import { BACKUP_SCHEMA_VERSION } from './backup.service.js';
 import { listParams } from './params.service.js';
@@ -17,6 +18,8 @@ import { listInvitations } from './share.service.js';
 /** Không truyền `treeIds` thì lấy toàn bộ (sao lưu); có thì chỉ lấy dữ liệu của các cây đó. */
 export async function getDatabaseSnapshot(treeIds?: string[]) {
   const inTrees = treeIds && { maCayGiaPha: { in: treeIds } };
+  /** Mục chung và mục riêng của các cây đó. */
+  const catalogs = treeIds && visibleIn(treeIds);
   const ofMembers = inTrees && { thanhVien: inTrees };
 
   const [
@@ -48,20 +51,20 @@ export async function getDatabaseSnapshot(treeIds?: string[]) {
     prisma.cayGiaPha.findMany({ where: inTrees, orderBy: { maCayGiaPha: 'asc' } }),
     prisma.thanhVien.findMany({ where: inTrees, orderBy: [{ maCayGiaPha: 'asc' }, { doi: 'asc' }, { maThanhVien: 'asc' }] }),
     prisma.loaiQuanHe.findMany({ orderBy: { maLoaiQuanHe: 'asc' } }),
-    prisma.queQuan.findMany({ orderBy: { maQueQuan: 'asc' } }),
-    prisma.ngheNghiep.findMany({ orderBy: { maNgheNghiep: 'asc' } }),
+    prisma.queQuan.findMany({ where: catalogs, orderBy: { maQueQuan: 'asc' } }),
+    prisma.ngheNghiep.findMany({ where: catalogs, orderBy: { maNgheNghiep: 'asc' } }),
     prisma.ghiNhanThanhTich.findMany({ where: ofMembers, orderBy: { ngayPhatSinh: 'desc' } }),
-    prisma.loaiThanhTich.findMany({ orderBy: { maLoaiThanhTich: 'asc' } }),
+    prisma.loaiThanhTich.findMany({ where: catalogs, orderBy: { maLoaiThanhTich: 'asc' } }),
     prisma.ketThuc.findMany({ where: ofMembers, orderBy: { maKetThuc: 'asc' } }),
-    prisma.nguyenNhanMat.findMany({ orderBy: { maNguyenNhan: 'asc' } }),
-    prisma.diaDiemMaiTang.findMany({ orderBy: { maDiaDiem: 'asc' } }),
+    prisma.nguyenNhanMat.findMany({ where: catalogs, orderBy: { maNguyenNhan: 'asc' } }),
+    prisma.diaDiemMaiTang.findMany({ where: catalogs, orderBy: { maDiaDiem: 'asc' } }),
     prisma.baoCaoTangGiam.findMany({ where: inTrees, orderBy: [{ maCayGiaPha: 'asc' }, { nam: 'asc' }] }),
     prisma.baoCaoThanhTich.findMany({ where: inTrees, orderBy: [{ maCayGiaPha: 'asc' }, { nam: 'asc' }, { maLoaiThanhTich: 'asc' }] }),
     prisma.suKien.findMany({ where: inTrees, orderBy: { maSuKien: 'asc' } }),
-    prisma.mocTuoiMungTho.findMany({ orderBy: { tuoiMungTho: 'asc' } }),
+    prisma.mocTuoiMungTho.findMany({ where: catalogs, orderBy: { tuoiMungTho: 'asc' } }),
     prisma.phieuThuQuy.findMany({ where: inTrees, orderBy: { ngayThu: 'desc' } }),
     prisma.phieuChiQuy.findMany({ where: inTrees, orderBy: { ngayChi: 'desc' } }),
-    prisma.loaiThuChi.findMany({ orderBy: { maLoaiThuChi: 'asc' } }),
+    prisma.loaiThuChi.findMany({ where: catalogs, orderBy: { maLoaiThuChi: 'asc' } }),
     prisma.taiKhoan.findMany({
       orderBy: [{ ngayTao: 'desc' }, { tenDangNhap: 'asc' }],
       select: {
@@ -126,31 +129,12 @@ export async function getDatabaseSnapshot(treeIds?: string[]) {
   };
 }
 
-/** Cây công khai của người khác đang được mở. Khách không chỉ định cây nào thì mở cây công khai đầu tiên. */
-async function findOpenedPublicTree(auth: AuthContext, treeId?: string) {
-  const wanted = treeId
-    ? await prisma.cayGiaPha.findFirst({
-        where: { maCayGiaPha: treeId, congKhai: true },
-        select: { maCayGiaPha: true },
-      })
-    : null;
-  if (wanted || auth.maNhomQuyen !== 'NQ_GUEST') return wanted?.maCayGiaPha;
-  const first = await prisma.cayGiaPha.findFirst({
-    where: { congKhai: true },
-    orderBy: { maCayGiaPha: 'asc' },
-    select: { maCayGiaPha: true },
-  });
-  return first?.maCayGiaPha;
-}
-
 /**
  * Ảnh chụp dữ liệu đã lọc theo quyền: chỉ gồm cây được xem, và phần tài khoản không được xem thì trả
  * danh sách rỗng, không trả rồi ẩn ở giao diện.
  */
 export async function getSnapshotFor(auth: AuthContext, openTreeId?: string) {
-  const access = await listTreeAccess(auth);
-  const opened = await findOpenedPublicTree(auth, openTreeId);
-  if (opened && !access.has(opened)) access.set(opened, { quyen: 'Công khai', maThanhVien: null });
+  const access = await listViewableTrees(auth, openTreeId);
 
   const [{ chiaSeCay: _shares, ...snapshot }, thamSo, owners, loiMoi] = await Promise.all([
     getDatabaseSnapshot([...access.keys()]),
@@ -195,6 +179,9 @@ export async function getSnapshotFor(auth: AuthContext, openTreeId?: string) {
     thanhVien: snapshot.thanhVien.map((row) => (hidesLiving(row) ? hidePrivateDetails(row) : row)),
     phieuThuQuy: fund(snapshot.phieuThuQuy),
     phieuChiQuy: fund(snapshot.phieuChiQuy),
+    loaiThuChi: snapshot.loaiThuChi.filter(
+      (row) => row.maCayGiaPha === null || canViewFund(access.get(row.maCayGiaPha))
+    ),
     // Mừng thọ cho biết tuổi, tức là năm sinh
     suKien: forMembers(can('su-kien', 'ket-thuc'), snapshot.suKien).filter(
       (row) => row.loaiSuKien !== 'Mừng thọ' || !hidesLiving(row)

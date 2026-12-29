@@ -6,6 +6,7 @@ import { AppError, fieldError } from '../utils/errors.js';
 import { writeLock } from '../utils/lock.js';
 import { disbursementToJson, receiptToJson, toMoney } from '../utils/money.js';
 import { describeTreeAccess, listTreeAccess } from './access.service.js';
+import { listTreeCatalogs } from './settings.service.js';
 import { getParam } from './params.service.js';
 
 /** Các cây của riêng tài khoản; cây công khai của người khác tìm ở searchPublicTrees. */
@@ -91,7 +92,11 @@ export function deleteTree(maCayGiaPha: string) {
         { code: 'TREE_NOT_EMPTY', soThanhVien, soSuKien, soPhieu }
       );
     }
-    await prisma.cayGiaPha.delete({ where: { maCayGiaPha } });
+    // Báo cáo đã lưu tham chiếu loại thành tích riêng của cây nên phải xóa trước mục đó
+    await prisma.$transaction([
+      prisma.baoCaoThanhTich.deleteMany({ where: { maCayGiaPha } }),
+      prisma.cayGiaPha.delete({ where: { maCayGiaPha } }),
+    ]);
   });
 }
 
@@ -134,7 +139,7 @@ export async function treeSummary(maCayGiaPha: string, includeFund: boolean) {
 }
 
 export async function exportTree(maCayGiaPha: string) {
-  const [cayGiaPha, thanhVien, ghiNhanThanhTich, ketThuc, suKien, phieuThuQuy, phieuChiQuy, baoCaoTangGiam, baoCaoThanhTich] =
+  const [cayGiaPha, thanhVien, ghiNhanThanhTich, ketThuc, suKien, phieuThuQuy, phieuChiQuy, baoCaoTangGiam, baoCaoThanhTich, danhMucRieng] =
     await Promise.all([
       prisma.cayGiaPha.findUniqueOrThrow({ where: { maCayGiaPha } }),
       prisma.thanhVien.findMany({ where: { maCayGiaPha }, orderBy: { maThanhVien: 'asc' } }),
@@ -145,11 +150,13 @@ export async function exportTree(maCayGiaPha: string) {
       prisma.phieuChiQuy.findMany({ where: { maCayGiaPha } }),
       prisma.baoCaoTangGiam.findMany({ where: { maCayGiaPha } }),
       prisma.baoCaoThanhTich.findMany({ where: { maCayGiaPha } }),
+      listTreeCatalogs(maCayGiaPha),
     ]);
   return {
     schemaVersion: 'giaphaviet-tree-v1',
     exportedAt: new Date().toISOString(),
     cayGiaPha, thanhVien, ghiNhanThanhTich, ketThuc, suKien,
     phieuThuQuy: phieuThuQuy.map(receiptToJson), phieuChiQuy: phieuChiQuy.map(disbursementToJson), baoCaoTangGiam, baoCaoThanhTich,
+    danhMucRieng,
   };
 }

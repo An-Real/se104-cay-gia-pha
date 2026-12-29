@@ -29,6 +29,13 @@ model CayGiaPha {
   suKien          SuKien[]
   phieuThuQuy     PhieuThuQuy[]
   phieuChiQuy     PhieuChiQuy[]
+  queQuan         QueQuan[]
+  ngheNghiep      NgheNghiep[]
+  loaiThanhTich   LoaiThanhTich[]
+  nguyenNhanMat   NguyenNhanMat[]
+  diaDiemMaiTang  DiaDiemMaiTang[]
+  mocTuoiMungTho  MocTuoiMungTho[]
+  loaiThuChi      LoaiThuChi[]
 
   @@map("CAYGIAPHA")
 }
@@ -89,19 +96,29 @@ model LoaiQuanHe {
 
 // 4. QUEQUAN
 model QueQuan {
-  maQueQuan  String      @id
-  tenQueQuan String      @unique
-  thanhVien  ThanhVien[]
+  maQueQuan   String      @id
+  tenQueQuan  String
+  thanhVien   ThanhVien[]
+  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  maCayGiaPha String?
 
+  cayGiaPha CayGiaPha? @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
+
+  @@unique([maCayGiaPha, tenQueQuan])
   @@map("QUEQUAN")
 }
 
 // 5. NGHENGHIEP
 model NgheNghiep {
   maNgheNghiep  String      @id
-  tenNgheNghiep String      @unique
+  tenNgheNghiep String
   thanhVien     ThanhVien[]
+  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  maCayGiaPha   String?
 
+  cayGiaPha CayGiaPha? @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
+
+  @@unique([maCayGiaPha, tenNgheNghiep])
   @@map("NGHENGHIEP")
 }
 
@@ -123,13 +140,17 @@ model GhiNhanThanhTich {
 
 // 7. LOAITHANHTICH
 model LoaiThanhTich {
-  maLoaiThanhTich   String @id
-  tenLoaiThanhTich  String @unique
-  dinhMucKhenThuong Int    @default(0)
+  maLoaiThanhTich   String  @id
+  tenLoaiThanhTich  String
+  dinhMucKhenThuong Int     @default(0)
+  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  maCayGiaPha       String?
 
+  cayGiaPha        CayGiaPha?         @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
   ghiNhanThanhTich GhiNhanThanhTich[]
   baoCaoThanhTich  BaoCaoThanhTich[]
 
+  @@unique([maCayGiaPha, tenLoaiThanhTich])
   @@map("LOAITHANHTICH")
 }
 
@@ -152,18 +173,28 @@ model KetThuc {
 // 9. NGUYENNHANMAT
 model NguyenNhanMat {
   maNguyenNhan  String    @id
-  tenNguyenNhan String    @unique
+  tenNguyenNhan String
   ketThuc       KetThuc[]
+  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  maCayGiaPha   String?
 
+  cayGiaPha CayGiaPha? @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
+
+  @@unique([maCayGiaPha, tenNguyenNhan])
   @@map("NGUYENNHANMAT")
 }
 
 // 10. DIADIEMMAITANG
 model DiaDiemMaiTang {
-  maDiaDiem  String    @id
-  tenDiaDiem String    @unique
-  ketThuc    KetThuc[]
+  maDiaDiem   String    @id
+  tenDiaDiem  String
+  ketThuc     KetThuc[]
+  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  maCayGiaPha String?
 
+  cayGiaPha CayGiaPha? @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
+
+  @@unique([maCayGiaPha, tenDiaDiem])
   @@map("DIADIEMMAITANG")
 }
 
@@ -224,10 +255,15 @@ model SuKien {
 // 14. MOCTUOIMUNGTHO
 model MocTuoiMungTho {
   maMocTuoi       String   @id
-  tuoiMungTho     Int      @unique
+  tuoiMungTho     Int
   danhHieuMungTho String
   suKien          SuKien[]
+  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  maCayGiaPha     String?
 
+  cayGiaPha CayGiaPha? @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
+
+  @@unique([maCayGiaPha, tuoiMungTho])
   @@map("MOCTUOIMUNGTHO")
 }
 
@@ -276,15 +312,19 @@ model PhieuChiQuy {
 
 // 17. LOAITHUCHI
 model LoaiThuChi {
-  maLoaiThuChi  String @id
-  tenLoaiThuChi String @unique
+  maLoaiThuChi  String  @id
+  tenLoaiThuChi String
   phanLoai      String
   /// Định mức của khoản chi; NULL là không có định mức. Khen thưởng dùng định mức ở LOAITHANHTICH.
   dinhMucChi    Int?
+  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  maCayGiaPha   String?
 
+  cayGiaPha   CayGiaPha?    @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
   phieuThuQuy PhieuThuQuy[]
   phieuChiQuy PhieuChiQuy[]
 
+  @@unique([maCayGiaPha, tenLoaiThuChi])
   @@map("LOAITHUCHI")
 }
 

@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import {
+  canEditSharedRules,
   canEditTree,
   canViewFund,
   canWriteFunction,
@@ -127,6 +128,15 @@ export function requireWritePermission(maChucNang: string) {
     }
     next();
   };
+}
+
+/** Sửa danh mục chung và tham số: chỉ quản trị hệ thống. */
+export function requireSharedRules(req: Request, res: Response, next: NextFunction): void {
+  if (!req.auth || !canEditSharedRules(req.auth)) {
+    sendError(res, 'Danh mục chung và tham số áp dụng cho mọi cây nên chỉ quản trị viên sửa được.', 403);
+    return;
+  }
+  next();
 }
 
 async function resolveTree(req: Request) {

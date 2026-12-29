@@ -162,7 +162,7 @@ const AppWorkspace: React.FC = () => {
       case 'bao-cao':
         return <AnnualReportPage />;
       case 'quy-dinh':
-        return <RulesSettingsPage />;
+        return <RulesSettingsPage key={activeTree?.maCayGiaPha} />;
       case 'su-kien':
         return <EventsAnniversaryPage />;
       case 'quy-dong-ho':

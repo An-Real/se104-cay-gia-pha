@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
+import { TREE_CATALOGS } from '../src/utils/catalogs.js';
 import {
   createIsolatedTestServer,
   loginForToken,
@@ -275,6 +276,14 @@ test('Khôi phục được bản sao lưu tạo trước khi có ngày áp dụ
     .map(({ dinhMucChi: _quota, ...row }: any) =>
       row.maLoaiThuChi === 'LTC05' ? { ...row, tenLoaiThuChi: 'Phúng viếng & thăm hỏi hiếu hỷ' } : row
     );
+  // Danh mục chưa có mục riêng của từng cây, nhóm Thành viên chưa mở được màn Danh mục
+  for (const table of TREE_CATALOGS) {
+    for (const row of old.database[table]) delete row.maCayGiaPha;
+  }
+  const memberGrant = { maNhomQuyen: 'NQ_MEMBER', maChucNang: 'quy-dinh' };
+  old.database.phanQuyen = old.database.phanQuyen.filter(
+    (row: any) => row.maNhomQuyen !== 'NQ_MEMBER' || row.maChucNang !== 'quy-dinh'
+  );
   const voucher = { ...old.database.phieuChiQuy[0], maLoaiThuChi: 'LTC05', ngayChi: '2026-01-10' };
   old.database.phieuChiQuy.push(
     { ...voucher, maPhieuChi: 'PC901', maThanhVienNhan: 'TV015' },
@@ -284,6 +293,7 @@ test('Khôi phục được bản sao lưu tạo trước khi có ngày áp dụ
   old.database.thamSo.push({ tenThamSo: 'DinhMucPhungVieng', giaTri: 1_500_000, moTa: '' });
 
   assert.equal((await call('POST', '/backup/restore', old)).status, 200);
+  assert.equal(await ctx.prisma.phanQuyen.count({ where: memberGrant }), 1);
   const relinked = await ctx.prisma.phieuChiQuy.findUniqueOrThrow({
     where: { maPhieuChi: 'PC001' },
   });

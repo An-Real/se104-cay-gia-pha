@@ -50,7 +50,8 @@ function checkYear(text: string): string | undefined {
 }
 
 export const MemberSearchPage: React.FC = () => {
-  const { db, activeTree, treeMembers, navigate, canAccess, canWrite } = useGenealogy();
+  const { db, treeCatalogs, activeTree, treeMembers, navigate, canAccess, canWrite } =
+    useGenealogy();
   const treeId = activeTree?.maCayGiaPha;
 
   const [keyword, setKeyword] = useEntryState('tu-khoa', '');
@@ -172,6 +173,22 @@ export const MemberSearchPage: React.FC = () => {
     window.addEventListener('afterprint', clear);
     return () => window.removeEventListener('afterprint', clear);
   }, []);
+
+  // Đang lọc theo mục riêng của cây cũ mà chuyển cây thì bỏ lọc
+  useEffect(() => {
+    if (
+      filterQueQuan !== 'all' &&
+      !treeCatalogs.queQuan.some((q) => q.maQueQuan === filterQueQuan)
+    ) {
+      setFilterQueQuan('all');
+    }
+    if (
+      filterNgheNghiep !== 'all' &&
+      !treeCatalogs.ngheNghiep.some((n) => n.maNgheNghiep === filterNgheNghiep)
+    ) {
+      setFilterNgheNghiep('all');
+    }
+  }, [treeCatalogs, filterQueQuan, filterNgheNghiep, setFilterQueQuan, setFilterNgheNghiep]);
 
   const resetFilters = () => {
     setKeyword('');
@@ -405,7 +422,7 @@ export const MemberSearchPage: React.FC = () => {
                   className="heritage-input"
                 >
                   <option value="all">Tất cả</option>
-                  {db.queQuan.map((q) => (
+                  {treeCatalogs.queQuan.map((q) => (
                     <option key={q.maQueQuan} value={q.maQueQuan}>
                       {q.tenQueQuan}
                     </option>
@@ -423,7 +440,7 @@ export const MemberSearchPage: React.FC = () => {
                   className="heritage-input"
                 >
                   <option value="all">Tất cả</option>
-                  {db.ngheNghiep.map((n) => (
+                  {treeCatalogs.ngheNghiep.map((n) => (
                     <option key={n.maNgheNghiep} value={n.maNgheNghiep}>
                       {n.tenNgheNghiep}
                     </option>

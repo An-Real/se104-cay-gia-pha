@@ -43,6 +43,13 @@ export function canWriteFunction(
   return auth.maNhomQuyen !== 'NQ_GUEST' && auth.permissions.includes(maChucNang);
 }
 
+/**
+ * Danh mục chung và tham số ảnh hưởng tới mọi cây nên chỉ quản trị sửa. Các nhóm khác được cấp
+ * chức năng này chỉ sửa mục riêng của cây mình làm chủ.
+ */
+export const canEditSharedRules = (auth: Pick<AuthContext, 'maNhomQuyen' | 'permissions'>) =>
+  auth.maNhomQuyen === 'NQ_ADMIN' && canWriteFunction(auth, 'quy-dinh');
+
 /** BM10: quyền của người đang đăng nhập trên một cây. */
 export type TreeRole = 'Chủ sở hữu' | 'Được biên tập' | 'Chỉ xem' | 'Công khai';
 
@@ -124,6 +131,31 @@ export async function getTreeAccess(
 ): Promise<TreeAccess | undefined> {
   const own = (await listTreeAccess(auth)).get(tree.maCayGiaPha);
   return own ?? (tree.congKhai ? { quyen: 'Công khai', maThanhVien: null } : undefined);
+}
+
+/** Cây công khai của người khác đang được mở. Khách không chỉ định cây nào thì mở cây công khai đầu tiên. */
+async function findOpenedPublicTree(auth: AuthContext, treeId?: string) {
+  const wanted = treeId
+    ? await prisma.cayGiaPha.findFirst({
+        where: { maCayGiaPha: treeId, congKhai: true },
+        select: { maCayGiaPha: true },
+      })
+    : null;
+  if (wanted || auth.maNhomQuyen !== 'NQ_GUEST') return wanted?.maCayGiaPha;
+  const first = await prisma.cayGiaPha.findFirst({
+    where: { congKhai: true },
+    orderBy: { maCayGiaPha: 'asc' },
+    select: { maCayGiaPha: true },
+  });
+  return first?.maCayGiaPha;
+}
+
+/** Các cây của riêng tài khoản, thêm cây công khai đang mở nếu có. */
+export async function listViewableTrees(auth: AuthContext, openTreeId?: string) {
+  const access = await listTreeAccess(auth);
+  const opened = await findOpenedPublicTree(auth, openTreeId);
+  if (opened && !access.has(opened)) access.set(opened, { quyen: 'Công khai', maThanhVien: null });
+  return access;
 }
 
 export function describeTreeAccess(auth: AuthContext, access: TreeAccess) {

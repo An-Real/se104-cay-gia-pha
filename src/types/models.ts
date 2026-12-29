@@ -84,12 +84,14 @@ export interface LoaiQuanHe {
 export interface QueQuan {
   maQueQuan: string;
   tenQueQuan: string;
+  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
 }
 
 // 5. NGHENGHIEP
 export interface NgheNghiep {
   maNgheNghiep: string;
   tenNgheNghiep: string;
+  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
 }
 
 // 6. GHINHANTHANHTICH
@@ -106,6 +108,7 @@ export interface LoaiThanhTich {
   maLoaiThanhTich: string;
   tenLoaiThanhTich: string;
   dinhMucKhenThuong: number; // VND (QĐ8)
+  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
 }
 
 // 8. KETTHUC
@@ -121,12 +124,14 @@ export interface KetThuc {
 export interface NguyenNhanMat {
   maNguyenNhan: string;
   tenNguyenNhan: string;
+  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
 }
 
 // 10. DIADIEMMAITANG
 export interface DiaDiemMaiTang {
   maDiaDiem: string;
   tenDiaDiem: string;
+  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
 }
 
 // 11. BAOCAOTANGGIAM
@@ -168,6 +173,7 @@ export interface MocTuoiMungTho {
   maMocTuoi: string;
   tuoiMungTho: number;
   danhHieuMungTho: string;
+  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
 }
 
 // 15. PHIEUTHUQUY
@@ -201,6 +207,7 @@ export interface LoaiThuChi {
   tenLoaiThuChi: string;
   phanLoai: PhanLoaiThuChi;
   dinhMucChi: number | null; // VND (QĐ8); null là không có định mức
+  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
 }
 
 // 18. TAIKHOAN

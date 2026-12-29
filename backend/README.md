@@ -35,6 +35,7 @@ Route tách theo phân hệ trong `src/routes/`: thành viên, thành tích, k�
 
 ## Quy tắc dữ liệu cần biết
 
+- Danh mục của mỗi cây = mục chung (`maCayGiaPha` để trống, chỉ quản trị sửa qua `/api/settings/catalogs`) + mục riêng của cây (chỉ chủ cây sửa qua `/api/trees/:treeId/catalogs`). Áp dụng cho 7 danh mục; LOAIQUANHE chỉ có mục chung. Hồ sơ và phiếu chỉ dùng được mục chung và mục riêng của chính cây đó. Mục riêng không trùng tên với mục cùng cây và mục chung; xóa cây thì mục riêng bị xóa theo.
 - Tham số (`/api/settings/params`) có ngày áp dụng; đổi giá trị thì ngày áp dụng là hôm nay, phiếu và hồ sơ cũ không tính lại. Chỉ sửa, không xóa.
 - Phiếu chi khen thưởng gửi `achievementId`; mỗi thành tích chỉ được thưởng một lần và không xóa được khi đã thưởng.
 - Số dư quỹ được kiểm tra theo từng ngày, cả khi lập, sửa phiếu lẫn khi xóa phiếu thu.

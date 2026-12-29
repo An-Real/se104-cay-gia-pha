@@ -588,15 +588,46 @@ export const openApiSpec = {
       },
       put: {
         tags: ['Settings (MH08)'],
-        summary: 'Đổi một hoặc nhiều tham số; ngày áp dụng là hôm nay (RBAC write: quy-dinh)',
+        summary: 'Đổi một hoặc nhiều tham số; ngày áp dụng là hôm nay (chỉ quản trị)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Cập nhật thành công' } },
+      },
+    },
+    '/trees/{treeId}/catalogs/{catalog}': {
+      post: {
+        tags: ['Settings (MH08)'],
+        summary: 'Thêm mục riêng của cây (chỉ chủ cây)',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: 'treeId', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'catalog', in: 'path', required: true, schema: { type: 'string' } },
+        ],
+        responses: { '201': { description: 'Thêm thành công' } },
+      },
+    },
+    '/trees/{treeId}/catalogs/{catalog}/{id}': {
+      parameters: [
+        { name: 'treeId', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'catalog', in: 'path', required: true, schema: { type: 'string' } },
+        { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+      ],
+      put: {
+        tags: ['Settings (MH08)'],
+        summary: 'Sửa mục riêng của cây (chỉ chủ cây)',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Cập nhật thành công' } },
+      },
+      delete: {
+        tags: ['Settings (MH08)'],
+        summary: 'Xóa mục riêng của cây (chỉ chủ cây)',
+        security: [{ bearerAuth: [] }],
+        responses: { '200': { description: 'Xóa thành công' } },
       },
     },
     '/settings/catalogs/{catalog}': {
       post: {
         tags: ['Settings (MH08)'],
-        summary: 'Thêm mục danh mục (RBAC write: quy-dinh)',
+        summary: 'Thêm mục danh mục chung (chỉ quản trị)',
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'catalog', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { '201': { description: 'Thêm thành công' } },
@@ -609,13 +640,13 @@ export const openApiSpec = {
       ],
       put: {
         tags: ['Settings (MH08)'],
-        summary: 'Cập nhật mục danh mục (RBAC write: quy-dinh)',
+        summary: 'Cập nhật mục danh mục chung (chỉ quản trị)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Cập nhật thành công' } },
       },
       delete: {
         tags: ['Settings (MH08)'],
-        summary: 'Xóa mục danh mục (RBAC write: quy-dinh)',
+        summary: 'Xóa mục danh mục chung (chỉ quản trị)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Xóa thành công' }, '409': { description: 'Đang được sử dụng' } },
       },

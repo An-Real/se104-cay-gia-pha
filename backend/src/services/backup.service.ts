@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
+import { TREE_CATALOGS } from '../utils/catalogs.js';
 import { nextCode } from '../utils/codeGen.js';
 import { AppError } from '../utils/errors.js';
 import { isCondolenceReason, isRewardReason } from '../utils/fundReasons.js';
@@ -22,13 +23,6 @@ type TableDelegate = {
 /** Thứ tự nạp lại: bảng được tham chiếu đứng trước. Khi xóa thì đi ngược lại. */
 const TABLES = [
   'loaiQuanHe',
-  'queQuan',
-  'ngheNghiep',
-  'loaiThanhTich',
-  'nguyenNhanMat',
-  'diaDiemMaiTang',
-  'mocTuoiMungTho',
-  'loaiThuChi',
   'thamSo',
   'quyTacXungHo',
   'nhomNguoiDung',
@@ -36,6 +30,13 @@ const TABLES = [
   'phanQuyen',
   'taiKhoan',
   'cayGiaPha',
+  'queQuan',
+  'ngheNghiep',
+  'loaiThanhTich',
+  'nguyenNhanMat',
+  'diaDiemMaiTang',
+  'mocTuoiMungTho',
+  'loaiThuChi',
   'thanhVien',
   'chiaSeCay',
   'ghiNhanThanhTich',
@@ -165,6 +166,22 @@ function splitOldCondolence(snapshot: Snapshot): Snapshot {
   };
 }
 
+/**
+ * File tạo khi danh mục chưa có mục riêng của từng cây: nhóm Thành viên được mở màn Danh mục,
+ * theo đúng quy tắc của migration tree_catalogs.
+ */
+function grantTreeCatalogs(snapshot: Snapshot): Snapshot {
+  const grant = { maNhomQuyen: 'NQ_MEMBER', maChucNang: 'quy-dinh' };
+  const granted = snapshot.phanQuyen.some(
+    (row) => row.maNhomQuyen === grant.maNhomQuyen && row.maChucNang === grant.maChucNang
+  );
+  const known =
+    snapshot.nhomNguoiDung.some((row) => row.maNhomQuyen === grant.maNhomQuyen) &&
+    snapshot.chucNang.some((row) => row.maChucNang === grant.maChucNang);
+  if (granted || !known) return snapshot;
+  return { ...snapshot, phanQuyen: [...snapshot.phanQuyen, grant] };
+}
+
 /** Chỉ giữ các cột có trong lược đồ và kiểm tra kiểu của từng cột. */
 function parseSnapshot(payload: unknown): Snapshot {
   const file = payload as { schemaVersion?: unknown; database?: unknown } | null;
@@ -207,7 +224,11 @@ function parseSnapshot(payload: unknown): Snapshot {
   const linksRecorded = (database.phieuChiQuy as Row[]).some((row) => 'maGhiNhan' in row);
   const linked = linksRecorded ? snapshot : linkOldRewards(snapshot);
   const quotaRecorded = (database.loaiThuChi as Row[]).some((row) => 'dinhMucChi' in row);
-  return splitOldCondolence(quotaRecorded ? linked : moveOldCondolenceQuota(linked));
+  const current = quotaRecorded ? linked : moveOldCondolenceQuota(linked);
+  const treeCatalogsRecorded = TREE_CATALOGS.some((table) =>
+    (database[table] as Row[]).some((row) => 'maCayGiaPha' in row)
+  );
+  return treeCatalogsRecorded ? current : grantTreeCatalogs(splitOldCondolence(current));
 }
 
 async function readDatabase(): Promise<Snapshot> {

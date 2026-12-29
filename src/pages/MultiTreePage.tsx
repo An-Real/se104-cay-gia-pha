@@ -582,7 +582,7 @@ export const MultiTreePage: React.FC = () => {
       <ConfirmDialog
         open={deleting !== null}
         title={`Xóa cây ${deleting?.tenCayGiaPha ?? ''}?`}
-        message="Cây bị xóa hẳn, không lấy lại được. Chỉ xóa được cây không còn thành viên, sự kiện và phiếu thu chi."
+        message="Cây và danh mục riêng của cây bị xóa hẳn, không lấy lại được. Chỉ xóa được cây không còn thành viên, sự kiện và phiếu thu chi."
         confirm={
           <DangerButton
             icon={<Trash2 className="h-4 w-4" />}
