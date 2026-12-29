@@ -191,6 +191,8 @@ Lỗi bảng trống gặp sau đợt 9: ở màn Tiếp nhận thành viên, l�
 
 Lỗi bảng quá dài gặp sau đợt 9: các bảng Thành tích, Kết thúc, Sự kiện, Phiếu quỹ, Tài khoản, Danh mục và Danh sách cây hiện hết mọi dòng, còn Tiếp nhận 50 dòng, Tra cứu 20 dòng. Đã cho mọi bảng danh sách chia trang 10 dòng, cùng một thanh Trước, Sau ở dưới bảng (`src/hooks/usePaged.ts`, `src/components/ui/Pager.tsx`). Đổi bộ lọc thì về trang 1, lưu xong thì tự lật tới trang có dòng vừa lưu; bản in, xuất CSV, số đếm và dòng tổng vẫn tính đủ.
 
+Lỗi bố cục gặp sau đợt 9: ở màn Tra cứu thành viên và màn Lịch giỗ, bộ lọc nằm ở khung riêng tách khỏi bảng mà nó lọc, khác với các bảng còn lại. Đã đưa bộ lọc vào cùng khung, ngay trên bảng. Màn Thu chi giữ khung lọc riêng vì bộ lọc đó dùng cho cả danh sách phiếu lẫn biểu đồ.
+
 ## 12. Lưu ý khi nâng cấp
 
 - Migration `expense_quota_column` chuyển giá trị `DinhMucPhungVieng` đang đặt sang khoản chi phúng viếng rồi xóa tham số cũ. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.

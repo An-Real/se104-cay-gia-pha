@@ -1,12 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
-import {
-  ArrowDown,
-  ArrowUp,
-  Eye,
-  GitCompareArrows,
-  Loader2,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, GitCompareArrows, Loader2 } from 'lucide-react';
 import { useGenealogy } from '../store/GenealogyContext';
 import { downloadCsv, formatDateVN } from '../utils/format';
 import { originLabel } from '../utils/memberHistory';
@@ -267,9 +261,32 @@ export const MemberSearchPage: React.FC = () => {
         }
       />
 
-      <HeritageCard className="no-print mb-6" title="Bộ lọc tra cứu">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1.3fr_1fr_1fr_1fr]">
-          <Field className="sm:col-span-2" label="Họ tên hoặc mã thành viên" error={keywordError}>
+      {actionError && (
+        <FeedbackDialog type="error" message={actionError} onClose={() => setActionError(null)} />
+      )}
+      {error && error !== hiddenError && (
+        <FeedbackBanner
+          type="error"
+          message={error}
+          onRetry={reload}
+          onClose={() => setHiddenError(error)}
+        />
+      )}
+
+      <HeritageCard
+        title={`Danh sách thành viên: ${activeTree?.tenCayGiaPha ?? ''}`}
+        badge={
+          invalid
+            ? 'Bộ lọc chưa hợp lệ'
+            : error
+              ? 'Chưa tải được danh sách'
+              : `${total}/${totalInTree} thành viên`
+        }
+        headerRight={<ResetFilterButton onClick={resetFilters} />}
+        bodyClassName="p-0"
+      >
+        <div className="no-print grid grid-cols-2 items-start gap-x-4 gap-y-3 px-5 py-4 md:grid-cols-4 xl:grid-cols-6">
+          <Field className="col-span-2" label="Họ tên hoặc mã thành viên" error={keywordError}>
             <input
               type="search"
               value={keyword}
@@ -318,6 +335,24 @@ export const MemberSearchPage: React.FC = () => {
             </select>
           </Field>
 
+          <Field label="Nghề nghiệp">
+            <select
+              value={filterNgheNghiep}
+              onChange={(e) => {
+                setFilterNgheNghiep(e.target.value);
+                setPage(1);
+              }}
+              className="heritage-input"
+            >
+              <option value="all">Tất cả</option>
+              {db.ngheNghiep.map((n) => (
+                <option key={n.maNgheNghiep} value={n.maNgheNghiep}>
+                  {n.tenNgheNghiep}
+                </option>
+              ))}
+            </select>
+          </Field>
+
           <Field label="Giới tính">
             <select
               value={filterGioiTinh}
@@ -333,7 +368,7 @@ export const MemberSearchPage: React.FC = () => {
             </select>
           </Field>
 
-          <Field label="Trạng thái">
+          <Field className="col-span-2 md:col-span-1" label="Trạng thái">
             <select
               value={filterTrangThai}
               onChange={(e) => {
@@ -347,115 +382,66 @@ export const MemberSearchPage: React.FC = () => {
               <option value="Đã mất">Đã mất</option>
             </select>
           </Field>
-        </div>
 
-        <div className="mt-4 flex flex-wrap items-start gap-3 border-t border-line pt-3.5">
-          <div className="flex flex-wrap items-start gap-3">
-            <Field label="Nghề nghiệp">
-              <select
-                value={filterNgheNghiep}
+          {(
+            [
+              ['Năm sinh từ', yearFromInput, setYearFromInput, yearFromError, '1950'],
+              ['Năm sinh đến', yearToInput, setYearToInput, yearToError, '2000'],
+            ] as const
+          ).map(([label, value, setValue, problem, example]) => (
+            <Field key={label} label={label} error={problem}>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                value={value}
                 onChange={(e) => {
-                  setFilterNgheNghiep(e.target.value);
+                  setValue(e.target.value.replace(/\D/g, ''));
                   setPage(1);
                 }}
-                className="heritage-input !w-auto"
+                placeholder={`Ví dụ: ${example}`}
+                className="heritage-input"
+              />
+            </Field>
+          ))}
+
+          <div className="col-span-2 md:col-span-3">
+            <label className="heritage-label">Sắp xếp theo</label>
+            <div className="flex items-center gap-2">
+              <select
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value as SortField);
+                  setPage(1);
+                }}
+                className="heritage-input min-w-0"
               >
-                <option value="all">Tất cả nghề nghiệp</option>
-                {db.ngheNghiep.map((n) => (
-                  <option key={n.maNgheNghiep} value={n.maNgheNghiep}>
-                    {n.tenNgheNghiep}
+                {SORT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
                   </option>
                 ))}
               </select>
-            </Field>
-
-            {(
-              [
-                ['Năm sinh từ', yearFromInput, setYearFromInput, yearFromError, '1950'],
-                ['Năm sinh đến', yearToInput, setYearToInput, yearToError, '2000'],
-              ] as const
-            ).map(([label, value, setValue, problem, example]) => (
-              <Field key={label} label={label} error={problem} className="w-32">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={4}
-                  value={value}
-                  onChange={(e) => {
-                    setValue(e.target.value.replace(/\D/g, ''));
-                    setPage(1);
-                  }}
-                  placeholder={`Ví dụ: ${example}`}
-                  className="heritage-input"
-                />
-              </Field>
-            ))}
-
-            <div>
-              <label className="heritage-label">Sắp xếp theo</label>
-              <div className="flex items-center gap-2">
-                <select
-                  value={sortBy}
-                  onChange={(e) => {
-                    setSortBy(e.target.value as SortField);
-                    setPage(1);
-                  }}
-                  className="heritage-input !w-auto"
-                >
-                  {SORT_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                <SecondaryButton
-                  title={sortDir === 'asc' ? 'Đang tăng dần' : 'Đang giảm dần'}
-                  onClick={() => {
-                    setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                    setPage(1);
-                  }}
-                  compact
-                  icon={
-                    sortDir === 'asc' ? (
-                      <ArrowUp className="h-4 w-4" />
-                    ) : (
-                      <ArrowDown className="h-4 w-4" />
-                    )
-                  }
-                >
-                  {sortDir === 'asc' ? 'Tăng' : 'Giảm'}
-                </SecondaryButton>
-              </div>
+              <SecondaryButton
+                title={sortDir === 'asc' ? 'Đang tăng dần' : 'Đang giảm dần'}
+                onClick={() => {
+                  setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+                  setPage(1);
+                }}
+                compact
+                icon={
+                  sortDir === 'asc' ? (
+                    <ArrowUp className="h-4 w-4" />
+                  ) : (
+                    <ArrowDown className="h-4 w-4" />
+                  )
+                }
+              >
+                {sortDir === 'asc' ? 'Tăng' : 'Giảm'}
+              </SecondaryButton>
             </div>
           </div>
-
-          <ResetFilterButton onClick={resetFilters} className="ml-auto sm:mt-[1.6rem]" />
         </div>
-      </HeritageCard>
-
-      {actionError && (
-        <FeedbackDialog type="error" message={actionError} onClose={() => setActionError(null)} />
-      )}
-      {error && error !== hiddenError && (
-        <FeedbackBanner
-          type="error"
-          message={error}
-          onRetry={reload}
-          onClose={() => setHiddenError(error)}
-        />
-      )}
-
-      <HeritageCard
-        title={`Danh sách thành viên: ${activeTree?.tenCayGiaPha ?? ''}`}
-        badge={
-          invalid
-            ? 'Bộ lọc chưa hợp lệ'
-            : error
-              ? 'Chưa tải được danh sách'
-              : `${total}/${totalInTree} thành viên`
-        }
-        bodyClassName="p-0"
-      >
         <div className={`table-scroll transition-opacity ${loading ? 'opacity-60' : ''}`}>
           <table className="archival-table">
             <thead>
@@ -578,12 +564,7 @@ export const MemberSearchPage: React.FC = () => {
             </select>
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           </div>
-          <PagerButtons
-            page={page}
-            pageCount={totalPages}
-            disabled={loading}
-            onChange={setPage}
-          />
+          <PagerButtons page={page} pageCount={totalPages} disabled={loading} onChange={setPage} />
         </div>
       </HeritageCard>
 

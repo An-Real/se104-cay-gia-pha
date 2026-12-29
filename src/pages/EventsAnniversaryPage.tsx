@@ -407,9 +407,7 @@ export const EventsAnniversaryPage: React.FC = () => {
           badge={`${upcomingCount} sự kiện`}
         >
           {upcomingCount === 0 ? (
-            <p className="text-sm text-muted">
-              Không có sự kiện nào.
-            </p>
+            <p className="text-sm text-muted">Không có sự kiện nào.</p>
           ) : (
             <ul className="space-y-2 text-sm">
               {upcoming.map(({ ev, solarIso, days }) => (
@@ -441,9 +439,7 @@ export const EventsAnniversaryPage: React.FC = () => {
             badge={`${longevityCandidates.length} cụ`}
           >
             {longevityCandidates.length === 0 ? (
-              <p className="text-sm text-muted">
-                Không có cụ nào.
-              </p>
+              <p className="text-sm text-muted">Không có cụ nào.</p>
             ) : (
               <ul className="space-y-2 text-sm">
                 {longevityCandidates.map((c) => (
@@ -480,9 +476,23 @@ export const EventsAnniversaryPage: React.FC = () => {
         )}
       </div>
 
-      {/* Filter Bar */}
-      <HeritageCard className="mb-6" title="Bộ lọc lịch sự kiện">
-        <div className="flex flex-wrap items-end gap-4">
+      {/* Events Table */}
+      <HeritageCard
+        title={`Lịch giỗ và sự kiện năm ${filterYear}`}
+        badge={`${events.length} sự kiện`}
+        headerRight={
+          <ResetFilterButton
+            onClick={() => {
+              setFilterYear(currentYear);
+              setFilterType('all');
+              setFilterMonthAL('all');
+              setOnlyUpcoming(false);
+            }}
+          />
+        }
+        bodyClassName="p-0"
+      >
+        <div className="no-print flex flex-wrap items-end gap-4 px-5 py-4">
           <Field className="w-32" label="Năm xem lịch">
             <select
               value={filterYear}
@@ -535,24 +545,7 @@ export const EventsAnniversaryPage: React.FC = () => {
             <BellRing className="h-4 w-4 text-muted" />
             <span>Giỗ trong {reminderDays} ngày tới</span>
           </label>
-          <ResetFilterButton
-            className="ml-auto"
-            onClick={() => {
-              setFilterYear(currentYear);
-              setFilterType('all');
-              setFilterMonthAL('all');
-              setOnlyUpcoming(false);
-            }}
-          />
         </div>
-      </HeritageCard>
-
-      {/* Events Table */}
-      <HeritageCard
-        title={`Lịch giỗ và sự kiện năm ${filterYear}`}
-        badge={`${events.length} sự kiện`}
-        bodyClassName="p-0"
-      >
         <div className={`table-scroll transition-opacity ${loading ? 'opacity-60' : ''}`}>
           <table className="archival-table">
             <thead>
@@ -672,9 +665,7 @@ export const EventsAnniversaryPage: React.FC = () => {
         open={editable && formOpen}
         onClose={closeForm}
         title={editingEvent ? 'Sửa sự kiện' : 'Thêm sự kiện'}
-        subtitle={
-          fromDeathRecord ? 'Muốn đổi ngày, hãy sửa hồ sơ kết thúc.' : undefined
-        }
+        subtitle={fromDeathRecord ? 'Muốn đổi ngày, hãy sửa hồ sơ kết thúc.' : undefined}
         maxWidthClass="max-w-2xl"
       >
         {formError && (
