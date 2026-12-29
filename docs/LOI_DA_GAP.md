@@ -193,6 +193,8 @@ Lỗi bảng quá dài gặp sau đợt 9: các bảng Thành tích, Kết thúc
 
 Lỗi bố cục gặp sau đợt 9: ở màn Tra cứu thành viên và màn Lịch giỗ, bộ lọc nằm ở khung riêng tách khỏi bảng mà nó lọc, khác với các bảng còn lại. Đã đưa bộ lọc vào cùng khung, ngay trên bảng. Màn Thu chi giữ khung lọc riêng vì bộ lọc đó dùng cho cả danh sách phiếu lẫn biểu đồ.
 
+Bộ lọc quá dài gặp sau đợt 9: màn Tra cứu thành viên hiện một lúc chín ô lọc và sắp xếp, đẩy bảng xuống thấp. Đã chỉ để Họ tên hoặc mã, Đời, Trạng thái; Quê quán, Nghề nghiệp, Giới tính, Năm sinh nằm trong nút "Lọc thêm", nút ghi số ô đang lọc. Sắp xếp bằng cách bấm tiêu đề cột Họ tên, Ngày sinh, Đời.
+
 ## 12. Lưu ý khi nâng cấp
 
 - Migration `expense_quota_column` chuyển giá trị `DinhMucPhungVieng` đang đặt sang khoản chi phúng viếng rồi xóa tham số cũ. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.
