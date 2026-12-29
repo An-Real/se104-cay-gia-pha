@@ -182,6 +182,27 @@ function grantTreeCatalogs(snapshot: Snapshot): Snapshot {
   return { ...snapshot, phanQuyen: [...snapshot.phanQuyen, grant] };
 }
 
+/** Tên nhóm quyền cũ và tên mới, theo đúng quy tắc của migration role_names. */
+const RENAMED_ROLES: Record<string, [string, string]> = {
+  NQ_ADMIN: ['Quản trị hệ thống', 'Quản trị viên'],
+  NQ_MEMBER: ['Thành viên dòng họ', 'Thành viên hệ thống'],
+  NQ_GUEST: ['Khách tra cứu', 'Khách'],
+};
+
+/** File tạo khi ba nhóm quyền còn mang tên cũ; tên mới đã có nhóm khác dùng thì giữ tên cũ. */
+function renameOldRoles(snapshot: Snapshot): Snapshot {
+  const taken = new Set(snapshot.nhomNguoiDung.map((row) => row.tenNhomQuyen));
+  return {
+    ...snapshot,
+    nhomNguoiDung: snapshot.nhomNguoiDung.map((row) => {
+      const [oldName, newName] = RENAMED_ROLES[String(row.maNhomQuyen)] ?? [];
+      return newName && row.tenNhomQuyen === oldName && !taken.has(newName)
+        ? { ...row, tenNhomQuyen: newName }
+        : row;
+    }),
+  };
+}
+
 /** Chỉ giữ các cột có trong lược đồ và kiểm tra kiểu của từng cột. */
 function parseSnapshot(payload: unknown): Snapshot {
   const file = payload as { schemaVersion?: unknown; database?: unknown } | null;
@@ -228,7 +249,9 @@ function parseSnapshot(payload: unknown): Snapshot {
   const treeCatalogsRecorded = TREE_CATALOGS.some((table) =>
     (database[table] as Row[]).some((row) => 'maCayGiaPha' in row)
   );
-  return treeCatalogsRecorded ? current : grantTreeCatalogs(splitOldCondolence(current));
+  return renameOldRoles(
+    treeCatalogsRecorded ? current : grantTreeCatalogs(splitOldCondolence(current))
+  );
 }
 
 async function readDatabase(): Promise<Snapshot> {

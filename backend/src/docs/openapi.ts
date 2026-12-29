@@ -60,10 +60,10 @@ export const openApiSpec = {
     '/auth/guest': {
       post: {
         tags: ['Auth & RBAC (MH01, MH13)'],
-        summary: 'Đăng nhập nhanh chế độ Khách tra cứu (cấp JWT NQ_GUEST)',
+        summary: 'Đăng nhập nhanh chế độ Khách (cấp JWT NQ_GUEST)',
         responses: {
           '200': { description: 'Đăng nhập thành công' },
-          '403': { description: 'Tài khoản khách tra cứu hiện đang bị khóa' },
+          '403': { description: 'Tài khoản khách hiện đang bị khóa' },
         },
       },
     },

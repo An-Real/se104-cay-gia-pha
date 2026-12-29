@@ -67,7 +67,7 @@ test('Tự đăng ký: vào được ngay, chưa thấy cây nào; tên trùng v
   assert.equal(sneaky.data.account.maThanhVien, null);
 });
 
-test('Cây mới là riêng tư: người lạ, khách và cả quản trị hệ thống đều không xem được', async () => {
+test('Cây mới là riêng tư: người lạ, khách và cả quản trị viên đều không xem được', async () => {
   const tree = await call('POST', '/trees', mai, { tenCayGiaPha: 'Họ Nguyễn nhà Mai', loaiCay: 'Họ Nội' });
   assert.equal(tree.status, 201);
   treeId = tree.data.maCayGiaPha;
@@ -186,7 +186,7 @@ test('Chọn mình là ai trong cây thì chủ cây mới lập được phiế
   assert.deepEqual((await call('GET', `/trees/${treeId}/shares`, mai)).data, []);
 });
 
-test('Quản trị hệ thống không gắn được tài khoản vào cây riêng tư của người khác', async () => {
+test('Quản trị viên không gắn được tài khoản vào cây riêng tư của người khác', async () => {
   const body = { tenDangNhap: 'chen_vao', matKhau: 'secret123', maNhomQuyen: 'NQ_ADMIN', maThanhVien: livingId };
   assert.equal((await call('POST', '/accounts', admin, body)).status, 400);
   assert.equal((await call('PUT', '/accounts/nam_tran', admin, { maThanhVien: livingId })).status, 400);

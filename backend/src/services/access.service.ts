@@ -80,7 +80,7 @@ export const hidesLivingDetails = (access?: TreeAccess) =>
 
 /**
  * Các cây của riêng tài khoản: cây mình tạo, cây đã nhận lời mời và cây có thành viên được quản trị
- * gắn với tài khoản. Không gồm cây công khai của người khác. Quản trị hệ thống không có ngoại lệ.
+ * gắn với tài khoản. Không gồm cây công khai của người khác. Quản trị viên không có ngoại lệ.
  */
 export async function listTreeAccess(auth: AuthContext): Promise<Map<string, TreeAccess>> {
   const [owned, shares, linked] = await Promise.all([

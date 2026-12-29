@@ -130,7 +130,7 @@ export function requireWritePermission(maChucNang: string) {
   };
 }
 
-/** Sửa danh mục chung và tham số: chỉ quản trị hệ thống. */
+/** Sửa danh mục chung và tham số: chỉ quản trị viên. */
 export function requireSharedRules(req: Request, res: Response, next: NextFunction): void {
   if (!req.auth || !canEditSharedRules(req.auth)) {
     sendError(res, 'Danh mục chung và tham số áp dụng cho mọi cây nên chỉ quản trị viên sửa được.', 403);

@@ -207,6 +207,7 @@ Lỗi không xóa được loại thành tích đã hết dùng, gặp sau đợ
 
 ## 12. Lưu ý khi nâng cấp
 
+- Migration `role_names` đổi tên hiển thị ba nhóm quyền thành Quản trị viên, Thành viên hệ thống, Khách. Mã nhóm và quyền giữ nguyên. File sao lưu cũ khi khôi phục cũng được đổi tên như vậy.
 - Migration `tree_catalogs` thêm cột `maCayGiaPha` vào 7 bảng danh mục. Mục đang có thành mục chung. Nhóm Thành viên được mở màn Danh mục để chủ cây thêm mục riêng; mục chung và tham số chỉ nhóm Quản trị sửa được.
 - Migration `split_condolence_visit` tách khoản chi "Phúng viếng & thăm hỏi hiếu hỷ": phiếu của người còn sống (hoặc lập trước ngày mất) chuyển sang "Thăm hỏi, hiếu hỷ", mã phiếu, ngày và số tiền giữ nguyên. File sao lưu cũ khi khôi phục cũng được tách như vậy.
 - Migration `expense_quota_column` chuyển giá trị `DinhMucPhungVieng` đang đặt sang khoản chi phúng viếng rồi xóa tham số cũ. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.
