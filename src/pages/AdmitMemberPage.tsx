@@ -19,9 +19,11 @@ import { checkDate, collectErrors, requireText, type FieldErrors } from '../util
 import { guardUnsaved } from '../utils/unsaved';
 import { focusFirstField, revealForm } from '../utils/revealForm';
 import { useUnsaved } from '../hooks/useUnsaved';
+import { usePaged } from '../hooks/usePaged';
 import { showSuccess } from '../utils/feedback';
 import { DateInput } from '../components/ui/DateInput';
 import { DeleteButton, FeedbackDialog } from '../components/ui/Dialog';
+import { Pager } from '../components/ui/Pager';
 import { Field, HeritageForm } from '../components/ui/Field';
 import {
   FeedbackBanner,
@@ -38,7 +40,7 @@ interface FeedbackState {
   details?: string[];
 }
 
-const PAGE_SIZE = 50;
+const memberId = (m: ThanhVien) => m.maThanhVien;
 
 export const AdmitMemberPage: React.FC = () => {
   const {
@@ -450,7 +452,7 @@ export const AdmitMemberPage: React.FC = () => {
     setFeedback({ type: 'success', message: res.message });
     setEditingMemberId(null);
     setListQuery('');
-    setListPage(1);
+    if (res.data) paged.reveal(res.data.maThanhVien);
     setHoTen('');
     setDiaChi('');
     focusFirstField(formCardRef.current);
@@ -458,7 +460,6 @@ export const AdmitMemberPage: React.FC = () => {
 
   // Cây lớn có hàng nghìn hồ sơ: chỉ dựng một trang bảng, và chỉ dựng lại danh sách chọn khi dữ liệu đổi
   const [listQuery, setListQuery] = useState('');
-  const [listPage, setListPage] = useState(1);
   const matchedMembers = useMemo(() => {
     const query = foldText(listQuery);
     const newestFirst = [...membersInTree].reverse();
@@ -467,11 +468,11 @@ export const AdmitMemberPage: React.FC = () => {
       (m) => foldText(m.hoTen).includes(query) || m.maThanhVien.toLowerCase().includes(query)
     );
   }, [membersInTree, listQuery]);
-  const pageCount = Math.max(1, Math.ceil(matchedMembers.length / PAGE_SIZE));
-  const currentPage = Math.min(listPage, pageCount);
-  const displayedMembers = matchedMembers.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE
+  const paged = usePaged(
+    'tiep-nhan',
+    matchedMembers,
+    memberId,
+    `${selectedTreeId}|${listQuery}`
   );
   const anchorOptions = useMemo(
     () =>
@@ -771,49 +772,23 @@ export const AdmitMemberPage: React.FC = () => {
       <HeritageCard
         className="mt-6"
         title="Danh sách thành viên"
-        subtitle={
-          isSyncing
-            ? 'Đang tải danh sách thành viên...'
-            : displayedMembers.length < membersInTree.length
-              ? `Hiển thị ${displayedMembers.length}/${matchedMembers.length}`
-              : undefined
+        subtitle={isSyncing ? 'Đang tải danh sách thành viên...' : undefined}
+        badge={
+          listQuery.trim()
+            ? `${matchedMembers.length}/${membersInTree.length} thành viên`
+            : `${membersInTree.length} thành viên`
         }
-        badge={`${membersInTree.length} thành viên`}
         bodyClassName="p-0"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+        <div className="px-5 py-3">
           <input
             type="search"
             aria-label="Lọc danh sách thành viên"
             placeholder="Lọc theo họ tên hoặc mã"
             value={listQuery}
-            onChange={(e) => {
-              setListQuery(e.target.value);
-              setListPage(1);
-            }}
+            onChange={(e) => setListQuery(e.target.value)}
             className="heritage-input max-w-xs"
           />
-          {pageCount > 1 && (
-            <div className="flex items-center gap-2 text-sm text-normal">
-              <SecondaryButton
-                disabled={currentPage === 1}
-                onClick={() => setListPage(currentPage - 1)}
-                compact
-              >
-                Trước
-              </SecondaryButton>
-              <span>
-                Trang {currentPage}/{pageCount}
-              </span>
-              <SecondaryButton
-                disabled={currentPage === pageCount}
-                onClick={() => setListPage(currentPage + 1)}
-                compact
-              >
-                Sau
-              </SecondaryButton>
-            </div>
-          )}
         </div>
         <div className="table-scroll">
           <table className="archival-table">
@@ -832,7 +807,7 @@ export const AdmitMemberPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {displayedMembers.length === 0 && (
+              {paged.rows.length === 0 && (
                 <tr>
                   <td colSpan={10} className="cell-empty">
                     {membersInTree.length > 0
@@ -843,7 +818,7 @@ export const AdmitMemberPage: React.FC = () => {
                   </td>
                 </tr>
               )}
-              {displayedMembers.map((m) => {
+              {paged.rows.map((m) => {
                 const oldM = m.maThanhVienCu ? memberMap.get(m.maThanhVienCu) : null;
                 const chaM = m.maCha ? memberMap.get(m.maCha) : null;
                 const meM = m.maMe ? memberMap.get(m.maMe) : null;
@@ -893,6 +868,7 @@ export const AdmitMemberPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pager {...paged.pager} />
       </HeritageCard>
     </div>
   );

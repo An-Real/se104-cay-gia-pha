@@ -3,8 +3,6 @@ import { flushSync } from 'react-dom';
 import {
   ArrowDown,
   ArrowUp,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   GitCompareArrows,
   Loader2,
@@ -23,8 +21,10 @@ import {
 } from '../api/members';
 import { useEntryState } from '../hooks/useEntryState';
 import { useDebouncedValue, useMemberSearch } from '../hooks/useMemberSearch';
+import { PAGE_SIZE } from '../hooks/usePaged';
 import { FeedbackDialog } from '../components/ui/Dialog';
 import { Field } from '../components/ui/Field';
+import { PagerButtons } from '../components/ui/Pager';
 import { FeedbackBanner, HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
 import {
   EditButton,
@@ -36,7 +36,7 @@ import {
 } from '../components/ui/actions';
 
 const DEBOUNCE_MS = 300;
-const PAGE_SIZES = [20, 50, 100];
+const PAGE_SIZES = [PAGE_SIZE, 20, 50, 100];
 const SORT_OPTIONS: Array<{ value: SortField; label: string }> = [
   { value: 'doi', label: 'Đời, rồi ngày sinh' },
   { value: 'ngaySinh', label: 'Ngày sinh' },
@@ -67,7 +67,7 @@ export const MemberSearchPage: React.FC = () => {
   const [sortBy, setSortBy] = useEntryState<SortField>('sap-xep', 'doi');
   const [sortDir, setSortDir] = useEntryState<'asc' | 'desc'>('chieu', 'asc');
   const [page, setPage] = useEntryState('trang', 1);
-  const [pageSize, setPageSize] = useEntryState('so-dong', 20);
+  const [pageSize, setPageSize] = useEntryState('so-dong', PAGE_SIZE);
 
   const [printRows, setPrintRows] = useState<MemberSearchItem[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -578,27 +578,12 @@ export const MemberSearchPage: React.FC = () => {
             </select>
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           </div>
-          <div className="flex items-center gap-2">
-            <SecondaryButton
-              compact
-              disabled={page <= 1 || loading}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              icon={<ChevronLeft className="h-4 w-4" />}
-            >
-              Trước
-            </SecondaryButton>
-            <span className="text-sm text-normal">
-              Trang {page} / {totalPages}
-            </span>
-            <SecondaryButton
-              compact
-              disabled={page >= totalPages || loading}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            >
-              Sau
-              <ChevronRight className="h-4 w-4" />
-            </SecondaryButton>
-          </div>
+          <PagerButtons
+            page={page}
+            pageCount={totalPages}
+            disabled={loading}
+            onChange={setPage}
+          />
         </div>
       </HeritageCard>
 

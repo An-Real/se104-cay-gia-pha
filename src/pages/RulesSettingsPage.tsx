@@ -6,6 +6,7 @@ import { isRewardReason } from '../utils/fundReasons';
 import { focusFirstField, revealForm } from '../utils/revealForm';
 import { guardUnsaved } from '../utils/unsaved';
 import { useUnsaved } from '../hooks/useUnsaved';
+import { usePaged } from '../hooks/usePaged';
 import { PrintSheet } from '../components/ui/PrintSheet';
 import {
   checkInteger,
@@ -23,6 +24,7 @@ import {
 } from '../services/settingsApi';
 import { DeleteButton, FeedbackDialog } from '../components/ui/Dialog';
 import { Field, HeritageForm, MoneyField } from '../components/ui/Field';
+import { Pager } from '../components/ui/Pager';
 import {
   FieldGroup,
   HeritageCard,
@@ -30,6 +32,8 @@ import {
   StatusBadge,
 } from '../components/ui/Primitives';
 import { EditButton, FormActions, PrintButton } from '../components/ui/actions';
+
+const rowId = (row: { id: string }) => row.id;
 
 /** Khớp với MAX_QUOTA_AMOUNT ở backend/src/utils/money.ts */
 const MAX_QUOTA = 2_000_000_000;
@@ -371,6 +375,7 @@ export const RulesSettingsPage: React.FC = () => {
     quota: catalog.hasQuota ? (row.dinhMucChi ?? '') : '',
     quotaText: catalog.hasQuota ? formatQuota(row) : '',
   }));
+  const paged = usePaged('danh-muc', rows, rowId, activeKey);
 
   const resetForm = () => {
     setEditingId(null);
@@ -412,6 +417,8 @@ export const RulesSettingsPage: React.FC = () => {
       return;
     }
     await refreshSettings();
+    const savedId = res.data?.[catalog.idColumn];
+    if (savedId) paged.reveal(String(savedId));
     resetForm();
     focusFirstField(formRef.current);
     setFeedback({ type: 'success', message: res.message });
@@ -578,65 +585,68 @@ export const RulesSettingsPage: React.FC = () => {
             </HeritageForm>
           </div>
 
-          <div className="table-scroll rounded-control border border-line">
-            <table className="archival-table">
-              <thead>
-                <tr>
-                  <th className="w-24">Mã</th>
-                  <th>{catalog.nameLabel}</th>
-                  {extra && (
-                    <th className={extra.range ? 'w-52 text-right' : 'w-52'}>{extra.label}</th>
-                  )}
-                  {catalog.hasQuota && <th className="w-52 text-right">Định mức chi</th>}
-                  <th className="w-36 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td className="font-semibold text-muted">{row.id}</td>
-                    <td className="cell-text font-medium text-strong">{row.name}</td>
+          <div className="rounded-control border border-line">
+            <div className="table-scroll">
+              <table className="archival-table">
+                <thead>
+                  <tr>
+                    <th className="w-24">Mã</th>
+                    <th>{catalog.nameLabel}</th>
                     {extra && (
-                      <td
-                        className={
-                          extra.range
-                            ? 'whitespace-nowrap text-right font-semibold text-strong'
-                            : ''
-                        }
-                      >
-                        {extra.range ? (
-                          extra.format(row.extra)
-                        ) : (
-                          <StatusBadge variant={row.extra === 'Thu' ? 'success' : 'neutral'}>
-                            {row.extra}
-                          </StatusBadge>
-                        )}
-                      </td>
+                      <th className={extra.range ? 'w-52 text-right' : 'w-52'}>{extra.label}</th>
                     )}
-                    {catalog.hasQuota && (
-                      <td className="whitespace-nowrap text-right font-semibold text-strong">
-                        {row.quotaText}
-                      </td>
-                    )}
-                    <td className="text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <EditButton
-                          iconOnly
-                          what={`mục ${row.name}`}
-                          onClick={() => startEdit(row)}
-                        />
-                        <DeleteButton
-                          iconOnly
-                          what={`mục ${row.id}, ${row.name}`}
-                          consequence={`Mục này bị xóa khỏi danh mục “${catalog.label}” của mọi cây gia phả, không lấy lại được. Mục đang được dùng trong hồ sơ hoặc phiếu thì không xóa được.`}
-                          onConfirm={() => void handleDelete(row.id)}
-                        />
-                      </div>
-                    </td>
+                    {catalog.hasQuota && <th className="w-52 text-right">Định mức chi</th>}
+                    <th className="w-36 text-right">Thao tác</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {paged.rows.map((row) => (
+                    <tr key={row.id}>
+                      <td className="font-semibold text-muted">{row.id}</td>
+                      <td className="cell-text font-medium text-strong">{row.name}</td>
+                      {extra && (
+                        <td
+                          className={
+                            extra.range
+                              ? 'whitespace-nowrap text-right font-semibold text-strong'
+                              : ''
+                          }
+                        >
+                          {extra.range ? (
+                            extra.format(row.extra)
+                          ) : (
+                            <StatusBadge variant={row.extra === 'Thu' ? 'success' : 'neutral'}>
+                              {row.extra}
+                            </StatusBadge>
+                          )}
+                        </td>
+                      )}
+                      {catalog.hasQuota && (
+                        <td className="whitespace-nowrap text-right font-semibold text-strong">
+                          {row.quotaText}
+                        </td>
+                      )}
+                      <td className="text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <EditButton
+                            iconOnly
+                            what={`mục ${row.name}`}
+                            onClick={() => startEdit(row)}
+                          />
+                          <DeleteButton
+                            iconOnly
+                            what={`mục ${row.id}, ${row.name}`}
+                            consequence={`Mục này bị xóa khỏi danh mục “${catalog.label}” của mọi cây gia phả, không lấy lại được. Mục đang được dùng trong hồ sơ hoặc phiếu thì không xóa được.`}
+                            onConfirm={() => void handleDelete(row.id)}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager {...paged.pager} />
           </div>
         </HeritageCard>
       </div>

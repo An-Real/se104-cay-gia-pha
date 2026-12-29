@@ -12,13 +12,17 @@ import { focusFirstField, revealForm } from '../utils/revealForm';
 import { guardUnsaved } from '../utils/unsaved';
 import { checkDate, collectErrors, requireChoice, type FieldErrors } from '../utils/validate';
 import { useUnsaved } from '../hooks/useUnsaved';
+import { usePaged } from '../hooks/usePaged';
 import { DateInput } from '../components/ui/DateInput';
 import { DeleteButton, FeedbackDialog } from '../components/ui/Dialog';
+import { Pager } from '../components/ui/Pager';
 import { Field, HeritageForm } from '../components/ui/Field';
 import { HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
 import { EditButton, FormActions, SecondaryButton } from '../components/ui/actions';
 
 const DEFAULT_WORSHIP_PLACE = 'Từ đường dòng họ';
+
+const deathId = (k: KetThuc) => k.maKetThuc;
 
 export const RecordDeathPage: React.FC = () => {
   const {
@@ -90,6 +94,8 @@ export const RecordDeathPage: React.FC = () => {
   const anniversaryOf = (record: KetThuc) =>
     treeEvents.find((e) => e.loaiSuKien === 'Giỗ' && e.maNhanVatChinh === record.maThanhVien);
 
+  const paged = usePaged('ket-thuc', treeDeaths, deathId, activeTreeId);
+
   const resetForm = () => {
     setEditing(null);
     setMaThanhVien('');
@@ -155,6 +161,7 @@ export const RecordDeathPage: React.FC = () => {
     setSaving(false);
     if (res.ok && res.data) {
       replaceDeathLocal(res.data.member, res.data);
+      paged.reveal(res.data.death.maKetThuc);
       // Sự kiện khác có thể đã đổi người chủ trì hoặc được gỡ
       void refreshDatabase();
       // Vẽ lại form ngay để ô Thành viên đã mở khóa khi nhận con trỏ
@@ -355,7 +362,7 @@ export const RecordDeathPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                treeDeaths.map((k) => {
+                paged.rows.map((k) => {
                   const m = memberById.get(k.maThanhVien);
                   const nn = db.nguyenNhanMat.find((n) => n.maNguyenNhan === k.maNguyenNhan);
                   const dd = db.diaDiemMaiTang.find((d) => d.maDiaDiem === k.maDiaDiem);
@@ -427,6 +434,7 @@ export const RecordDeathPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pager {...paged.pager} />
       </HeritageCard>
     </div>
   );

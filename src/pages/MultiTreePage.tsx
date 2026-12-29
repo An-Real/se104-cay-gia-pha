@@ -17,6 +17,7 @@ import type { CayGiaPha, LoaiCayType, LoiMoi } from '../types/models';
 import { downloadJson, formatDateVN, todayIso } from '../utils/format';
 import { collectErrors, requireText, type FieldErrors } from '../utils/validate';
 import { useUnsaved } from '../hooks/useUnsaved';
+import { usePaged } from '../hooks/usePaged';
 import { createTreeApi, deleteTreeApi, exportTreeApi, updateTreeApi } from '../services/treeApi';
 import {
   acceptInvitationApi,
@@ -28,6 +29,7 @@ import { ShareTreeDialog } from '../components/ShareTreeDialog';
 import { ConfirmDialog, FeedbackDialog, ModalDialog } from '../components/ui/Dialog';
 import { MoreMenu } from '../components/ui/MoreMenu';
 import { Field, HeritageForm } from '../components/ui/Field';
+import { Pager, PagerButtons } from '../components/ui/Pager';
 import { FeedbackBanner, HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
 import {
   AddButton,
@@ -37,6 +39,9 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from '../components/ui/actions';
+
+const treeIdOf = (tree: { maCayGiaPha: string }) => tree.maCayGiaPha;
+const NO_TREES: PublicTree[] = [];
 
 const TreeSection: React.FC<{ title: string; children: React.ReactNode }> = ({
   title,
@@ -93,6 +98,7 @@ const TreeListCard: React.FC<{ badge: string; children: React.ReactNode }> = ({
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<PublicTree[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const paged = usePaged('cay-cong-khai', results ?? NO_TREES, treeIdOf);
 
   const closeResults = () => {
     setResults(null);
@@ -105,8 +111,10 @@ const TreeListCard: React.FC<{ badge: string; children: React.ReactNode }> = ({
     setBusy(true);
     setError(null);
     const res = await searchPublicTreesApi(keyword.trim());
-    if (res.ok) setResults(res.data ?? []);
-    else setError(res.message);
+    if (res.ok) {
+      setResults(res.data ?? []);
+      paged.pager.onChange(1);
+    } else setError(res.message);
     setBusy(false);
   };
 
@@ -157,7 +165,7 @@ const TreeListCard: React.FC<{ badge: string; children: React.ReactNode }> = ({
                 {results.length === 0 && (
                   <li className="pt-2 text-sm text-muted">Không có cây công khai nào tên như vậy.</li>
                 )}
-                {results.map((tree) => (
+                {paged.rows.map((tree) => (
                   <li
                     key={tree.maCayGiaPha}
                     className="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0"
@@ -181,6 +189,11 @@ const TreeListCard: React.FC<{ badge: string; children: React.ReactNode }> = ({
                   </li>
                 ))}
               </ul>
+              {paged.pager.pageCount > 1 && (
+                <div className="mt-3 flex justify-end">
+                  <PagerButtons {...paged.pager} />
+                </div>
+              )}
             </>
           )}
         </div>
@@ -280,7 +293,10 @@ export const MultiTreePage: React.FC = () => {
       });
       await refreshDatabase();
       // Cây vừa tạo thành cây đang làm việc (YC10, bước 5)
-      if (created) setActiveTreeId(created.maCayGiaPha);
+      if (created) {
+        setActiveTreeId(created.maCayGiaPha);
+        pagedTrees.reveal(created.maCayGiaPha);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -316,6 +332,7 @@ export const MultiTreePage: React.FC = () => {
     if (res.ok) await refreshDatabase();
   };
 
+  const pagedTrees = usePaged('danh-sach-cay', db.cayGiaPha, treeIdOf);
   const myTrees = db.cayGiaPha.filter((tree) => tree.laChuSoHuu);
   const publicTrees = db.cayGiaPha.filter((tree) => tree.quyen === 'Công khai');
   const sharedTrees = db.cayGiaPha.filter(
@@ -510,50 +527,53 @@ export const MultiTreePage: React.FC = () => {
 
       <TreeListCard badge={`${db.cayGiaPha.length} phả hệ`}>
         {db.cayGiaPha.length > 0 ? (
-          <div className="table-scroll">
-            <table className="archival-table">
-              <thead>
-                <tr>
-                  <th className="text-center w-14">STT</th>
-                  <th>Mã cây</th>
-                  <th>Tên cây gia phả</th>
-                  <th>Loại cây</th>
-                  <th>Chủ cây</th>
-                  <th className="text-right">Số thành viên</th>
-                  <th>Quyền</th>
-                  <th className="text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {db.cayGiaPha.map((c, idx) => {
-                  const count = db.thanhVien.filter((m) => m.maCayGiaPha === c.maCayGiaPha).length;
-                  return (
-                    <tr key={c.maCayGiaPha}>
-                      <td className="text-center text-muted">{idx + 1}</td>
-                      <td className="font-semibold text-muted">{c.maCayGiaPha}</td>
-                      <td className="cell-text font-semibold text-strong">{c.tenCayGiaPha}</td>
-                      <td>
-                        <StatusBadge variant="neutral">{c.loaiCay}</StatusBadge>
-                      </td>
-                      <td className="text-normal">{c.tenChuCay}</td>
-                      <td className="text-right font-bold text-strong">{count}</td>
-                      <td className="text-normal">{c.quyen}</td>
-                      <td className="text-right">
-                        <SecondaryButton
-                          compact
-                          aria-label={`Mở phả đồ ${c.tenCayGiaPha}`}
-                          icon={<GitBranch className="h-4 w-4" />}
-                          onClick={() => openTree(c)}
-                        >
-                          Mở
-                        </SecondaryButton>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="table-scroll">
+              <table className="archival-table">
+                <thead>
+                  <tr>
+                    <th className="text-center w-14">STT</th>
+                    <th>Mã cây</th>
+                    <th>Tên cây gia phả</th>
+                    <th>Loại cây</th>
+                    <th>Chủ cây</th>
+                    <th className="text-right">Số thành viên</th>
+                    <th>Quyền</th>
+                    <th className="text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagedTrees.rows.map((c, idx) => {
+                    const count = db.thanhVien.filter((m) => m.maCayGiaPha === c.maCayGiaPha).length;
+                    return (
+                      <tr key={c.maCayGiaPha}>
+                        <td className="text-center text-muted">{pagedTrees.start + idx + 1}</td>
+                        <td className="font-semibold text-muted">{c.maCayGiaPha}</td>
+                        <td className="cell-text font-semibold text-strong">{c.tenCayGiaPha}</td>
+                        <td>
+                          <StatusBadge variant="neutral">{c.loaiCay}</StatusBadge>
+                        </td>
+                        <td className="text-normal">{c.tenChuCay}</td>
+                        <td className="text-right font-bold text-strong">{count}</td>
+                        <td className="text-normal">{c.quyen}</td>
+                        <td className="text-right">
+                          <SecondaryButton
+                            compact
+                            aria-label={`Mở phả đồ ${c.tenCayGiaPha}`}
+                            icon={<GitBranch className="h-4 w-4" />}
+                            onClick={() => openTree(c)}
+                          >
+                            Mở
+                          </SecondaryButton>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <Pager {...pagedTrees.pager} />
+          </>
         ) : (
           <p className="p-5 text-sm text-muted">Bạn chưa có cây nào.</p>
         )}

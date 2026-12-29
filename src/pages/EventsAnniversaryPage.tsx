@@ -14,6 +14,7 @@ import { DateInput } from '../components/ui/DateInput';
 import { PrintSheet } from '../components/ui/PrintSheet';
 import { useUnsaved } from '../hooks/useUnsaved';
 import { useEntryState } from '../hooks/useEntryState';
+import { usePaged } from '../hooks/usePaged';
 import { daysUntilSolarDate, formatLunarShort, solarIsoToLunar } from '../utils/lunar';
 import {
   createEventApi,
@@ -28,6 +29,7 @@ import {
 import { LongevityMedallionIcon, MemorialLotusIcon } from '../components/ui/ArchivalIcons';
 import { DeleteButton, FeedbackDialog, ModalDialog } from '../components/ui/Dialog';
 import { Field, HeritageForm } from '../components/ui/Field';
+import { Pager } from '../components/ui/Pager';
 import { FeedbackBanner, HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
 import {
   AddButton,
@@ -52,6 +54,8 @@ function timingOf(ev: ApiEventItem, shownDate: string): string {
   return ev.loaiSuKien === 'Mừng thọ' ? 'Đã tổ chức' : 'Đã qua';
 }
 
+const eventId = (ev: ApiEventItem) => ev.maSuKien;
+
 export const EventsAnniversaryPage: React.FC = () => {
   const {
     activeTree,
@@ -71,6 +75,12 @@ export const EventsAnniversaryPage: React.FC = () => {
   const [onlyUpcoming, setOnlyUpcoming] = useEntryState('su-kien-sap-toi', false);
 
   const [events, setEvents] = useState<ApiEventItem[]>([]);
+  const paged = usePaged(
+    'su-kien',
+    events,
+    eventId,
+    `${activeTreeId}|${filterYear}|${filterType}|${filterMonthAL}|${onlyUpcoming}`
+  );
   const [upcomingData, setUpcomingData] = useState<UpcomingEventsPayload | null>(null);
   const [reminderDays, setReminderDays] = useState<number>(fallbackReminderDays);
   const [loading, setLoading] = useState(true);
@@ -252,7 +262,10 @@ export const EventsAnniversaryPage: React.FC = () => {
       if (typeHides) setFilterType('all');
       if (monthHides) setFilterMonthAL('all');
       if (upcomingHides) setOnlyUpcoming(false);
-      if (!yearHides && !typeHides && !monthHides && !upcomingHides) await fetchEventsData();
+      if (yearHides || typeHides || monthHides || upcomingHides) setEvents([]);
+      else await fetchEventsData();
+      const savedId = editingEvent?.maSuKien ?? res.data?.maSuKien;
+      if (savedId) paged.reveal(savedId);
       void refreshDatabase();
     } finally {
       setSubmitting(false);
@@ -569,7 +582,7 @@ export const EventsAnniversaryPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                events.map((ev, idx) => {
+                paged.rows.map((ev, idx) => {
                   const mainPerson = ev.nhanVatChinh ?? memberById.get(ev.maNhanVatChinh);
                   const hostPerson = ev.nguoiChuTri ?? memberById.get(ev.maNguoiChuTri);
                   const milestone = ev.mocTuoi;
@@ -579,7 +592,7 @@ export const EventsAnniversaryPage: React.FC = () => {
 
                   return (
                     <tr key={ev.maSuKien} className={isUrgent ? 'bg-warning-soft' : ''}>
-                      <td className="text-center text-muted">{idx + 1}</td>
+                      <td className="text-center text-muted">{paged.start + idx + 1}</td>
                       <td className="cell-text">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap">
                           <StatusBadge
@@ -652,6 +665,7 @@ export const EventsAnniversaryPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pager {...paged.pager} />
       </HeritageCard>
 
       <ModalDialog

@@ -22,9 +22,11 @@ import {
   type RoleWithPermissions,
 } from '../services/authApi';
 import { useUnsaved } from '../hooks/useUnsaved';
+import { usePaged } from '../hooks/usePaged';
 import { BackupPanel } from '../components/BackupPanel';
 import { DeleteButton, FeedbackDialog, ModalDialog } from '../components/ui/Dialog';
 import { Field, HeritageForm } from '../components/ui/Field';
+import { Pager } from '../components/ui/Pager';
 import { FeedbackBanner, HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
 import { AddButton, EditButton, FormActions, IconButton } from '../components/ui/actions';
 
@@ -36,10 +38,13 @@ const GUEST_BLOCKED = new Set<ScreenId>([
   'tai-khoan',
 ]);
 
+const accountId = (tk: ApiAccount) => tk.tenDangNhap;
+
 export const AccountsRbacPage: React.FC = () => {
   const { db, currentUser, refreshDatabase, syncRolePermissions } = useGenealogy();
 
   const [accounts, setAccounts] = useState<ApiAccount[]>([]);
+  const paged = usePaged('tai-khoan', accounts, accountId);
   const [roles, setRoles] = useState<RoleWithPermissions[]>([]);
   const [functionsList, setFunctionsList] = useState<ChucNang[]>([]);
   const [loading, setLoading] = useState(true);
@@ -181,6 +186,7 @@ export const AccountsRbacPage: React.FC = () => {
       setModalOpen(false);
       setFeedback({ type: 'success', message: res.message });
       await loadData();
+      paged.reveal(res.data?.tenDangNhap ?? tenDangNhap);
       void refreshDatabase();
     } finally {
       setSavingAccount(false);
@@ -321,7 +327,7 @@ export const AccountsRbacPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                accounts.map((tk) => {
+                paged.rows.map((tk) => {
                   const linkedMember =
                     tk.thanhVien ??
                     (tk.maThanhVien
@@ -389,6 +395,7 @@ export const AccountsRbacPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pager {...paged.pager} />
       </HeritageCard>
 
       {/* Permission Matrix + Backup & Restore */}
