@@ -5,6 +5,7 @@ import { createDeathApi, deleteDeathApi, updateDeathApi } from '../services/deat
 import { useGenealogy } from '../store/GenealogyContext';
 import type { KetThuc } from '../types/models';
 import { condolencePaid } from '../utils/fund';
+import { isCondolenceReason } from '../utils/fundReasons';
 import { formatDateTimeVN, isValidDateInput, nowDateTimeLocal } from '../utils/format';
 import { formatLunarShort, solarIsoToLunar } from '../utils/lunar';
 import { focusFirstField, revealForm } from '../utils/revealForm';
@@ -26,7 +27,6 @@ export const RecordDeathPage: React.FC = () => {
     treeDeaths,
     treeEvents,
     treeExpenses,
-    dinhMucPhungVieng,
     activeTreeId,
     prefill,
     clearPrefill,
@@ -36,6 +36,9 @@ export const RecordDeathPage: React.FC = () => {
     canAccess,
     canWrite,
   } = useGenealogy();
+  const condolenceQuota =
+    db.loaiThuChi.find((l) => l.phanLoai === 'Chi' && isCondolenceReason(l))?.dinhMucChi ??
+    Infinity;
 
   const [editing, setEditing] = useState<KetThuc | null>(null);
   const [maThanhVien, setMaThanhVien] = useState('');
@@ -388,7 +391,7 @@ export const RecordDeathPage: React.FC = () => {
                             <StatusBadge variant="success">Đã chi {paid.codes}</StatusBadge>
                           )}
                           {canWrite('quy-dong-ho') &&
-                            (paid.total === 0 || paid.total < dinhMucPhungVieng) && (
+                            (paid.total === 0 || paid.total < condolenceQuota) && (
                               <SecondaryButton
                                 compact
                                 title="Lập phiếu chi phúng viếng"

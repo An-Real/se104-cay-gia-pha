@@ -3,12 +3,10 @@ import { prisma } from '../db/prisma.js';
 import { getVietnamTodayIso } from '../utils/codeGen.js';
 import { AppError } from '../utils/errors.js';
 import { writeLock } from '../utils/lock.js';
-import { formatVnd, MAX_QUOTA_AMOUNT } from '../utils/money.js';
 
 /** Khi CSDL chưa có dòng tham số (bản sao lưu cũ) thì dùng giá trị mặc định ở đây. */
 const PARAMS = {
   SoNgayNhacGioTruoc: { nhan: 'Số ngày nhắc trước sự kiện', donVi: 'ngày', toiThieu: 1, toiDa: 90, macDinh: 7 },
-  DinhMucPhungVieng: { nhan: 'Định mức chi phúng viếng', donVi: 'đ', toiThieu: 0, toiDa: MAX_QUOTA_AMOUNT, macDinh: 2_000_000 },
   SoCayGiaPhaToiDa: { nhan: 'Số cây gia phả tối đa mỗi tài khoản', donVi: 'cây', toiThieu: 1, toiDa: 1000, macDinh: 20 },
   TuoiLamChaMeToiThieu: { nhan: 'Tuổi tối thiểu làm cha, mẹ', donVi: 'tuổi', toiThieu: 10, toiDa: 40, macDinh: 16 },
   TuoiKetHonToiThieu: { nhan: 'Tuổi tối thiểu kết hôn', donVi: 'tuổi', toiThieu: 10, toiDa: 40, macDinh: 16 },
@@ -44,7 +42,6 @@ export async function listParams() {
 
 function describeRange(key: ParamKey): string {
   const { donVi, toiThieu, toiDa } = PARAMS[key];
-  if (donVi === 'đ') return `từ ${formatVnd(toiThieu)} đến ${formatVnd(toiDa)}`;
   return `từ ${toiThieu} đến ${toiDa} ${donVi}`;
 }
 

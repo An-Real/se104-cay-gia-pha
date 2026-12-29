@@ -96,7 +96,6 @@ export const ClanFundPage: React.FC = () => {
     treeAchievements,
     treeDeaths,
     fundSummary,
-    dinhMucPhungVieng,
     prefill,
     clearPrefill,
     canWrite,
@@ -182,10 +181,10 @@ export const ClanFundPage: React.FC = () => {
   const deathOf = (memberId: string) => treeDeaths.find((k) => k.maThanhVien === memberId);
 
   /** Điền sẵn phần định mức phúng viếng còn lại; người còn sống là phiếu thăm hỏi nên không ghi chú phúng viếng. */
-  const suggestCondolence = (memberId: string) => {
+  const suggestCondolence = (memberId: string, quota: number | null | undefined) => {
     const death = deathOf(memberId);
     const { total } = condolencePaid(death, otherExpenses, chiReasons);
-    const remaining = dinhMucPhungVieng - total;
+    const remaining = (quota ?? 0) - total;
     setSoTien(remaining > 0 ? String(remaining) : '');
     setGhiChu((note) => {
       if (death) return note || CONDOLENCE_NOTE;
@@ -198,7 +197,7 @@ export const ClanFundPage: React.FC = () => {
     setMaGhiNhan('');
     const reason = chiReasons.find((l) => l.maLoaiThuChi === code);
     if (reason && isCondolenceReason(reason)) {
-      suggestCondolence(memberId);
+      suggestCondolence(memberId, reason.dinhMucChi);
       return;
     }
     // Số tiền và ghi chú điền sẵn theo định mức không dùng cho lý do khác
@@ -209,7 +208,7 @@ export const ClanFundPage: React.FC = () => {
   const handleMemberChange = (memberId: string) => {
     setMaThanhVienGD(memberId);
     setMaGhiNhan('');
-    if (isCondolence) suggestCondolence(memberId);
+    if (isCondolence) suggestCondolence(memberId, selectedReason?.dinhMucChi);
   };
 
   // Mở từ màn hình Thành tích hoặc Kết thúc: điền sẵn phiếu chi khen thưởng, phúng viếng
@@ -290,7 +289,7 @@ export const ClanFundPage: React.FC = () => {
   const selectedReason = db.loaiThuChi.find((l) => l.maLoaiThuChi === maLoaiThuChi);
   const isReward = Boolean(selectedReason && isRewardReason(selectedReason));
   const isCondolence = Boolean(selectedReason && isCondolenceReason(selectedReason));
-  const quota = isReward ? quotaOf(maGhiNhan) : isCondolence ? dinhMucPhungVieng : undefined;
+  const quota = isReward ? quotaOf(maGhiNhan) : (selectedReason?.dinhMucChi ?? undefined);
   const death = deathOf(maThanhVienGD);
   const paid =
     isCondolence && death && ngayGD >= death.ngayGioMat.slice(0, 10)

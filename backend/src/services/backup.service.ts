@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { AppError } from '../utils/errors.js';
+import { isCondolenceReason, isRewardReason } from '../utils/fundReasons.js';
 import { writeLock } from '../utils/lock.js';
 
 export const BACKUP_SCHEMA_VERSION = 'giaphaviet-v1';
@@ -47,6 +48,8 @@ const TABLES = [
 
 /** Bảng thêm sau này: file sao lưu cũ không có thì coi như rỗng. */
 const OPTIONAL_TABLES = new Set<string>(['chiaSeCay']);
+
+const OLD_CONDOLENCE_PARAM = 'DinhMucPhungVieng';
 
 const KEEP: Record<BackupKind, number> = { auto: 14, manual: 30, 'pre-restore': 10 };
 const FILE_PATTERN = /^giaphaviet-(\d{8}T\d{9}Z)-(auto|manual|pre-restore)\.json$/;
@@ -104,6 +107,25 @@ function linkOldRewards(snapshot: Snapshot): Snapshot {
   };
 }
 
+/**
+ * File tạo khi định mức phúng viếng còn là tham số: chuyển sang cột của khoản chi phúng viếng,
+ * theo đúng quy tắc của migration expense_quota_column.
+ */
+function moveOldCondolenceQuota(snapshot: Snapshot): Snapshot {
+  const old = snapshot.thamSo.find((row) => row.tenThamSo === OLD_CONDOLENCE_PARAM);
+  const quota = old?.giaTri ?? 2_000_000;
+  return {
+    ...snapshot,
+    loaiThuChi: snapshot.loaiThuChi.map((row) => {
+      const reason = { maLoaiThuChi: '', tenLoaiThuChi: String(row.tenLoaiThuChi) };
+      const hasQuota =
+        row.phanLoai === 'Chi' && isCondolenceReason(reason) && !isRewardReason(reason);
+      return { ...row, dinhMucChi: hasQuota ? quota : null };
+    }),
+    thamSo: snapshot.thamSo.filter((row) => row !== old),
+  };
+}
+
 /** Chỉ giữ các cột có trong lược đồ và kiểm tra kiểu của từng cột. */
 function parseSnapshot(payload: unknown): Snapshot {
   const file = payload as { schemaVersion?: unknown; database?: unknown } | null;
@@ -144,7 +166,9 @@ function parseSnapshot(payload: unknown): Snapshot {
     });
   }
   const linksRecorded = (database.phieuChiQuy as Row[]).some((row) => 'maGhiNhan' in row);
-  return linksRecorded ? snapshot : linkOldRewards(snapshot);
+  const linked = linksRecorded ? snapshot : linkOldRewards(snapshot);
+  const quotaRecorded = (database.loaiThuChi as Row[]).some((row) => 'dinhMucChi' in row);
+  return quotaRecorded ? linked : moveOldCondolenceQuota(linked);
 }
 
 async function readDatabase(): Promise<Snapshot> {

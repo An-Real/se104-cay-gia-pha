@@ -183,8 +183,11 @@ Một kỳ vọng test cũ đã đổi: rà soát mừng thọ của năm 2026 t
 
 Lỗi giao diện gặp sau đợt 9: ở màn Thu chi, bảng phiếu nằm chung khung với biểu đồ quỹ nên trông dính vào nhau. Đã chia khung Sổ quỹ thành hai thẻ "Danh sách phiếu" và "Biểu đồ", mỗi lúc hiện một phần, dùng chung khung "Bộ lọc sổ quỹ" ở trên, giống các màn khác.
 
+Lỗi thiết kế dữ liệu gặp sau đợt 9: định mức phúng viếng là mức của riêng một khoản chi nhưng lại nằm trong bảng THAMSO, nên không đặt được định mức cho khoản chi khác. Đã chuyển thành cột `dinhMucChi` của LOAITHUCHI, để trống là không giới hạn. Phúng viếng vẫn tính tổng cho mỗi người mất; khoản chi khác thì mỗi phiếu không vượt định mức; khen thưởng vẫn theo loại thành tích.
+
 ## 12. Lưu ý khi nâng cấp
 
+- Migration `expense_quota_column` chuyển giá trị `DinhMucPhungVieng` đang đặt sang khoản chi phúng viếng rồi xóa tham số cũ. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.
 - Sau migration `share_trees`, mọi cây đang có đều thành riêng tư. Chủ cây vào Quản lý đa phả hệ, bấm Chia sẻ để mời người hoặc bật công khai cho khách xem.
 
 - Chạy `npm run db:migrate` trong `backend/` (Docker tự chạy). Migration sẽ dừng nếu dữ liệu cũ vi phạm ràng buộc, chẳng hạn phiếu có số tiền bằng 0.

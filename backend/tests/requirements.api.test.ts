@@ -232,7 +232,7 @@ test('YC8: chi khen thưởng và phúng viếng theo định mức QĐ8, ghi đ
   assert.equal(paid.status, 201);
   assert.equal(paid.data.maGhiNhan, award.maGhiNhan);
 
-  const limit = (await ctx.prisma.thamSo.findUniqueOrThrow({ where: { tenThamSo: 'DinhMucPhungVieng' } })).giaTri;
+  const limit = (await ctx.prisma.loaiThuChi.findUniqueOrThrow({ where: { maLoaiThuChi: 'LTC05' } })).dinhMucChi!;
   const condolence = { memberId: 'TV015', reasonId: 'LTC05', date: today, amount: limit + 1 };
   assert.equal((await call('POST', url, admin, condolence)).status, 400);
 

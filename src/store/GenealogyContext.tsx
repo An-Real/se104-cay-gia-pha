@@ -115,7 +115,6 @@ interface GenealogyContextValue {
   treeExpenses: PhieuChiQuy[];
   fundSummary: { totalIn: number; totalOut: number; balance: number };
   soNgayNhacGio: number;
-  dinhMucPhungVieng: number;
 
   // Cập nhật bộ nhớ sau khi máy chủ đã lưu thành công
   upsertMemberLocal: (member: ThanhVien) => void;
@@ -669,11 +668,6 @@ export const GenealogyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [db.thamSo]
   );
 
-  const dinhMucPhungVieng = useMemo(
-    () => db.thamSo.find((t) => t.tenThamSo === 'DinhMucPhungVieng')?.giaTri ?? 2000000,
-    [db.thamSo]
-  );
-
   const upsertMemberLocal = (member: ThanhVien) => {
     setDb((prev) => {
       const exists = prev.thanhVien.some((m) => m.maThanhVien === member.maThanhVien);
@@ -784,7 +778,6 @@ export const GenealogyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     treeExpenses,
     fundSummary,
     soNgayNhacGio,
-    dinhMucPhungVieng,
     upsertMemberLocal,
     removeMemberLocal,
     replaceTreeMembersLocal,

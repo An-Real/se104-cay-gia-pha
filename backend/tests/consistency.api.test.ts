@@ -179,8 +179,8 @@ test('G17: định mức bằng 0 thì báo không chi được; phiếu cũ v�
   const condolence = { memberId: 'TV005', reasonId: 'LTC05', date: today, amount: 1000 };
   const old = await call('POST', `${FUND}/disbursements`, condolence);
   assert.equal(old.status, 201, old.message);
-  const setQuota = (giaTri: number) =>
-    ctx.prisma.thamSo.update({ where: { tenThamSo: 'DinhMucPhungVieng' }, data: { giaTri } });
+  const setQuota = (dinhMucChi: number) =>
+    ctx.prisma.loaiThuChi.update({ where: { maLoaiThuChi: 'LTC05' }, data: { dinhMucChi } });
   await setQuota(0);
   assertFieldError(
     await call('POST', `${FUND}/disbursements`, condolence),
@@ -193,6 +193,41 @@ test('G17: định mức bằng 0 thì báo không chi được; phiếu cũ v�
   assertFieldError(await call('PUT', url, { ...condolence, amount: 1001 }), 400, 'amount', /0 đ/);
   await setQuota(QUOTA);
   assert.equal((await call('DELETE', url)).status, 200);
+});
+
+test('Định mức chi là cột của từng khoản chi: đặt thì có tác dụng, để trống thì không giới hạn', async () => {
+  const catalog = '/settings/catalogs/loaiThuChi';
+  const festival = { tenLoaiThuChi: 'Chi tổ chức lễ giỗ tổ & mừng thọ', phanLoai: 'Chi' };
+  const condolence = { tenLoaiThuChi: 'Phúng viếng & thăm hỏi hiếu hỷ', phanLoai: 'Chi' };
+  const spend = { memberId: 'TV012', reasonId: 'LTC06', date: today, amount: 1001 };
+
+  assert.equal((await call('PUT', `${catalog}/LTC06`, { ...festival, dinhMucChi: 1000 })).status, 200);
+  assertFieldError(await call('POST', `${FUND}/disbursements`, spend), 400, 'amount', /1\.000 đ mỗi phiếu/);
+  const ok = await call('POST', `${FUND}/disbursements`, { ...spend, amount: 1000 });
+  assert.equal(ok.status, 201, ok.message);
+  // Không gửi định mức thì giữ mức đang đặt; gửi null thì bỏ định mức
+  assert.equal((await call('PUT', `${catalog}/LTC06`, festival)).data.dinhMucChi, 1000);
+  assert.equal((await call('PUT', `${catalog}/LTC06`, { ...festival, dinhMucChi: null })).data.dinhMucChi, null);
+  const free = await call('POST', `${FUND}/disbursements`, spend);
+  assert.equal(free.status, 201, free.message);
+
+  assert.equal((await call('PUT', `${catalog}/LTC05`, { ...condolence, dinhMucChi: null })).status, 200);
+  const over = { memberId: 'TV005', reasonId: 'LTC05', date: today, amount: QUOTA + 1 };
+  const unlimited = await call('POST', `${FUND}/disbursements`, over);
+  assert.equal(unlimited.status, 201, unlimited.message);
+  for (const row of [ok, free, unlimited]) {
+    assert.equal((await call('DELETE', `${FUND}/disbursements/${row.data.maPhieuChi}`)).status, 200);
+  }
+  assert.equal((await call('PUT', `${catalog}/LTC05`, { ...condolence, dinhMucChi: QUOTA })).status, 200);
+
+  const save = (id: string, body: object) => call('PUT', `${catalog}/${id}`, body);
+  for (const dinhMucChi of [-1, 1.5, '', 2_000_000_001]) {
+    assertFieldError(await save('LTC06', { ...festival, dinhMucChi }), 400, 'dinhMucChi', /số nguyên/);
+  }
+  const reward = { tenLoaiThuChi: 'Khen thưởng thành tích khuyến học', phanLoai: 'Chi', dinhMucChi: 1 };
+  assertFieldError(await save('LTC04', reward), 400, 'dinhMucChi', /loại thành tích/);
+  const income = { tenLoaiThuChi: 'Đóng góp Quỹ Khuyến học', phanLoai: 'Thu', dinhMucChi: 1 };
+  assertFieldError(await save('LTC01', income), 400, 'dinhMucChi', /Khoản thu/);
 });
 
 test('G14: sửa phiếu quỹ theo đúng các ràng buộc khi lập, mã phiếu và thủ quỹ giữ nguyên', async () => {

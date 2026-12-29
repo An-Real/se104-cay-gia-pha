@@ -89,7 +89,7 @@ test('F03: tham số có ngày áp dụng, giá trị trước đó, người s�
     [14, original.giaTri, today, 'admin']
   );
   // Tham số không đổi giá trị thì giữ nguyên ngày áp dụng
-  assert.equal((await paramOf('DinhMucPhungVieng')).ngayApDung, '2025-01-01');
+  assert.equal((await paramOf('SoCayGiaPhaToiDa')).ngayApDung, '2025-01-01');
   assert.equal((await call('DELETE', '/settings/params')).status, 404);
   await call('PUT', '/settings/params', { SoNgayNhacGioTruoc: original.giaTri });
 });
@@ -269,24 +269,33 @@ test('Khôi phục được bản sao lưu tạo trước khi có ngày áp dụ
     .filter((row: any) => !row.tenThamSo.startsWith('Tuoi'))
     .map(({ tenThamSo, giaTri, moTa }: any) => ({ tenThamSo, giaTri, moTa }));
   for (const row of old.database.phieuChiQuy) delete row.maGhiNhan;
+  for (const row of old.database.loaiThuChi) delete row.dinhMucChi;
+  old.database.thamSo.push({ tenThamSo: 'DinhMucPhungVieng', giaTri: 1_500_000, moTa: '' });
 
   assert.equal((await call('POST', '/backup/restore', old)).status, 200);
   const relinked = await ctx.prisma.phieuChiQuy.findUniqueOrThrow({
     where: { maPhieuChi: 'PC001' },
   });
   assert.equal(relinked.maGhiNhan, 'TT002');
+  // Định mức phúng viếng còn nằm trong tham số thì chuyển sang khoản chi phúng viếng
+  const quotas = async () =>
+    (await ctx.prisma.loaiThuChi.findMany({ where: { dinhMucChi: { not: null } } })).map(
+      (row) => [row.maLoaiThuChi, row.dinhMucChi]
+    );
+  assert.deepEqual(await quotas(), [['LTC05', 1_500_000]]);
+  assert.equal(await ctx.prisma.thamSo.count({ where: { tenThamSo: 'DinhMucPhungVieng' } }), 0);
   const params = (await call('GET', '/settings/params')).data;
   assert.deepEqual(
     params.map((row: any) => [row.tenThamSo, row.giaTri, row.ngayApDung]),
     [
       ['SoNgayNhacGioTruoc', 7, '2025-01-01'],
-      ['DinhMucPhungVieng', 2_000_000, '2025-01-01'],
       ['SoCayGiaPhaToiDa', 20, '2025-01-01'],
       ['TuoiLamChaMeToiThieu', 16, '2025-01-01'],
       ['TuoiKetHonToiThieu', 16, '2025-01-01'],
     ]
   );
   assert.equal((await call('POST', '/backup/restore', file)).status, 200);
+  assert.deepEqual(await quotas(), [['LTC05', 2_000_000]]);
   const linked = await ctx.prisma.phieuChiQuy.findUniqueOrThrow({ where: { maPhieuChi: 'PC001' } });
   assert.equal(linked.maGhiNhan, 'TT002');
 });

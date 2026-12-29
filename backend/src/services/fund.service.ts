@@ -13,7 +13,6 @@ import {
   toMoney,
 } from '../utils/money.js';
 import { normalizeDateOnly } from './member.rules.js';
-import { getParam } from './params.service.js';
 
 export type FundPayload = {
   memberId: string;
@@ -169,10 +168,10 @@ async function validateReward(input: FundPayload, current?: PhieuChiQuy) {
 async function validateCondolence(
   input: FundPayload,
   member: MemberWithDeath,
+  quota: number,
   current?: PhieuChiQuy
 ) {
   const deathDay = member.ketThuc?.ngayGioMat.slice(0, 10);
-  const quota = await getParam(prisma, 'DinhMucPhungVieng');
   const vouchers = await prisma.phieuChiQuy.findMany({
     where: { maThanhVienNhan: member.maThanhVien, maPhieuChi: { not: current?.maPhieuChi } },
     include: { loaiThuChi: true },
@@ -202,6 +201,25 @@ async function validateCondolence(
   );
 }
 
+/** Khoản chi khác có đặt định mức thì mỗi phiếu không được quá định mức đó. */
+function validateVoucherQuota(
+  input: FundPayload,
+  reason: LoaiThuChi,
+  quota: number,
+  current?: PhieuChiQuy
+) {
+  if (input.amount <= quota || keepsOldAmount(input, current)) return;
+  throw fieldError(
+    'amount',
+    quota === 0
+      ? `Định mức cho "${reason.tenLoaiThuChi}" hiện là 0 đ nên không chi được.`
+      : `Vượt định mức: tối đa ${formatVnd(quota)} mỗi phiếu cho "${reason.tenLoaiThuChi}".`,
+    'QUOTA_EXCEEDED',
+    400,
+    { quota }
+  );
+}
+
 /** Định mức mới không áp dụng lại cho phiếu cũ: sửa ngày, ghi chú hoặc giảm tiền thì vẫn lưu được. */
 function keepsOldAmount(input: FundPayload, current?: PhieuChiQuy): boolean {
   return (
@@ -225,7 +243,11 @@ async function applyQuota(
     await validateReward(input, current);
     return { maGhiNhan: input.achievementId!, ghiChu: note };
   }
-  if (isCondolenceReason(reason)) await validateCondolence(input, member, current);
+  const quota = reason.dinhMucChi;
+  if (quota !== null) {
+    if (isCondolenceReason(reason)) await validateCondolence(input, member, quota, current);
+    else validateVoucherQuota(input, reason, quota, current);
+  }
   return { maGhiNhan: null, ghiChu: note };
 }
 
