@@ -1,7 +1,7 @@
 import { prisma } from '../db/prisma.js';
 import type { AuthContext } from '../middleware/auth.middleware.js';
 import { visibleIn } from '../utils/catalogs.js';
-import { disbursementToJson, receiptToJson } from '../utils/money.js';
+import { disbursementToJson, receiptToJson, WITH_RECORDER } from '../utils/money.js';
 import {
   canViewFund,
   describeTreeAccess,
@@ -62,8 +62,8 @@ export async function getDatabaseSnapshot(treeIds?: string[]) {
     prisma.baoCaoThanhTich.findMany({ where: inTrees, orderBy: [{ maCayGiaPha: 'asc' }, { nam: 'asc' }, { maLoaiThanhTich: 'asc' }] }),
     prisma.suKien.findMany({ where: inTrees, orderBy: { maSuKien: 'asc' } }),
     prisma.mocTuoiMungTho.findMany({ where: catalogs, orderBy: { tuoiMungTho: 'asc' } }),
-    prisma.phieuThuQuy.findMany({ where: inTrees, orderBy: { ngayThu: 'desc' } }),
-    prisma.phieuChiQuy.findMany({ where: inTrees, orderBy: { ngayChi: 'desc' } }),
+    prisma.phieuThuQuy.findMany({ where: inTrees, orderBy: { ngayThu: 'desc' }, include: WITH_RECORDER }),
+    prisma.phieuChiQuy.findMany({ where: inTrees, orderBy: { ngayChi: 'desc' }, include: WITH_RECORDER }),
     prisma.loaiThuChi.findMany({ where: catalogs, orderBy: { maLoaiThuChi: 'asc' } }),
     prisma.taiKhoan.findMany({
       orderBy: [{ ngayTao: 'desc' }, { tenDangNhap: 'asc' }],

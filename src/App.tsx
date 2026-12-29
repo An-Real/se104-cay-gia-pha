@@ -135,7 +135,7 @@ const AppWorkspace: React.FC = () => {
     if (activeScreen === 'quy-dong-ho' && activeTree && !activeTree.xemQuy) {
       return (
         <NoAccessScreen
-          message={`Sổ quỹ của "${activeTree.tenCayGiaPha}" chỉ dành cho người trong họ và người được sửa cây.`}
+          message={`Sổ quỹ của "${activeTree.tenCayGiaPha}" chỉ dành cho thủ quỹ, người trong họ và người được sửa cây.`}
         />
       );
     }
@@ -143,7 +143,7 @@ const AppWorkspace: React.FC = () => {
     if (TREE_WRITE_SCREENS.includes(activeScreen) && activeTree && !activeTree.thuocQuanLy) {
       return (
         <NoAccessScreen
-          message={`Bạn chỉ được xem phả đồ của "${activeTree.tenCayGiaPha}". Hãy chọn cây bạn được sửa để dùng chức năng này.`}
+          message={`Bạn không nhập được hồ sơ của "${activeTree.tenCayGiaPha}". Hãy chọn cây bạn được sửa để dùng chức năng này.`}
         />
       );
     }

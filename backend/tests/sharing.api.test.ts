@@ -172,9 +172,10 @@ test('Từ chối và tự rời cây đều gỡ quyền xem; chủ cây không
   assert.equal((await call('DELETE', `/invitations/${treeId}`, mai)).status, 404);
 });
 
-test('Chọn mình là ai trong cây thì chủ cây mới lập được phiếu quỹ; mỗi người chỉ gắn một tài khoản', async () => {
+test('Chủ cây lập phiếu quỹ được ngay, chọn mình là ai thì phiếu ghi tên đó; mỗi người chỉ gắn một tài khoản', async () => {
   const receipt = { memberId: livingId, reasonId: 'LTC01', date: '2024-05-05', amount: 100_000 };
-  assert.equal((await call('POST', `/trees/${treeId}/fund/receipts`, mai, receipt)).status, 403);
+  const unlinked = await call('POST', `/trees/${treeId}/fund/receipts`, mai, receipt);
+  assert.deepEqual([unlinked.status, unlinked.data.maThuQuy, unlinked.data.tenThuQuy], [201, null, 'Nguyễn Thị Mai']);
   assert.equal((await call('PUT', `/trees/${treeId}/me`, mai, { maThanhVien: 'TV001' })).status, 400);
   assert.equal((await call('PUT', `/trees/${treeId}/me`, mai, { maThanhVien: livingId })).status, 200);
   const created = await call('POST', `/trees/${treeId}/fund/receipts`, mai, receipt);

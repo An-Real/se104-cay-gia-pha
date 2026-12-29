@@ -328,7 +328,7 @@ export const openApiSpec = {
       },
       post: {
         tags: ['Trees (MH12)'],
-        summary: 'Mời một tài khoản xem hoặc sửa cây, có thể giao làm thủ quỹ (chỉ chủ cây)',
+        summary: 'Mời một tài khoản làm người xem, người sửa hồ sơ hoặc thủ quỹ (chỉ chủ cây)',
         security: [{ bearerAuth: [] }],
         responses: {
           '201': { description: 'Đã gửi lời mời' },
@@ -344,7 +344,7 @@ export const openApiSpec = {
       ],
       put: {
         tags: ['Trees (MH12)'],
-        summary: 'Đổi quyền, vai thủ quỹ hoặc thành viên gắn với người được mời (chỉ chủ cây)',
+        summary: 'Đổi quyền hoặc thành viên gắn với người được mời (chỉ chủ cây)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Đã cập nhật' } },
       },

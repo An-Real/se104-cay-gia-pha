@@ -1,12 +1,12 @@
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import {
   requireAuth,
   requireFundView,
   requireFundWrite,
-  requireLinkedMember,
   requirePermission,
   requireWritePermission,
 } from '../middleware/auth.middleware.js';
+import type { TreeAccess } from '../services/access.service.js';
 import {
   createDisbursement,
   createReceipt,
@@ -25,6 +25,12 @@ import { fundInputSchema } from '../validators/fund.validator.js';
 
 export const fundRouter = Router();
 
+/** Phiếu ghi tài khoản lập, kèm người đó là ai trong cây nếu có gắn. */
+const recorderOf = (req: Request, res: Response) => ({
+  nguoiLap: req.auth!.tenDangNhap,
+  maThuQuy: (res.locals.access as TreeAccess | undefined)?.maThanhVien ?? null,
+});
+
 // Clan fund vouchers & summary (MH10)
 fundRouter.get(
   '/trees/:treeId/fund/receipts',
@@ -41,11 +47,10 @@ fundRouter.post(
   requireAuth,
   requireWritePermission('quy-dong-ho'),
   requireFundWrite,
-  requireLinkedMember,
   asyncHandler(async (req, res) => {
     const created = await createReceipt(
       String(req.params.treeId),
-      res.locals.actorMemberId as string,
+      recorderOf(req, res),
       fundInputSchema.parse(req.body)
     );
     sendOk(
@@ -62,13 +67,11 @@ fundRouter.put(
   requireAuth,
   requireWritePermission('quy-dong-ho'),
   requireFundWrite,
-  requireLinkedMember,
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
     const updated = await updateReceipt(
       String(req.params.treeId),
       id,
-      res.locals.actorMemberId as string,
       fundInputSchema.parse(req.body)
     );
     sendOk(res, `Đã lưu phiếu thu ${id}, số tiền ${formatVnd(updated.soTienThu)}.`, updated);
@@ -80,7 +83,6 @@ fundRouter.delete(
   requireAuth,
   requireWritePermission('quy-dong-ho'),
   requireFundWrite,
-  requireLinkedMember,
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
     const deleted = await deleteReceipt(String(req.params.treeId), id);
@@ -103,11 +105,10 @@ fundRouter.post(
   requireAuth,
   requireWritePermission('quy-dong-ho'),
   requireFundWrite,
-  requireLinkedMember,
   asyncHandler(async (req, res) => {
     const created = await createDisbursement(
       String(req.params.treeId),
-      res.locals.actorMemberId as string,
+      recorderOf(req, res),
       fundInputSchema.parse(req.body)
     );
     sendOk(
@@ -124,13 +125,11 @@ fundRouter.put(
   requireAuth,
   requireWritePermission('quy-dong-ho'),
   requireFundWrite,
-  requireLinkedMember,
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
     const updated = await updateDisbursement(
       String(req.params.treeId),
       id,
-      res.locals.actorMemberId as string,
       fundInputSchema.parse(req.body)
     );
     sendOk(res, `Đã lưu phiếu chi ${id}, số tiền ${formatVnd(updated.soTienChi)}.`, updated);
@@ -142,7 +141,6 @@ fundRouter.delete(
   requireAuth,
   requireWritePermission('quy-dong-ho'),
   requireFundWrite,
-  requireLinkedMember,
   asyncHandler(async (req, res) => {
     const id = String(req.params.id);
     const deleted = await deleteDisbursement(String(req.params.treeId), id);

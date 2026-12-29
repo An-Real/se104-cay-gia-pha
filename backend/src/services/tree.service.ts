@@ -4,7 +4,7 @@ import type { TreeBody } from '../schemas/tree.schema.js';
 import { getVietnamTodayIso } from '../utils/codeGen.js';
 import { AppError, fieldError } from '../utils/errors.js';
 import { writeLock } from '../utils/lock.js';
-import { disbursementToJson, receiptToJson, toMoney } from '../utils/money.js';
+import { disbursementToJson, receiptToJson, toMoney, WITH_RECORDER } from '../utils/money.js';
 import { describeTreeAccess, listTreeAccess } from './access.service.js';
 import { listTreeCatalogs } from './settings.service.js';
 import { getParam } from './params.service.js';
@@ -146,8 +146,8 @@ export async function exportTree(maCayGiaPha: string) {
       prisma.ghiNhanThanhTich.findMany({ where: { thanhVien: { maCayGiaPha } } }),
       prisma.ketThuc.findMany({ where: { thanhVien: { maCayGiaPha } } }),
       prisma.suKien.findMany({ where: { maCayGiaPha } }),
-      prisma.phieuThuQuy.findMany({ where: { maCayGiaPha } }),
-      prisma.phieuChiQuy.findMany({ where: { maCayGiaPha } }),
+      prisma.phieuThuQuy.findMany({ where: { maCayGiaPha }, include: WITH_RECORDER }),
+      prisma.phieuChiQuy.findMany({ where: { maCayGiaPha }, include: WITH_RECORDER }),
       prisma.baoCaoTangGiam.findMany({ where: { maCayGiaPha } }),
       prisma.baoCaoThanhTich.findMany({ where: { maCayGiaPha } }),
       listTreeCatalogs(maCayGiaPha),

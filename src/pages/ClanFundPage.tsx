@@ -83,7 +83,7 @@ interface LedgerRow {
   memberId: string;
   reasonId: string;
   amount: number;
-  thuQuyId: string;
+  thuQuy: string;
   note: string;
   achievementId: string | null;
 }
@@ -287,14 +287,6 @@ export const ClanFundPage: React.FC = () => {
     [treeMembers]
   );
 
-  const thuQuyMember = useMemo(() => {
-    if (currentUser?.maThanhVien) {
-      const m = db.thanhVien.find((t) => t.maThanhVien === currentUser.maThanhVien);
-      if (m) return m;
-    }
-    return undefined;
-  }, [currentUser, db.thanhVien, treeMembers]);
-
   const isThu = voucherType === 'thu';
   const selectedReason = db.loaiThuChi.find((l) => l.maLoaiThuChi === maLoaiThuChi);
   const isReward = Boolean(selectedReason && isRewardReason(selectedReason));
@@ -424,7 +416,7 @@ export const ClanFundPage: React.FC = () => {
       memberId: r.maThanhVienDong,
       reasonId: r.maLoaiThuChi,
       amount: r.soTienThu,
-      thuQuyId: r.maThuQuy,
+      thuQuy: r.tenThuQuy,
       note: r.ghiChu,
       achievementId: null,
     }));
@@ -435,7 +427,7 @@ export const ClanFundPage: React.FC = () => {
       memberId: e.maThanhVienNhan,
       reasonId: e.maLoaiThuChi,
       amount: e.soTienChi,
-      thuQuyId: e.maThuQuy,
+      thuQuy: e.tenThuQuy,
       note: e.ghiChu,
       achievementId: e.maGhiNhan,
     }));
@@ -553,7 +545,7 @@ export const ClanFundPage: React.FC = () => {
           nameOf(row.memberId),
           contentOf(row),
           row.type === 'thu' ? row.amount : -row.amount,
-          nameOf(row.thuQuyId),
+          row.thuQuy,
         ]),
         ...periodTotals.map(([label, amount]) => ['', '', '', '', label, amount, '']),
       ],
@@ -590,7 +582,7 @@ export const ClanFundPage: React.FC = () => {
                 </td>
               </tr>
               <tr>
-                <td>Thủ quỹ: {nameOf(voucher.thuQuyId)}</td>
+                <td>Thủ quỹ: {voucher.thuQuy}</td>
                 <td>Ghi chú: {voucher.note}</td>
               </tr>
               {voucher.achievementId && (
@@ -631,7 +623,7 @@ export const ClanFundPage: React.FC = () => {
                     {row.type === 'thu' ? '+' : '−'}
                     {formatVND(row.amount)}
                   </td>
-                  <td>{nameOf(row.thuQuyId)}</td>
+                  <td>{row.thuQuy}</td>
                 </tr>
               ))}
               {ledgerRows.length === 0 && (
@@ -810,8 +802,8 @@ export const ClanFundPage: React.FC = () => {
                     readOnly
                     value={
                       editing
-                        ? nameOf(editing.thuQuyId)
-                        : (thuQuyMember?.hoTen ?? currentUser?.hoTenHienThi ?? 'Thủ quỹ')
+                        ? editing.thuQuy
+                        : (memberById.get(activeTree?.toiLa ?? '')?.hoTen ?? currentUser?.hoTenHienThi ?? 'Thủ quỹ')
                     }
                     className="heritage-input"
                   />
@@ -982,7 +974,6 @@ export const ClanFundPage: React.FC = () => {
                     ) : (
                       paged.rows.map((row) => {
                         const person = memberById.get(row.memberId);
-                        const thuQuy = db.thanhVien.find((m) => m.maThanhVien === row.thuQuyId);
                         const reason = db.loaiThuChi.find((l) => l.maLoaiThuChi === row.reasonId);
                         return (
                           <tr key={row.id}>
@@ -1009,7 +1000,7 @@ export const ClanFundPage: React.FC = () => {
                               {row.type === 'thu' ? '+' : '−'}
                               {formatVND(row.amount)}
                             </td>
-                            <td className="text-muted">{thuQuy?.hoTen ?? 'Thủ quỹ'}</td>
+                            <td className="text-muted">{row.thuQuy}</td>
                             <td>
                               <div className="flex items-center justify-end gap-1.5">
                                 <IconButton

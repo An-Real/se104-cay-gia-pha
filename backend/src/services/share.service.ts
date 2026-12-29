@@ -56,17 +56,6 @@ async function assertMemberOfTree(maThanhVien: string, tenDangNhap: string, tree
   await assertMemberFree(maThanhVien, tenDangNhap);
 }
 
-/** Phiếu ghi tên thủ quỹ nên thủ quỹ phải là một người trong cây. */
-function assertTreasurerLinked(laThuQuy: boolean, maThanhVien: string | null) {
-  if (laThuQuy && !maThanhVien) {
-    throw fieldError(
-      'maThanhVien',
-      'Thủ quỹ phải là một người trong cây. Hãy chọn người này là ai trong cây.',
-      'TREASURER_NOT_LINKED'
-    );
-  }
-}
-
 export function inviteToTree(tree: TreeRef, input: ShareInput) {
   return writeLock(async () => {
     const wanted = input.tenDangNhap.toLowerCase();
@@ -93,11 +82,9 @@ export function inviteToTree(tree: TreeRef, input: ShareInput) {
       throw fieldError('tenDangNhap', `Bạn đã mời "${tenDangNhap}" rồi.`, 'ALREADY_INVITED', 409);
     }
     const maThanhVien = input.maThanhVien ?? null;
-    const laThuQuy = input.laThuQuy ?? false;
-    assertTreasurerLinked(laThuQuy, maThanhVien);
     if (maThanhVien) await assertMemberOfTree(maThanhVien, tenDangNhap, tree.maCayGiaPha);
     await prisma.chiaSeCay.create({
-      data: { ...key, quyen: input.quyen, maThanhVien, laThuQuy, ngayMoi: getVietnamTodayIso() },
+      data: { ...key, quyen: input.quyen, maThanhVien, ngayMoi: getVietnamTodayIso() },
     });
     return { tenDangNhap, hoTenHienThi: displayName(account) };
   });
@@ -118,11 +105,7 @@ async function findShare(tree: TreeRef, tenDangNhap: string) {
 
 export function updateShare(tree: TreeRef, tenDangNhap: string, input: ShareUpdate) {
   return writeLock(async () => {
-    const share = await findShare(tree, tenDangNhap);
-    assertTreasurerLinked(
-      input.laThuQuy ?? share.laThuQuy,
-      input.maThanhVien === undefined ? share.maThanhVien : input.maThanhVien
-    );
+    await findShare(tree, tenDangNhap);
     if (input.maThanhVien) {
       await assertMemberOfTree(input.maThanhVien, tenDangNhap, tree.maCayGiaPha);
     }
@@ -140,7 +123,7 @@ export async function removeShare(tree: TreeRef, tenDangNhap: string) {
   });
 }
 
-/** Chủ cây tự chọn mình là ai trong cây; cần để ghi tên thủ quỹ khi lập phiếu. */
+/** Chủ cây tự chọn mình là ai trong cây; phiếu quỹ sẽ ghi tên này. */
 export function setOwnerMember(tree: TreeRef, maThanhVien: string | null) {
   return writeLock(async () => {
     const key = { maCayGiaPha: tree.maCayGiaPha, tenDangNhap: tree.nguoiTao };
@@ -183,7 +166,6 @@ export async function listInvitations(tenDangNhap: string) {
     tenCayGiaPha: row.cayGiaPha.tenCayGiaPha,
     nguoiMoi: displayName(row.cayGiaPha.taiKhoanTao),
     quyen: row.quyen,
-    laThuQuy: row.laThuQuy,
     tenThanhVien: row.thanhVien?.hoTen ?? null,
     ngayMoi: row.ngayMoi,
   }));

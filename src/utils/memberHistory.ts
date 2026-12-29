@@ -163,7 +163,7 @@ export function buildMemberProfile(
         ['Ngày thu', formatDateVN(row.ngayThu)],
         ['Nội dung thu', reasonOf(row.maLoaiThuChi)],
         ['Số tiền', formatVND(row.soTienThu)],
-        ['Thủ quỹ', nameOf(row.maThuQuy)],
+        ['Thủ quỹ', row.tenThuQuy],
         ['Ghi chú', row.ghiChu || '—'],
       ],
     });
@@ -178,7 +178,7 @@ export function buildMemberProfile(
         ['Lý do chi', reasonOf(row.maLoaiThuChi)],
         ['Số tiền', formatVND(row.soTienChi)],
         ...(row.maGhiNhan ? ([['Theo thành tích', achievementNameOf(row.maGhiNhan)]] as HistoryEntry['details']) : []),
-        ['Thủ quỹ', nameOf(row.maThuQuy)],
+        ['Thủ quỹ', row.tenThuQuy],
         ['Ghi chú', row.ghiChu || '—'],
       ],
     });

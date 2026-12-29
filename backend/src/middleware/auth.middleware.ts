@@ -192,10 +192,10 @@ export const requireTreeMember = requireTree(
   (name) => `Lịch sự kiện và báo cáo của cây "${name}" chỉ dành cho người được chủ cây mời.`
 );
 
-/** Xem sổ quỹ: người trong họ và người được sửa cây. */
+/** Xem sổ quỹ: thủ quỹ, người trong họ và người được sửa cây. */
 export const requireFundView = requireTree(
   canViewFund,
-  (name) => `Sổ quỹ của cây "${name}" chỉ dành cho người trong họ và người được sửa cây.`
+  (name) => `Sổ quỹ của cây "${name}" chỉ dành cho thủ quỹ, người trong họ và người được sửa cây.`
 );
 
 /** Lập, sửa, xóa phiếu thu chi: chủ cây và thủ quỹ. */
@@ -215,21 +215,6 @@ export const requireTreeOwner = requireTree(
   (access) => access.quyen === 'Chủ sở hữu',
   (name) => `Chỉ chủ cây "${name}" mới được thực hiện thao tác này.`
 );
-
-/** Lập phiếu quỹ cần biết người lập là ai: người được gắn trong cây này, hoặc trong hồ sơ tài khoản. */
-export function requireLinkedMember(req: Request, res: Response, next: NextFunction): void {
-  const memberId = (res.locals.access as TreeAccess | undefined)?.maThanhVien ?? req.auth?.maThanhVien;
-  if (!memberId) {
-    sendError(
-      res,
-      'Chưa biết bạn là ai trong cây để ghi tên thủ quỹ. Chủ cây chọn mục "Tôi là" hoặc gắn thành viên cho bạn ở phần Chia sẻ của màn Quản lý đa phả hệ.',
-      403
-    );
-    return;
-  }
-  res.locals.actorMemberId = memberId;
-  next();
-}
 
 /** Các màn hình có danh sách chọn thành viên hoặc hiển thị hồ sơ thành viên. */
 export const requireMemberView = requireAnyPermission(

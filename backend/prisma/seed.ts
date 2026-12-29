@@ -379,10 +379,9 @@ async function main() {
     data: {
       maCayGiaPha: 'CGP01',
       tenDangNhap: 'thuquy_lan',
-      quyen: 'Sửa',
+      quyen: 'Thủ quỹ',
       trangThai: 'Đã đồng ý',
       maThanhVien: 'TV010',
-      laThuQuy: true,
       ngayMoi: '2024-03-01',
     },
   });

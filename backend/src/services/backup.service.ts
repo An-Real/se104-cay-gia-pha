@@ -232,13 +232,17 @@ function appointOldTreasurers(snapshot: Snapshot): Snapshot {
     .map(({ maThanhVien, tenDangNhap, ngayTao }) => ({
       maCayGiaPha: treeOf.get(maThanhVien),
       tenDangNhap,
-      quyen: 'Sửa',
+      quyen: 'Thủ quỹ',
       trangThai: 'Đã đồng ý',
       maThanhVien,
-      laThuQuy: true,
       ngayMoi: ngayTao,
     }));
   return { ...snapshot, chiaSeCay: [...snapshot.chiaSeCay, ...added] };
+}
+
+/** File tạo khi thủ quỹ còn là ô đánh dấu bên cạnh quyền, theo quy tắc của migration treasurer_role. */
+function treasurerFlagToRole(shares: Row[]): Row[] {
+  return shares.map((row) => (row?.laThuQuy === true ? { ...row, quyen: 'Thủ quỹ' } : row));
 }
 
 /** Chỉ giữ các cột có trong lược đồ và kiểm tra kiểu của từng cột. */
@@ -259,7 +263,8 @@ function parseSnapshot(payload: unknown): Snapshot {
     const rows = database[table] ?? (OPTIONAL_TABLES.has(table) ? [] : undefined);
     if (!Array.isArray(rows)) throw invalidBackup(`thiếu phần dữ liệu "${table}".`);
     const fields = modelByKey.get(table)!.fields.filter((field) => field.kind === 'scalar');
-    snapshot[table] = rows.map((row, index) => {
+    const source = table === 'chiaSeCay' ? treasurerFlagToRole(rows) : rows;
+    snapshot[table] = source.map((row, index) => {
       if (!row || typeof row !== 'object') {
         throw invalidBackup(`phần "${table}", dòng ${index + 1} không đúng cấu trúc.`);
       }
@@ -358,7 +363,7 @@ export async function createBackup(kind: BackupKind) {
   const content = JSON.stringify({
     exportedAt: now.toISOString(),
     schemaVersion: BACKUP_SCHEMA_VERSION,
-    // Cây có thể chưa giao cho ai làm thủ quỹ, nên ghi rõ là file đã có cột này
+    // Cây có thể chưa giao cho ai làm thủ quỹ, nên ghi rõ là file đã có vai này
     hasTreasurers: true,
     database,
   });

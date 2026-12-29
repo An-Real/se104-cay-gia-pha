@@ -16,7 +16,7 @@ import { useGenealogy } from '../store/GenealogyContext';
 import type { CayGiaPha, LoaiCayType, LoiMoi } from '../types/models';
 import { downloadJson, formatDateVN, todayIso } from '../utils/format';
 import { collectErrors, requireText, type FieldErrors } from '../utils/validate';
-import { myRoleName, roleName } from '../utils/treeRoles';
+import { myRoleName, ROLE_NAMES } from '../utils/treeRoles';
 import { useUnsaved } from '../hooks/useUnsaved';
 import { usePaged } from '../hooks/usePaged';
 import { createTreeApi, deleteTreeApi, exportTreeApi, updateTreeApi } from '../services/treeApi';
@@ -480,7 +480,7 @@ export const MultiTreePage: React.FC = () => {
                   </div>
                   <div className="mt-0.5 text-sm text-muted">
                     {invitation.nguoiMoi} mời bạn. Vai trong cây:{' '}
-                    {roleName(invitation.quyen, invitation.laThuQuy)}
+                    {ROLE_NAMES[invitation.quyen]}
                     {invitation.tenThanhVien && `. Bạn là ${invitation.tenThanhVien}`}
                   </div>
                 </div>

@@ -65,66 +65,77 @@ after(async () => {
   await ctx.close();
 });
 
-test('Mời làm thủ quỹ phải chọn người đó là ai trong cây', async () => {
-  const invite = { tenDangNhap: 'thanhvien_hung', quyen: 'Sửa', laThuQuy: true };
-  const rejected = await call('POST', `${TREE}/shares`, admin, invite);
-  assert.equal(rejected.status, 400);
-  assert.match(rejected.message, /Thủ quỹ phải là một người trong cây/);
-  const wrongType = await call('POST', `${TREE}/shares`, admin, { ...invite, laThuQuy: 'có' });
-  assert.equal(wrongType.status, 400);
-  const ok = await call('POST', `${TREE}/shares`, admin, {
-    ...invite,
-    laThuQuy: false,
-    maThanhVien: 'TV015',
-  });
-  assert.equal(ok.status, 201);
+test('Người được sửa hồ sơ xem được quỹ nhưng không ghi được phiếu', async () => {
+  const invite = { tenDangNhap: 'thanhvien_hung', quyen: 'Sửa', maThanhVien: 'TV015' };
+  assert.equal((await call('POST', `${TREE}/shares`, admin, { ...invite, quyen: 'Khác' })).status, 400);
+  assert.equal((await call('POST', `${TREE}/shares`, admin, invite)).status, 201);
   assert.equal((await call('POST', '/invitations/CGP01/accept', hung)).status, 200);
-});
-
-test('Người được sửa mà không là thủ quỹ: nhập hồ sơ được, xem quỹ được, không ghi được phiếu', async () => {
   assert.equal((await editMember(hung)).status, 200);
   assert.equal((await call('GET', `${TREE}/fund/receipts`, hung)).status, 200);
   assert.deepEqual(await writeAll(hung), DENIED);
   const tree = await treeOf(hung);
-  assert.deepEqual([tree.thuocQuanLy, tree.xemQuy, tree.ghiQuy, tree.laThuQuy], [true, true, false, false]);
+  assert.deepEqual([tree.quyen, tree.thuocQuanLy, tree.xemQuy, tree.ghiQuy], ['Được biên tập', true, true, false]);
 });
 
-test('Sửa kèm thủ quỹ làm được cả hai; chỉ xem kèm thủ quỹ thì chỉ ghi được sổ quỹ', async () => {
-  assert.equal((await call('PUT', SHARE, admin, { laThuQuy: true })).status, 200);
-  assert.deepEqual(await writeAll(hung), ALLOWED);
-  assert.equal((await editMember(hung)).status, 200);
-
-  assert.equal((await call('PUT', SHARE, admin, { quyen: 'Xem' })).status, 200);
+test('Thủ quỹ chỉ ghi được sổ quỹ, không sửa hồ sơ, thành tích, sự kiện, danh mục', async () => {
+  assert.equal((await call('PUT', SHARE, admin, { quyen: 'Thủ quỹ' })).status, 200);
   assert.deepEqual(await writeAll(hung), ALLOWED);
   assert.equal((await editMember(hung)).status, 403);
-  const tree = await treeOf(hung);
-  assert.deepEqual([tree.thuocQuanLy, tree.ghiQuy, tree.laThuQuy], [false, true, true]);
-
-  // Phiếu ghi đúng tên người lập
-  const created = await call('POST', `${TREE}/fund/receipts`, hung, receipt);
-  assert.equal(created.data.maThuQuy, 'TV015');
-  await call('DELETE', `${TREE}/fund/receipts/${created.data.maPhieuThu}`, hung);
-});
-
-test('Thủ quỹ không đổi được quyền, định mức, và chỉ là thủ quỹ của cây đó', async () => {
-  assert.equal((await call('PUT', SHARE, hung, { quyen: 'Sửa' })).status, 403);
+  const achievement = { maThanhVien: 'TV015', maLoaiThanhTich: 'LTT01', ngayPhatSinh: '2024-05-05' };
+  assert.equal((await call('POST', `${TREE}/achievements`, hung, achievement)).status, 403);
+  assert.equal((await call('POST', `${TREE}/events/scan-longevity`, hung, { year: 2030 })).status, 403);
   const reason = { tenLoaiThuChi: 'Chi riêng', phanLoai: 'Chi', dinhMucChi: null };
   assert.equal((await call('POST', `${TREE}/catalogs/loaiThuChi`, hung, reason)).status, 403);
+  assert.equal((await call('PUT', SHARE, hung, { quyen: 'Sửa' })).status, 403);
   const other = await call('POST', '/trees/CGP02/fund/receipts', hung, { ...receipt, memberId: 'TV021' });
   assert.equal(other.status, 403);
+  const tree = await treeOf(hung);
+  assert.deepEqual([tree.quyen, tree.thuocQuanLy, tree.ghiQuy], ['Thủ quỹ', false, true]);
 });
 
-test('Không bỏ được người gắn khi còn là thủ quỹ; thôi thủ quỹ thì hết ghi được sổ', async () => {
-  assert.equal((await call('PUT', SHARE, admin, { maThanhVien: null })).status, 400);
-  assert.equal((await call('PUT', SHARE, admin, { laThuQuy: false })).status, 200);
+test('Thủ quỹ không cần là người trong cây; phiếu ghi tên tài khoản, có gắn thì ghi tên trong cây', async () => {
+  const outsider = await call('POST', '/auth/register', '', {
+    tenDangNhap: 'ke_toan', matKhau: 'secret123', hoTenHienThi: 'Kế toán Hoa',
+  });
+  const hoa = outsider.data.token;
+  const invite = { tenDangNhap: 'ke_toan', quyen: 'Thủ quỹ' };
+  assert.equal((await call('POST', `${TREE}/shares`, admin, invite)).status, 201);
+  assert.equal((await call('POST', `${TREE}/fund/receipts`, hoa, receipt)).status, 403, 'chưa đồng ý');
+  assert.equal((await call('POST', '/invitations/CGP01/accept', hoa)).status, 200);
+  assert.deepEqual(await writeAll(hoa), ALLOWED);
+  const tree = await treeOf(hoa);
+  assert.deepEqual([tree.xemQuy, tree.anThongTin, tree.toiLa], [true, false, null]);
+
+  const byHoa = (await call('POST', `${TREE}/fund/receipts`, hoa, receipt)).data;
+  assert.deepEqual([byHoa.nguoiLap, byHoa.maThuQuy, byHoa.tenThuQuy], ['ke_toan', null, 'Kế toán Hoa']);
+  // Người khác sửa phiếu thì tên người lập giữ nguyên
+  const edited = await call('PUT', `${TREE}/fund/receipts/${byHoa.maPhieuThu}`, admin, { ...receipt, note: 'x' });
+  assert.equal(edited.data.tenThuQuy, 'Kế toán Hoa');
+  const byHung = (await call('POST', `${TREE}/fund/receipts`, hung, receipt)).data;
+  assert.deepEqual([byHung.nguoiLap, byHung.maThuQuy], ['thanhvien_hung', 'TV015']);
+  const list = (await call('GET', '/bootstrap', hung)).data.database.phieuThuQuy;
+  const nameOf = (id: string) => list.find((row: any) => row.maPhieuThu === id).tenThuQuy;
+  assert.equal(nameOf(byHoa.maPhieuThu), 'Kế toán Hoa');
+  assert.ok(nameOf('PT001'), 'phiếu cũ vẫn có tên thủ quỹ');
+  assert.ok(!JSON.stringify(list).includes('taiKhoanLap'));
+
+  // Đã lập phiếu thì chỉ khóa được tài khoản, không xóa
+  assert.equal((await call('DELETE', '/accounts/ke_toan', admin)).status, 409);
+  for (const id of [byHoa.maPhieuThu, byHung.maPhieuThu]) {
+    assert.equal((await call('DELETE', `${TREE}/fund/receipts/${id}`, admin)).status, 200);
+  }
+  assert.equal((await call('DELETE', '/accounts/ke_toan', admin)).status, 200);
+});
+
+test('Đổi lại thành chỉ xem thì hết ghi được sổ', async () => {
+  assert.equal((await call('PUT', SHARE, admin, { quyen: 'Xem' })).status, 200);
   assert.deepEqual(await writeAll(hung), DENIED);
-  assert.equal((await call('PUT', SHARE, admin, { maThanhVien: null })).status, 200);
-  assert.equal((await call('PUT', SHARE, admin, { laThuQuy: true })).status, 400);
 });
 
-test('Tài khoản quản trị gắn thẳng vào cây cũng phải là thủ quỹ mới ghi được sổ quỹ', async () => {
+test('Tài khoản quản trị gắn thẳng vào cây là thủ quỹ thì chỉ lo quỹ, thôi thủ quỹ thì không ghi được sổ', async () => {
   assert.deepEqual(await writeAll(admin), ALLOWED);
   assert.deepEqual(await writeAll(lan), ALLOWED);
+  assert.equal((await editMember(lan)).status, 403, 'thủ quỹ thì không sửa hồ sơ');
   assert.equal((await call('DELETE', `${TREE}/shares/thuquy_lan`, admin)).status, 200);
   assert.deepEqual(await writeAll(lan), DENIED);
   assert.equal((await editMember(lan)).status, 200);
@@ -132,14 +143,19 @@ test('Tài khoản quản trị gắn thẳng vào cây cũng phải là thủ q
 
 test('Sao lưu giữ đúng ai là thủ quỹ; file cũ thì người từng lập phiếu thành thủ quỹ', async () => {
   const treasurers = () =>
-    ctx.prisma.chiaSeCay.findMany({ where: { laThuQuy: true }, select: { tenDangNhap: true } });
+    ctx.prisma.chiaSeCay.findMany({ where: { quyen: 'Thủ quỹ' }, select: { tenDangNhap: true } });
   const file = (await call('GET', '/backup/export', admin)).data;
   assert.equal((await call('POST', '/backup/restore', admin, file)).status, 200);
   assert.deepEqual(await treasurers(), []);
 
+  // File tạo khi thủ quỹ còn là ô đánh dấu bên cạnh quyền
+  const flagged = structuredClone(file);
+  for (const row of flagged.database.chiaSeCay) row.laThuQuy = row.tenDangNhap === 'thanhvien_hung' && row.maCayGiaPha === 'CGP01';
+  assert.equal((await call('POST', '/backup/restore', admin, flagged)).status, 200);
+  assert.deepEqual(await treasurers(), [{ tenDangNhap: 'thanhvien_hung' }]);
+
   const old = structuredClone(file);
   delete old.hasTreasurers;
-  for (const row of old.database.chiaSeCay) delete row.laThuQuy;
   assert.equal((await call('POST', '/backup/restore', admin, old)).status, 200);
   assert.deepEqual(await treasurers(), [{ tenDangNhap: 'thuquy_lan' }]);
   const saved = await call('POST', '/backups', admin);

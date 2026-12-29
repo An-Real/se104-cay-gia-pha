@@ -514,6 +514,16 @@ export async function deleteAccount(username: string, actorUsername: string) {
     );
   }
 
+  const vouchers =
+    (await prisma.phieuThuQuy.count({ where: { nguoiLap: username } })) +
+    (await prisma.phieuChiQuy.count({ where: { nguoiLap: username } }));
+  if (vouchers > 0) {
+    throw new AppError(
+      'Không thể xóa tài khoản đã lập phiếu thu chi; hãy khóa tài khoản thay thế.',
+      409
+    );
+  }
+
   await prisma.taiKhoan.delete({ where: { tenDangNhap: username } });
   return { tenDangNhap: username };
 }

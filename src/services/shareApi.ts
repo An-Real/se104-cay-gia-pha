@@ -9,7 +9,7 @@ export interface PublicTree {
   soThanhVien: number;
 }
 
-export type ShareChange = Partial<Pick<ChiaSeCay, 'quyen' | 'maThanhVien' | 'laThuQuy'>>;
+export type ShareChange = Partial<Pick<ChiaSeCay, 'quyen' | 'maThanhVien'>>;
 
 const treePath = (treeId: string) => `/trees/${encodeURIComponent(treeId)}`;
 const sharePath = (treeId: string, username: string) =>
@@ -28,7 +28,6 @@ export const inviteApi = (
     tenDangNhap: string;
     quyen: QuyenChiaSe;
     maThanhVien: string | null;
-    laThuQuy: boolean;
   }
 ) =>
   requestJson<{ tenDangNhap: string }>(`${treePath(treeId)}/shares`, {
