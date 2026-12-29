@@ -862,9 +862,9 @@ export const ClanFundPage: React.FC = () => {
         </div>
       )}
 
-      {/* Kỳ xem đổi cả dòng tổng, danh sách lẫn biểu đồ ; loại phiếu lọc danh sách và biểu đồ thu chi, còn số dư luôn tính đủ thu lẫn chi */}
-      <HeritageCard title="Sổ quỹ thu chi" bodyClassName="">
-        <div className="flex flex-wrap items-start gap-3 px-5 py-4">
+      {/* Kỳ xem đổi cả dòng tổng, danh sách lẫn biểu đồ; loại phiếu lọc danh sách và biểu đồ thu chi, còn số dư luôn tính đủ thu lẫn chi */}
+      <HeritageCard className="mb-6" title="Bộ lọc sổ quỹ">
+        <div className="flex flex-wrap items-start gap-3">
           <PeriodPicker
             value={period}
             firstYear={Number(firstDay.slice(0, 4))}
@@ -891,8 +891,15 @@ export const ClanFundPage: React.FC = () => {
             }}
           />
         </div>
+      </HeritageCard>
+
+      <HeritageCard
+        title="Sổ quỹ thu chi"
+        badge={periodValid ? undefined : 'Bộ lọc chưa hợp lệ'}
+        bodyClassName=""
+      >
         {periodValid && (
-          <dl className="grid grid-cols-2 border-t border-line bg-well md:grid-cols-4">
+          <dl className="grid grid-cols-2 border-b border-line bg-well md:grid-cols-4">
             {periodTotals.map(([label, amount]) => (
               <div key={label} className="px-5 py-2.5">
                 <dt className="text-sm text-muted">{label}</dt>
@@ -903,7 +910,7 @@ export const ClanFundPage: React.FC = () => {
             ))}
           </dl>
         )}
-        <div className="border-y border-line px-5">
+        <div className="border-b border-line px-5">
           <TabList
             id="so-quy"
             label="Nội dung sổ quỹ"

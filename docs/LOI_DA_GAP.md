@@ -181,7 +181,7 @@ Một kỳ vọng test cũ đã đổi: rà soát mừng thọ của năm 2026 t
 | Z02 | Mất ngày 30 âm, năm nào tháng đó chỉ có 29 ngày thì giỗ bị đẩy sang mùng 1 tháng sau | Đổi âm sang dương luôn cộng đủ 30 ngày | Tháng thiếu thì lấy ngày cuối tháng (29) |
 | Z03 | Xóa người chỉ có thành tích vẫn được và mất luôn thành tích, dù hộp xóa ghi phải xóa thành tích trước | Kiểm tra trước khi xóa không đếm thành tích | Còn thành tích thì không cho xóa, thông báo ghi rõ số thành tích |
 
-Lỗi giao diện gặp sau đợt 9: ở màn Thu chi, bảng phiếu nằm chung khung với biểu đồ quỹ nên trông dính vào nhau. Đã chia khung Sổ quỹ thành hai thẻ "Danh sách phiếu" và "Biểu đồ", mỗi lúc hiện một phần, dùng chung bộ lọc kỳ. Cách tách thành hai khung rời đã thử và bỏ, vì bộ lọc kỳ trông không còn liên quan tới bảng.
+Lỗi giao diện gặp sau đợt 9: ở màn Thu chi, bảng phiếu nằm chung khung với biểu đồ quỹ nên trông dính vào nhau. Đã chia khung Sổ quỹ thành hai thẻ "Danh sách phiếu" và "Biểu đồ", mỗi lúc hiện một phần, dùng chung khung "Bộ lọc sổ quỹ" ở trên, giống các màn khác.
 
 ## 12. Lưu ý khi nâng cấp
 

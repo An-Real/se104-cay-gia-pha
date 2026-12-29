@@ -55,7 +55,7 @@ The result of saving or deleting data on a page is a `FeedbackDialog`: a small b
 - Form: `* bắt buộc nhập` on the left; Hủy then Lưu at the bottom right. The button always reads "Lưu"; the card title says what is saved.
 - Dialog: "Đóng" with an X at the top right, Hủy or Đóng at the bottom right. A delete dialog names the object and the consequence, and starts on Hủy.
 - Lists: filters in a titled card, reset at the right end, row actions right-aligned with Xóa last.
-- A table and charts of the same filtered data share one card (fund screen): filter, totals, then a `TabList` that shows one part at a time, the list first. Every filter in the row changes both parts; balances always count income and expenses together.
+- A table and charts of the same filtered data share one card under the filter card (fund screen): totals, then a `TabList` that shows one part at a time, the list first. Every filter changes both parts; balances always count income and expenses together.
 - Cards: at most two buttons (the main action last); rarer actions (edit, backup, delete) sit in the `MoreMenu` “…” button in the top right corner.
 
 **Behaviour**
