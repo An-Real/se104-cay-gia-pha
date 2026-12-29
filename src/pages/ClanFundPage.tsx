@@ -59,11 +59,11 @@ import {
   ResetFilterButton,
 } from '../components/ui/actions';
 
-const LEDGER_FILTERS = [
+const LEDGER_FILTERS: Array<['all' | 'thu' | 'chi', string]> = [
   ['all', 'Tất cả'],
   ['thu', 'Phiếu thu'],
   ['chi', 'Phiếu chi'],
-] as const;
+];
 
 const CONDOLENCE_NOTE = 'Chi phúng viếng theo định mức dòng họ';
 
@@ -853,41 +853,29 @@ export const ClanFundPage: React.FC = () => {
         </div>
       )}
 
-      {/* Fund Ledger */}
-      <HeritageCard
-        className="mb-6"
-        title="Sổ quỹ thu chi"
-        bodyClassName="p-0"
+      {/* Kỳ xem đổi cả khung tổng hợp lẫn danh sách phiếu nên nằm trên cả hai; loại phiếu chỉ lọc danh sách */}
+      <div
+        role="group"
+        aria-label="Bộ lọc kỳ xem"
+        className="app-panel mb-3 flex flex-wrap items-start gap-3 rounded-panel border border-line px-5 py-3"
       >
-        <div className="flex flex-wrap items-start gap-3 px-5 py-4">
-          <PeriodPicker
-            value={period}
-            firstYear={Number(firstDay.slice(0, 4))}
-            onChange={setPeriod}
-          />
-          <Field label="Loại phiếu" className="w-28 min-w-0">
-            <select
-              value={ledgerFilter}
-              onChange={(e) => setLedgerFilter(e.target.value as typeof ledgerFilter)}
-              className="heritage-input"
-            >
-              {LEDGER_FILTERS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <ResetFilterButton
-            className="ml-auto mt-[1.6rem]"
-            onClick={() => {
-              setPeriod(ALL_TIME);
-              setLedgerFilter('all');
-            }}
-          />
-        </div>
-        {periodValid && (
-          <dl className="grid grid-cols-2 border-y border-line bg-well last:rounded-b-panel last:border-b-0 md:grid-cols-4">
+        <PeriodPicker
+          value={period}
+          firstYear={Number(firstDay.slice(0, 4))}
+          onChange={setPeriod}
+        />
+        <ResetFilterButton
+          className="ml-auto mt-[1.6rem]"
+          onClick={() => {
+            setPeriod(ALL_TIME);
+            setLedgerFilter('all');
+          }}
+        />
+      </div>
+
+      {periodValid && (
+        <HeritageCard className="mb-6" title="Sổ quỹ thu chi" bodyClassName="">
+          <dl className="grid grid-cols-2 border-b border-line bg-well last:rounded-b-panel last:border-b-0 md:grid-cols-4">
             {periodTotals.map(([label, amount]) => (
               <div key={label} className="px-5 py-2.5">
                 <dt className="text-sm text-muted">{label}</dt>
@@ -897,20 +885,28 @@ export const ClanFundPage: React.FC = () => {
               </div>
             ))}
           </dl>
-        )}
-        {charts && (
-          <div
-            className={`grid grid-cols-1 gap-x-8 gap-y-6 px-5 py-4 ${flow.length <= 6 ? 'xl:grid-cols-2' : ''}`}
-          >
-            {charts}
-          </div>
-        )}
-      </HeritageCard>
+          {charts && (
+            <div
+              className={`grid grid-cols-1 gap-x-8 gap-y-6 px-5 py-4 ${flow.length <= 6 ? 'xl:grid-cols-2' : ''}`}
+            >
+              {charts}
+            </div>
+          )}
+        </HeritageCard>
+      )}
 
       <HeritageCard
         title="Danh sách phiếu"
         badge={periodValid ? `${ledgerRows.length} chứng từ` : 'Bộ lọc chưa hợp lệ'}
-        subtitle={periodValid && criteria !== periodLabel(ALL_TIME) ? criteria : undefined}
+        subtitle={periodValid && period.kind !== 'all' ? periodLabel(period) : undefined}
+        headerRight={
+          <SegmentedControl
+            label="Lọc loại phiếu"
+            options={LEDGER_FILTERS}
+            value={ledgerFilter}
+            onChange={setLedgerFilter}
+          />
+        }
         bodyClassName="p-0"
       >
         <div className="table-scroll">
