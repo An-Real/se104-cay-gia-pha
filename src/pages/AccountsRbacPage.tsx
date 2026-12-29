@@ -281,7 +281,6 @@ export const AccountsRbacPage: React.FC = () => {
       );
       syncRolePermissions(role.maNhomQuyen, savedPermissions);
       void refreshDatabase();
-      setFeedback({ type: 'success', message: res.message });
     } finally {
       setUpdatingPermKey(null);
     }
