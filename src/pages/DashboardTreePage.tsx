@@ -7,6 +7,13 @@ import {
   findUnrenderedSpouseLinks,
   type TreeNodeUnit,
 } from '../utils/treeGraph';
+import {
+  COMPACT_METRICS,
+  DETAIL_METRICS,
+  layoutUnit,
+  type TreeMetrics,
+  type UnitLayout,
+} from '../utils/treeLayout';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
@@ -109,8 +116,9 @@ const ArchivalPlaque: React.FC<{
         onClick={() => onSelect(member)}
         onMouseEnter={() => onHoverChange(member.maThanhVien)}
         onMouseLeave={() => onHoverChange(null)}
-        className={`group seal-press relative isolate rounded-control ${
-          compact ? 'w-[5.6rem] px-1.5 py-2 text-center' : 'w-[14.5rem] px-3.5 py-3 text-left'
+        style={{ width: `${(compact ? COMPACT_METRICS : DETAIL_METRICS).card}rem` }}
+        className={`group seal-press relative isolate shrink-0 rounded-control ${
+          compact ? 'px-1.5 py-2 text-center' : 'px-3.5 py-3 text-left'
         } ${isDimmed ? 'opacity-40' : ''}`}
       >
         <span
@@ -178,6 +186,74 @@ const ArchivalPlaque: React.FC<{
   }
 );
 ArchivalPlaque.displayName = 'ArchivalPlaque';
+
+const rem = (value: number) => `${+value.toFixed(3)}rem`;
+/** Bề dày của đường nối */
+const LINE = 0.25;
+
+/** Một đoạn đường nối thẳng đứng, `x` là tâm; dài thêm một chút hai đầu để liền với đoạn kề. */
+const Post: React.FC<{ x: number; top: string; bottom: string; lit?: boolean }> = ({
+  x,
+  top,
+  bottom,
+  lit,
+}) => (
+  <div
+    className={`pointer-events-none absolute ${lit ? 'bg-action' : 'bg-branch'}`}
+    style={{ left: rem(x - LINE / 2), width: rem(LINE), top, bottom, clipPath: CARVED_POST }}
+  />
+);
+
+/** Một đoạn đường nối ngang từ `from` tới `to`. */
+const Bar: React.FC<{ from: number; to: number; top: string; lit?: boolean }> = ({
+  from,
+  to,
+  top,
+  lit,
+}) => (
+  <div
+    className={`pointer-events-none absolute ${lit ? 'bg-action' : 'bg-branch'}`}
+    style={{
+      left: rem(Math.min(from, to) - LINE / 2),
+      width: rem(Math.abs(to - from) + LINE),
+      height: rem(LINE),
+      top,
+      clipPath: CARVED_BAR,
+    }}
+  />
+);
+
+/** Đường từ cha mẹ xuống các con: mỗi cặp cha mẹ một thanh ngang riêng, rơi vào đúng người con ruột. */
+const DescentLines: React.FC<{ layout: UnitLayout; metrics: TreeMetrics }> = React.memo(
+  ({ layout, metrics }) => (
+    <div
+      aria-hidden="true"
+      className="relative"
+      style={{ height: rem(metrics.drop + (layout.lanes - 1) * metrics.lane + metrics.post) }}
+    >
+      {layout.groups.map((group) => {
+        const barTop = metrics.drop + (layout.lanes - 1 - group.lane) * metrics.lane;
+        return (
+          <React.Fragment key={group.key}>
+            <Post x={group.x} top="-2px" bottom={`calc(100% - ${rem(barTop + LINE)})`} />
+            {group.right - group.left > 0.01 && (
+              <Bar from={group.left} to={group.right} top={rem(barTop)} />
+            )}
+            {group.children.map((child) => (
+              <Post
+                key={child.layout.unit.primary.maThanhVien}
+                x={child.left + child.layout.anchor}
+                top={rem(barTop)}
+                bottom={`calc(${rem(-child.layout.overLevels * metrics.lane)} - 2px)`}
+              />
+            ))}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  )
+);
+DescentLines.displayName = 'DescentLines';
 
 /** Một con số tóm tắt, viết liền một dòng để phần lớn màn hình dành cho cây. */
 const Stat: React.FC<{ value: React.ReactNode; label: string; onOpen?: () => void }> = ({
@@ -498,6 +574,12 @@ export const DashboardTreePage: React.FC = () => {
     [treeMembers, graphLinks, adjacency]
   );
 
+  const metrics = overview ? COMPACT_METRICS : DETAIL_METRICS;
+  const treeLayouts = useMemo(
+    () => treeUnits.map((unit) => layoutUnit(unit, metrics)),
+    [treeUnits, metrics]
+  );
+
   const crossBranchSpouseLinks = useMemo(
     () => findUnrenderedSpouseLinks(treeUnits, graphLinks),
     [treeUnits, graphLinks]
@@ -663,109 +745,110 @@ export const DashboardTreePage: React.FC = () => {
     return birth ? `${m.hoTen} (${birth} – ${end})` : m.hoTen;
   };
 
-  const renderUnit = (unit: TreeNodeUnit): React.ReactNode => {
-    const deathPrimary = deathByMemberId.get(unit.primary.maThanhVien);
-    const primaryInLineage = activeLineageIds
-      ? activeLineageIds.has(unit.primary.maThanhVien)
-      : false;
-    const primaryDimmed = activeLineageIds ? !primaryInLineage : false;
+  const renderUnit = (layout: UnitLayout): React.ReactNode => {
+    const { primary } = layout.unit;
+    const overHeight = layout.overLevels * metrics.lane;
+    const children = layout.groups.flatMap((group) => group.children);
     return (
-      <div key={unit.primary.maThanhVien} className="flex flex-col items-center">
-        <div className="flex items-center">
-          <ArchivalPlaque
-            member={unit.primary}
-            deathYear={deathPrimary ? getYearFromIso(deathPrimary.ngayGioMat) : undefined}
-            occupationName={occupationById.get(unit.primary.maNgheNghiep) ?? ''}
-            isSelected={selectedMemberId === unit.primary.maThanhVien}
-            isHighlighted={matchedIds.has(unit.primary.maThanhVien)}
-            isCurrentMatch={currentMatch?.maThanhVien === unit.primary.maThanhVien}
-            isInLineage={primaryInLineage}
-            isDimmed={primaryDimmed}
-            compact={overview}
-            onSelect={handleSelectPlaque}
-            onHoverChange={setHoveredMemberId}
-          />
-          {unit.spouses.map((sp) => {
-            const deathSp = deathByMemberId.get(sp.maThanhVien);
-            const spInLineage = activeLineageIds ? activeLineageIds.has(sp.maThanhVien) : false;
-            const spDimmed = activeLineageIds ? !spInLineage : false;
+      <div
+        key={primary.maThanhVien}
+        className="relative shrink-0"
+        style={{ width: rem(layout.width), paddingTop: overHeight ? rem(overHeight) : undefined }}
+      >
+        <div className="relative">
+          {layout.marriages.map(({ from, to, x, over }) => {
+            const lit = Boolean(
+              activeLineageIds?.has(from.maThanhVien) && activeLineageIds.has(to.maThanhVien)
+            );
+            const dimmed = Boolean(
+              activeLineageIds &&
+                !activeLineageIds.has(from.maThanhVien) &&
+                !activeLineageIds.has(to.maThanhVien)
+            );
+            const half = metrics.link / 2;
+            const hasChildren = layout.groups.some((g) => g.fromMarriage && g.x === x);
+            const overTop = over && rem(-over.level * metrics.lane);
+            // Đường vòng tới từ phía trên nên chỉ nối ngang sang thẻ của người ở xa
+            const toRight = over && over.x < x;
             return (
-              <React.Fragment key={sp.maThanhVien}>
-                <div className="flex items-center" title="Vợ chồng">
-                  <div
-                    className={`h-1 ${overview ? 'w-1' : 'w-3'} ${
-                      primaryInLineage && spInLineage ? 'bg-action' : 'bg-branch'
-                    }`}
-                  />
-                  <MarriageKnotIcon
-                    size={overview ? 14 : 24}
-                    className={`shrink-0 transition-opacity ${
-                      primaryDimmed && spDimmed ? 'opacity-35' : 'opacity-100'
-                    }`}
-                  />
-                  <div
-                    className={`h-1 ${overview ? 'w-1' : 'w-3'} ${
-                      primaryInLineage && spInLineage ? 'bg-action' : 'bg-branch'
-                    }`}
-                  />
-                </div>
+              <React.Fragment key={to.maThanhVien}>
+                {hasChildren && <Post x={x} top="50%" bottom="-2px" />}
+                {over && overTop && (
+                  <>
+                    <Post x={over.x} top={overTop} bottom="calc(100% - 2px)" lit={lit} />
+                    <Bar from={over.x} to={x} top={overTop} lit={lit} />
+                    <Post x={x} top={overTop} bottom="50%" lit={lit} />
+                  </>
+                )}
+                <Bar
+                  from={over && toRight ? x : x - half}
+                  to={over && !toRight ? x : x + half}
+                  top={`calc(50% - ${rem(LINE / 2)})`}
+                  lit={lit}
+                />
+                <span
+                  title={`Vợ chồng: ${from.hoTen} và ${to.hoTen}`}
+                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 ${
+                    dimmed ? 'opacity-35' : ''
+                  }`}
+                  style={{ left: rem(x) }}
+                >
+                  <MarriageKnotIcon size={overview ? 14 : 24} />
+                </span>
+              </React.Fragment>
+            );
+          })}
+          {/* Thẻ cùng hàng cao bằng nhau để đường nối chạm đúng mép thẻ */}
+          <div
+            className="flex w-max items-stretch"
+            style={{ marginLeft: rem(layout.rowLeft), gap: rem(metrics.link) }}
+          >
+            {layout.cards.map((member) => {
+              const id = member.maThanhVien;
+              const death = deathByMemberId.get(id);
+              const inLineage = activeLineageIds?.has(id) ?? false;
+              return (
                 <ArchivalPlaque
-                  member={sp}
-                  deathYear={deathSp ? getYearFromIso(deathSp.ngayGioMat) : undefined}
-                  occupationName={occupationById.get(sp.maNgheNghiep) ?? ''}
-                  isSelected={selectedMemberId === sp.maThanhVien}
-                  isHighlighted={matchedIds.has(sp.maThanhVien)}
-                  isCurrentMatch={currentMatch?.maThanhVien === sp.maThanhVien}
-                  isInLineage={spInLineage}
-                  isDimmed={spDimmed}
-                  isSpouse
+                  key={id}
+                  member={member}
+                  deathYear={death ? getYearFromIso(death.ngayGioMat) : undefined}
+                  occupationName={occupationById.get(member.maNgheNghiep) ?? ''}
+                  isSelected={selectedMemberId === id}
+                  isHighlighted={matchedIds.has(id)}
+                  isCurrentMatch={currentMatch?.maThanhVien === id}
+                  isInLineage={inLineage}
+                  isDimmed={activeLineageIds !== null && !inLineage}
+                  isSpouse={member !== primary}
                   compact={overview}
                   onSelect={handleSelectPlaque}
                   onHoverChange={setHoveredMemberId}
                 />
-              </React.Fragment>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
-        {unit.children.length > 0 && (
-          <div className="flex flex-col items-center">
-            <div
-              className={`-my-0.5 w-1 bg-branch ${overview ? 'h-5' : 'h-8'}`}
-              style={{ clipPath: CARVED_POST }}
-            />
-            <div
-              className={`relative flex items-start justify-center ${overview ? 'gap-2' : 'gap-6'}`}
-            >
-              {unit.children.map((child, idx) => {
-                const isOnly = unit.children.length === 1;
-                const isFirst = idx === 0;
-                const isLast = idx === unit.children.length - 1;
+        {children.length > 0 && (
+          <>
+            <DescentLines layout={layout} metrics={metrics} />
+            <div className="flex items-start">
+              {children.map((child, i) => {
+                const previous = children[i - 1];
+                const gap = previous
+                  ? child.left - previous.left - previous.layout.width
+                  : child.left;
                 return (
                   <div
-                    key={child.primary.maThanhVien}
-                    className="relative flex flex-col items-center"
+                    key={child.layout.unit.primary.maThanhVien}
+                    className="shrink-0"
+                    style={{ marginLeft: rem(gap) }}
                   >
-                    {!isOnly && (
-                      <div
-                        className="absolute top-0 h-1 bg-branch"
-                        style={{
-                          clipPath: CARVED_BAR,
-                          left: isFirst ? 'calc(50% - 2px)' : overview ? '-0.3rem' : '-0.8rem',
-                          right: isLast ? 'calc(50% - 2px)' : overview ? '-0.3rem' : '-0.8rem',
-                        }}
-                      />
-                    )}
-                    <div
-                      className={`-mb-0.5 w-1 bg-branch ${overview ? 'h-[1.125rem]' : 'h-[1.875rem]'}`}
-                      style={{ clipPath: CARVED_POST }}
-                    />
-                    {renderUnit(child)}
+                    {renderUnit(child.layout)}
                   </div>
                 );
               })}
             </div>
-          </div>
+          </>
         )}
       </div>
     );
@@ -1009,7 +1092,7 @@ export const DashboardTreePage: React.FC = () => {
             </div>
           ) : (
             <div className="flex min-w-max justify-center">
-              <div ref={treeContentRef} className="relative inline-flex gap-10" style={{ zoom }}>
+              <div ref={treeContentRef} className="relative inline-flex items-start gap-10" style={{ zoom }}>
                 {crossSpouseSegments.length > 0 && (
                   <svg
                     aria-hidden="true"
@@ -1046,7 +1129,7 @@ export const DashboardTreePage: React.FC = () => {
                     })}
                   </svg>
                 )}
-                {treeUnits.map(renderUnit)}
+                {treeLayouts.map(renderUnit)}
               </div>
             </div>
           )}

@@ -185,6 +185,8 @@ Lỗi giao diện gặp sau đợt 9: ở màn Thu chi, bảng phiếu nằm chu
 
 Lỗi thiết kế dữ liệu gặp sau đợt 9: định mức phúng viếng là mức của riêng một khoản chi nhưng lại nằm trong bảng THAMSO, nên không đặt được định mức cho khoản chi khác. Đã chuyển thành cột `dinhMucChi` của LOAITHUCHI, để trống là không giới hạn. Phúng viếng vẫn tính tổng cho mỗi người mất; khoản chi khác thì mỗi phiếu không vượt định mức; khen thưởng vẫn theo loại thành tích.
 
+Lỗi vẽ phả đồ gặp sau đợt 9: đường từ ông bà rơi vào giữa hàng vợ chồng nên trông như dâu rể là con đẻ; người tái hôn thì hai bà nối với nhau và mọi con dồn về một chỗ. Nguyên nhân là đường nối luôn căn giữa cả hàng. Đã sửa: đường từ cha mẹ rơi đúng vào người con ruột, mỗi vợ (chồng) nối riêng với người đó và xếp theo ngày cưới, con đi xuống từ dấu nối của đúng cha mẹ mình (`src/utils/treeLayout.ts`).
+
 ## 12. Lưu ý khi nâng cấp
 
 - Migration `expense_quota_column` chuyển giá trị `DinhMucPhungVieng` đang đặt sang khoản chi phúng viếng rồi xóa tham số cũ. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.

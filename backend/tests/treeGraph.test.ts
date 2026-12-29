@@ -8,6 +8,7 @@ import {
   findUnrenderedSpouseLinks,
   type TreeNodeUnit,
 } from '../../src/utils/treeGraph.js';
+import { DETAIL_METRICS, layoutUnit, type UnitLayout } from '../../src/utils/treeLayout.js';
 import type { GraphLink } from '../../src/services/memberApi.js';
 import type { ThanhVien } from '../../src/types/models.js';
 
@@ -352,4 +353,164 @@ test('add and edit (birth date & parent anchor) keep parent/connector placement 
     'P2[]',
     'K2[]',
   ]);
+});
+
+/** Cây từ các dòng [mã, đời, cha, mẹ] cho con và [mã, đời, người kết hôn cùng, năm cưới] cho vợ chồng. */
+function layoutOf(
+  children: Array<[id: string, doi: number, cha: string | null, me: string | null]>,
+  marriages: Array<[id: string, doi: number, partner: string, year: number]>
+) {
+  const members = [
+    ...children.map(([maThanhVien, doi, maCha, maMe], i) =>
+      makeMember({
+        maThanhVien,
+        doi,
+        maCha,
+        maMe,
+        maThanhVienCu: maCha ?? maMe,
+        maLoaiQuanHe: maCha || maMe ? 'LQH01' : null,
+        ngayGioSinh: `${1900 + i}-01-01T08:00`,
+      })
+    ),
+    ...marriages.map(([maThanhVien, doi, maThanhVienCu, year]) =>
+      makeMember({
+        maThanhVien,
+        doi,
+        maThanhVienCu,
+        maLoaiQuanHe: 'LQH02',
+        ngayPhatSinh: `${year}-01-01`,
+      })
+    ),
+  ];
+  const links: GraphLink[] = members.flatMap((m): GraphLink[] =>
+    m.maLoaiQuanHe === 'LQH02'
+      ? [{ source: m.maThanhVienCu!, target: m.maThanhVien, type: 'spouse' }]
+      : [m.maCha, m.maMe]
+          .filter((id) => id !== null)
+          .map((source) => ({ source, target: m.maThanhVien, type: 'parent-child' }))
+  );
+  const forest = buildTreeHierarchy(members, links);
+  assert.equal(forest.length, 1);
+  assert.deepEqual(findUnrenderedSpouseLinks(forest, links), []);
+  return layoutUnit(forest[0], DETAIL_METRICS);
+}
+
+/** Tâm thẻ của một người trong hàng vợ chồng. */
+const cardX = (layout: UnitLayout, id: string) =>
+  layout.rowLeft +
+  layout.cards.findIndex((c) => c.maThanhVien === id) * (DETAIL_METRICS.card + DETAIL_METRICS.link) +
+  DETAIL_METRICS.card / 2;
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} khác ${b}`);
+const groupOf = (layout: UnitLayout, childId: string) =>
+  layout.groups.find((g) => g.children.some((c) => c.layout.unit.primary.maThanhVien === childId))!;
+
+test('remarried person stands between spouses and each child hangs from its own parents', () => {
+  const layout = layoutOf(
+    [
+      ['H', 1, null, null],
+      ['A1', 2, 'H', 'W1'],
+      ['B1', 2, 'H', 'W2'],
+      ['A2', 2, 'H', 'W1'],
+      ['S', 2, 'H', null],
+    ],
+    // Bà cưới sau được nhập trước; con dâu A1W cũng không được nhận đường nối từ cha mẹ chồng
+    [
+      ['W2', 1, 'H', 1950],
+      ['W1', 1, 'H', 1920],
+      ['A1W', 2, 'A1', 1940],
+    ]
+  );
+
+  assert.deepEqual(
+    layout.cards.map((c) => c.maThanhVien),
+    ['W1', 'H', 'W2']
+  );
+  near(groupOf(layout, 'A1').x, (cardX(layout, 'W1') + cardX(layout, 'H')) / 2);
+  assert.equal(groupOf(layout, 'A1'), groupOf(layout, 'A2'));
+  near(groupOf(layout, 'B1').x, (cardX(layout, 'H') + cardX(layout, 'W2')) / 2);
+  near(groupOf(layout, 'S').x, cardX(layout, 'H'));
+
+  const a1 = groupOf(layout, 'A1').children[0].layout;
+  assert.deepEqual(
+    a1.cards.map((c) => c.maThanhVien),
+    ['A1', 'A1W']
+  );
+  near(a1.anchor, cardX(a1, 'A1'));
+});
+
+test('third and fourth spouses are joined to the bloodline member, never to another spouse', () => {
+  const layout = layoutOf(
+    [
+      ['H', 1, null, null],
+      ['C3', 2, 'H', 'W4'],
+    ],
+    [1, 2, 3, 4].map((i) => [`W${i}`, 1, 'H', 1920 + i])
+  );
+  assert.deepEqual(
+    layout.cards.map((c) => c.maThanhVien),
+    ['W1', 'W2', 'H', 'W3', 'W4']
+  );
+  assert.ok(layout.marriages.every((line) => line.from.maThanhVien === 'H'));
+  assert.deepEqual(
+    layout.marriages.filter((line) => line.over).map((line) => line.to.maThanhVien),
+    ['W1', 'W4']
+  );
+  near(groupOf(layout, 'C3').x, (cardX(layout, 'W3') + cardX(layout, 'W4')) / 2);
+});
+
+test('second husband of a widowed daughter-in-law is joined to her and keeps his children', () => {
+  const layout = layoutOf(
+    [
+      ['H', 1, null, null],
+      ['K1', 2, 'H', 'W'],
+      ['K2', 2, 'X', 'W'],
+      ['K3', 2, null, 'W'],
+    ],
+    [
+      ['W', 1, 'H', 1920],
+      ['X', 1, 'W', 1940],
+    ]
+  );
+  assert.deepEqual(
+    layout.marriages.map((line) => [line.from.maThanhVien, line.to.maThanhVien]),
+    [
+      ['H', 'W'],
+      ['W', 'X'],
+    ]
+  );
+  near(groupOf(layout, 'K2').x, (cardX(layout, 'W') + cardX(layout, 'X')) / 2);
+  near(groupOf(layout, 'K3').x, cardX(layout, 'W'));
+});
+
+test('lines of different parents never cross, whichever side the wide branch is on', () => {
+  for (const [first, second] of [
+    [6, 1],
+    [1, 6],
+    [5, 5],
+  ]) {
+    const kids = (mother: string, count: number) =>
+      Array.from(
+        { length: count },
+        (_, i): [string, number, string, string] => [`${mother}K${i}`, 2, 'H', mother]
+      );
+    const { groups } = layoutOf(
+      [['H', 1, null, null], ...kids('W1', first), ...kids('W2', second)],
+      [
+        ['W1', 1, 'H', 1920],
+        ['W2', 1, 'H', 1950],
+      ]
+    );
+    for (const a of groups) {
+      for (const b of groups) {
+        if (a === b) continue;
+        // Thanh ngang của nhóm a chỉ được đi ngang qua đường xuống của nhóm b khi nằm thấp hơn
+        if (a.left <= b.x && b.x <= a.right) assert.ok(a.lane < b.lane);
+        for (const child of b.children) {
+          const x = child.left + child.layout.anchor;
+          if (a.left <= x && x <= a.right) assert.ok(a.lane > b.lane);
+        }
+        if (a.lane === b.lane) assert.ok(a.right < b.left || b.right < a.left);
+      }
+    }
+  }
 });
