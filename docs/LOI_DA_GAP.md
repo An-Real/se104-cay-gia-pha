@@ -209,6 +209,8 @@ Người sửa hồ sơ cũng lập được phiếu quỹ, gặp sau đợt 9: 
 
 Đổi lại bố cục sau đợt 9: bộ lọc của màn Tra cứu thành viên và màn Lịch giỗ được đưa về khung riêng phía trên bảng ("Bộ lọc tra cứu", "Bộ lọc lịch sự kiện") theo góp ý khi dùng thử. Nút "Lọc thêm" và sắp xếp bằng tiêu đề cột giữ nguyên.
 
+Ngày phát sinh quan hệ nhập lệch được, gặp sau đợt 9: hồ sơ con cho sửa ngày phát sinh khác ngày sinh, sửa ngày sinh thì ngày phát sinh đứng yên; ô này lại điền sẵn hôm nay nên quên sửa khi thêm vợ/chồng thì báo cáo năm đếm nhầm cặp cưới vào năm nay. Đã cho con ruột và Thủy tổ luôn lấy ngày sinh, khóa ô và máy chủ tự tính; vợ/chồng thì ô tên là "Ngày kết hôn", để trống bắt nhập; con nuôi vẫn nhập tay.
+
 ## 12. Lưu ý khi nâng cấp
 
 - Migration `treasurer_role` đổi thủ quỹ từ ô đánh dấu thành một vai riêng (cột `quyen` = "Thủ quỹ", bỏ cột `laThuQuy`): thủ quỹ sửa được hồ sơ như Thành viên, thêm việc ghi sổ quỹ, và không cần gắn với ai trong cây. Phiếu thu chi thêm cột `nguoiLap` là tài khoản lập phiếu; phiếu cũ vẫn hiện tên thủ quỹ đã ghi. Tài khoản đã lập phiếu thì không xóa được, chỉ khóa.

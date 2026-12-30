@@ -15,6 +15,7 @@ import {
   resolveAnchorSelection,
 } from '../utils/admitSelection';
 import { catalogsOf } from '../utils/catalogs';
+import { eventFollowsBirth, isSpouseRelation } from '../utils/relations';
 import { foldText, formatDateVN, isValidDateInput, todayIso } from '../utils/format';
 import { checkDate, collectErrors, requireText, type FieldErrors } from '../utils/validate';
 import { guardUnsaved } from '../utils/unsaved';
@@ -74,7 +75,7 @@ export const AdmitMemberPage: React.FC = () => {
     initialPrefill?.relationCode ?? db.loaiQuanHe[0]?.maLoaiQuanHe ?? 'LQH01'
   );
   const [maChaMeConLai, setMaChaMeConLai] = useState('');
-  const [ngayPhatSinh, setNgayPhatSinh] = useState(todayIso());
+  const [ngayPhatSinh, setNgayPhatSinh] = useState('');
   const [hoTen, setHoTen] = useState('');
   const [gioiTinh, setGioiTinh] = useState<'Nam' | 'Nữ'>('Nam');
   const [ngayGioSinh, setNgayGioSinh] = useState(`${todayIso()}T08:00`);
@@ -263,6 +264,14 @@ export const AdmitMemberPage: React.FC = () => {
     [db.loaiQuanHe, maLoaiQuanHe, anchorDisabled]
   );
 
+  const isLockedToBirth = eventFollowsBirth(anchorDisabled ? null : maLoaiQuanHe);
+  const isMarriage =
+    !anchorDisabled &&
+    db.loaiQuanHe.some((r) => r.maLoaiQuanHe === maLoaiQuanHe && isSpouseRelation(r));
+  const eventDateLabel = isMarriage ? 'Ngày kết hôn' : 'Ngày phát sinh quan hệ';
+  const birthDay = isValidDateInput(ngayGioSinh, true) ? ngayGioSinh.slice(0, 10) : '';
+  const eventDate = isLockedToBirth ? birthDay : ngayPhatSinh;
+
   // Thêm vợ hoặc chồng: chọn sẵn giới tính khác với thành viên cũ, người dùng vẫn đổi được
   const spouseGender =
     !anchorDisabled && !isChildRelation && selectedOldMember
@@ -320,7 +329,7 @@ export const AdmitMemberPage: React.FC = () => {
     setStaleAnchorId(null);
     setHoTen('');
     setGioiTinh(spouseGender ?? 'Nam');
-    setNgayPhatSinh(todayIso());
+    setNgayPhatSinh('');
     setNgayGioSinh(`${todayIso()}T08:00`);
     setDiaChi('');
     setMaQueQuan(catalogs.queQuan[0]?.maQueQuan ?? '');
@@ -360,7 +369,10 @@ export const AdmitMemberPage: React.FC = () => {
     setHoTen(member.hoTen);
     setGioiTinh(member.gioiTinh);
     setNgayGioSinh(member.ngayGioSinh.slice(0, 16));
-    setNgayPhatSinh(member.ngayPhatSinh.slice(0, 10));
+    // Ngày đang khóa theo ngày sinh thì không giữ lại, để đổi sang Vợ/Chồng là ô trống
+    setNgayPhatSinh(
+      eventFollowsBirth(member.maLoaiQuanHe) ? '' : member.ngayPhatSinh.slice(0, 10)
+    );
     setMaQueQuan(member.maQueQuan);
     setMaNgheNghiep(member.maNgheNghiep);
     setDiaChi(member.diaChi);
@@ -409,7 +421,9 @@ export const AdmitMemberPage: React.FC = () => {
           : undefined,
       hoTen: requireText(hoTen, 'họ và tên'),
       ngayGioSinh: checkDate(ngayGioSinh, 'ngày giờ sinh', true),
-      ngayPhatSinh: checkDate(ngayPhatSinh, 'ngày phát sinh quan hệ'),
+      ngayPhatSinh: isLockedToBirth
+        ? undefined
+        : checkDate(ngayPhatSinh, eventDateLabel.toLocaleLowerCase('vi')),
     });
     setFieldErrors(problems);
     setFeedback(null);
@@ -421,7 +435,7 @@ export const AdmitMemberPage: React.FC = () => {
       maThanhVienCu: anchorDisabled ? null : maThanhVienCu || null,
       maLoaiQuanHe: anchorDisabled ? null : maLoaiQuanHe || null,
       maChaMeConLai: isChildRelation ? maChaMeConLai || null : undefined,
-      ngayPhatSinh,
+      ngayPhatSinh: eventDate,
       hoTen,
       gioiTinh,
       ngayGioSinh,
@@ -471,6 +485,7 @@ export const AdmitMemberPage: React.FC = () => {
     setListQuery('');
     if (res.data) paged.reveal(res.data.maThanhVien);
     setHoTen('');
+    setNgayPhatSinh('');
     setDiaChi('');
     focusFirstField(formCardRef.current);
   };
@@ -669,8 +684,17 @@ export const AdmitMemberPage: React.FC = () => {
                 </select>
               </Field>
 
-              <Field label="Ngày phát sinh quan hệ" required error={fieldErrors.ngayPhatSinh}>
-                <DateInput value={ngayPhatSinh} onChange={setNgayPhatSinh} />
+              <Field
+                label={eventDateLabel}
+                required={!isLockedToBirth}
+                error={fieldErrors.ngayPhatSinh}
+                hint={isLockedToBirth && 'Tự lấy theo ngày sinh'}
+              >
+                <DateInput
+                  value={eventDate}
+                  onChange={setNgayPhatSinh}
+                  disabled={isLockedToBirth}
+                />
               </Field>
 
               <Field label="Đời (tự tính)">
@@ -720,16 +744,7 @@ export const AdmitMemberPage: React.FC = () => {
               </Field>
 
               <Field label="Ngày giờ sinh" required error={fieldErrors.ngayGioSinh}>
-                <DateInput
-                  withTime
-                  value={ngayGioSinh}
-                  onChange={(value) => {
-                    setNgayGioSinh(value);
-                    if (!editingMemberId && isChildRelation && isValidDateInput(value, true)) {
-                      setNgayPhatSinh(value.slice(0, 10));
-                    }
-                  }}
-                />
+                <DateInput withTime value={ngayGioSinh} onChange={setNgayGioSinh} />
               </Field>
 
               <Field label="Quê quán" required error={fieldErrors.maQueQuan}>

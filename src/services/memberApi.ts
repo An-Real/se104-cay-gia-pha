@@ -42,7 +42,7 @@ const FIELD_LABELS: Record<string, string> = {
   hoTen: 'Họ và tên',
   gioiTinh: 'Giới tính',
   ngayGioSinh: 'Ngày giờ sinh',
-  ngayPhatSinh: 'Ngày phát sinh quan hệ',
+  ngayPhatSinh: 'Ngày phát sinh quan hệ hoặc ngày kết hôn',
   maQueQuan: 'Quê quán',
   maNgheNghiep: 'Nghề nghiệp',
   diaChi: 'Địa chỉ',
