@@ -482,7 +482,7 @@ export const AdmitMemberPage: React.FC = () => {
     }
     setFeedback({ type: 'success', message: res.message });
     setEditingMemberId(null);
-    setListQuery('');
+    resetFilters();
     if (res.data) paged.reveal(res.data.maThanhVien);
     setHoTen('');
     setNgayPhatSinh('');
@@ -492,15 +492,39 @@ export const AdmitMemberPage: React.FC = () => {
 
   // Cây lớn có hàng nghìn hồ sơ: chỉ dựng một trang bảng, và chỉ dựng lại danh sách chọn khi dữ liệu đổi
   const [listQuery, setListQuery] = useState('');
+  const [filterDoi, setFilterDoi] = useState('all');
+  const [filterTrangThai, setFilterTrangThai] = useState('all');
+  const maxDoi = useMemo(
+    () => membersInTree.reduce((max, m) => Math.max(max, m.doi), 1),
+    [membersInTree]
+  );
+  // Chuyển sang cây ít đời hơn thì đời đang chọn không còn, coi như không lọc
+  const shownDoi = Number(filterDoi) > maxDoi ? 'all' : filterDoi;
+  const filtering = Boolean(listQuery.trim()) || shownDoi !== 'all' || filterTrangThai !== 'all';
   const matchedMembers = useMemo(() => {
     const query = foldText(listQuery);
-    const newestFirst = [...membersInTree].reverse();
-    if (!query) return newestFirst;
-    return newestFirst.filter(
-      (m) => foldText(m.hoTen).includes(query) || m.maThanhVien.toLowerCase().includes(query)
-    );
-  }, [membersInTree, listQuery]);
-  const paged = usePaged('tiep-nhan', matchedMembers, memberId, `${selectedTreeId}|${listQuery}`);
+    return [...membersInTree]
+      .reverse()
+      .filter(
+        (m) =>
+          (!query ||
+            foldText(m.hoTen).includes(query) ||
+            m.maThanhVien.toLowerCase().includes(query)) &&
+          (shownDoi === 'all' || m.doi === Number(shownDoi)) &&
+          (filterTrangThai === 'all' || m.trangThai === filterTrangThai)
+      );
+  }, [membersInTree, listQuery, shownDoi, filterTrangThai]);
+  const resetFilters = () => {
+    setListQuery('');
+    setFilterDoi('all');
+    setFilterTrangThai('all');
+  };
+  const paged = usePaged(
+    'tiep-nhan',
+    matchedMembers,
+    memberId,
+    `${selectedTreeId}|${listQuery}|${shownDoi}|${filterTrangThai}`
+  );
   const anchorOptions = useMemo(
     () =>
       availableAnchors.map((m) => (
@@ -797,19 +821,12 @@ export const AdmitMemberPage: React.FC = () => {
       </div>
 
       <HeritageCard
-        className="mt-6"
-        title="Danh sách thành viên"
-        subtitle={isSyncing ? 'Đang tải danh sách thành viên...' : undefined}
-        badge={
-          listQuery.trim()
-            ? `${matchedMembers.length}/${membersInTree.length} thành viên`
-            : `${membersInTree.length} thành viên`
-        }
-        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
-        bodyClassName="p-0"
+        className="no-print my-6"
+        title="Bộ lọc thành viên"
+        headerRight={<ResetFilterButton onClick={resetFilters} />}
       >
-        <div className="px-5 py-4">
-          <Field label="Họ tên hoặc mã thành viên" className="w-full sm:w-72">
+        <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap">
+          <Field label="Họ tên hoặc mã thành viên" className="col-span-2 sm:w-72">
             <input
               type="search"
               value={listQuery}
@@ -818,7 +835,44 @@ export const AdmitMemberPage: React.FC = () => {
               className="heritage-input"
             />
           </Field>
+          <Field label="Đời" className="min-w-0 sm:w-44">
+            <select
+              value={shownDoi}
+              onChange={(e) => setFilterDoi(e.target.value)}
+              className="heritage-input"
+            >
+              <option value="all">Tất cả ({maxDoi} đời)</option>
+              {Array.from({ length: maxDoi }, (_, i) => i + 1).map((d) => (
+                <option key={d} value={d}>
+                  Đời {d}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Trạng thái" className="min-w-0 sm:w-44">
+            <select
+              value={filterTrangThai}
+              onChange={(e) => setFilterTrangThai(e.target.value)}
+              className="heritage-input"
+            >
+              <option value="all">Tất cả</option>
+              <option value="Còn sống">Còn sống</option>
+              <option value="Đã mất">Đã mất</option>
+            </select>
+          </Field>
         </div>
+      </HeritageCard>
+
+      <HeritageCard
+        title="Danh sách thành viên"
+        subtitle={isSyncing ? 'Đang tải danh sách thành viên...' : undefined}
+        badge={
+          filtering
+            ? `${matchedMembers.length}/${membersInTree.length} thành viên`
+            : `${membersInTree.length} thành viên`
+        }
+        bodyClassName="p-0"
+      >
         <div className="table-scroll">
           <table className="archival-table">
             <thead>
@@ -840,7 +894,7 @@ export const AdmitMemberPage: React.FC = () => {
                 <tr>
                   <td colSpan={10} className="cell-empty">
                     {membersInTree.length > 0
-                      ? 'Không có thành viên nào khớp với họ tên hoặc mã đang tìm.'
+                      ? 'Không có thành viên nào khớp với bộ lọc đang chọn.'
                       : isSyncing
                         ? 'Đang tải danh sách thành viên...'
                         : 'Cây gia phả này chưa có thành viên nào.'}

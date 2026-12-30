@@ -276,9 +276,8 @@ export const AchievementPage: React.FC = () => {
       </div>
 
       <HeritageCard
-        className="mt-6"
-        title="Thành tích đã ghi nhận"
-        badge={`${filteredAchievements.length}/${treeAchievements.length} thành tích`}
+        className="no-print my-6"
+        title="Bộ lọc thành tích"
         headerRight={
           <ResetFilterButton
             onClick={() => {
@@ -287,9 +286,8 @@ export const AchievementPage: React.FC = () => {
             }}
           />
         }
-        bodyClassName="p-0"
       >
-        <div className="flex flex-wrap items-end gap-4 px-5 py-4">
+        <div className="flex flex-wrap items-end gap-4">
           <Field label="Loại thành tích" className="w-full sm:w-72">
             <select
               className="heritage-input"
@@ -319,6 +317,13 @@ export const AchievementPage: React.FC = () => {
             </select>
           </Field>
         </div>
+      </HeritageCard>
+
+      <HeritageCard
+        title="Thành tích đã ghi nhận"
+        badge={`${filteredAchievements.length}/${treeAchievements.length} thành tích`}
+        bodyClassName="p-0"
+      >
         <div className="table-scroll">
           <table className="archival-table">
             <thead>

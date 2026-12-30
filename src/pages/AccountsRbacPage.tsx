@@ -289,7 +289,22 @@ export const AccountsRbacPage: React.FC = () => {
         />
       )}
 
-      {/* Accounts Table */}
+      <HeritageCard
+        className="no-print mb-6"
+        title="Bộ lọc tài khoản"
+        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
+      >
+        <Field label="Tên đăng nhập hoặc tên hiển thị" className="w-full sm:w-72">
+          <input
+            type="search"
+            value={listQuery}
+            onChange={(e) => setListQuery(e.target.value)}
+            placeholder="Ví dụ: khanh linh"
+            className="heritage-input"
+          />
+        </Field>
+      </HeritageCard>
+
       <HeritageCard
         className="mb-6"
         title="Danh sách tài khoản"
@@ -298,20 +313,8 @@ export const AccountsRbacPage: React.FC = () => {
             ? `${matchedAccounts.length}/${accounts.length} tài khoản`
             : `${accounts.length} tài khoản`
         }
-        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
         bodyClassName="p-0"
       >
-        <div className="px-5 py-4">
-          <Field label="Tên đăng nhập hoặc tên hiển thị" className="w-full sm:w-72">
-            <input
-              type="search"
-              value={listQuery}
-              onChange={(e) => setListQuery(e.target.value)}
-              placeholder="Ví dụ: khanh linh"
-              className="heritage-input"
-            />
-          </Field>
-        </div>
         <div className="table-scroll">
           <table className="archival-table">
             <thead>

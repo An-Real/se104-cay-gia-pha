@@ -358,27 +358,30 @@ export const RecordDeathPage: React.FC = () => {
       </div>
 
       <HeritageCard
-        className="mt-6"
+        className="no-print my-6"
+        title="Bộ lọc hồ sơ kết thúc"
+        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
+      >
+        <Field label="Họ tên hoặc mã" className="w-full sm:w-72">
+          <input
+            type="search"
+            value={listQuery}
+            onChange={(e) => setListQuery(e.target.value)}
+            placeholder="Ví dụ: khanh linh"
+            className="heritage-input"
+          />
+        </Field>
+      </HeritageCard>
+
+      <HeritageCard
         title="Hồ sơ kết thúc và lịch giỗ đã tạo"
         badge={
           listQuery.trim()
             ? `${matchedDeaths.length}/${treeDeaths.length} hồ sơ`
             : `${treeDeaths.length} hồ sơ`
         }
-        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
         bodyClassName="p-0"
       >
-        <div className="px-5 py-4">
-          <Field label="Họ tên hoặc mã" className="w-full sm:w-72">
-            <input
-              type="search"
-              value={listQuery}
-              onChange={(e) => setListQuery(e.target.value)}
-              placeholder="Ví dụ: khanh linh"
-              className="heritage-input"
-            />
-          </Field>
-        </div>
         <div className="table-scroll">
           <table className="archival-table">
             <thead>

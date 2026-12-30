@@ -215,6 +215,8 @@ Màn Tra cứu thành viên còn sót ô "Số dòng mỗi trang" (10, 20, 50, 1
 
 Nút In thừa, gặp sau đợt 9: màn Danh mục và màn Tra cứu xưng hô có nút In nhưng không ai cần in. Đã bỏ nút và bản in của hai màn này; báo cáo năm, thu chi, phả đồ, tra cứu thành viên, hồ sơ và lịch sự kiện vẫn in được.
 
+Bộ lọc nằm hai kiểu, gặp sau đợt 9: Tra cứu, Lịch sự kiện, Thu chi có khung lọc riêng còn Tiếp nhận, Thành tích, Kết thúc, Tài khoản để ô lọc trong khung bảng; nút "Làm mới bộ lọc" ở Thu chi lại nằm cùng hàng ô lọc. Đã cho mọi màn có khung lọc riêng phía trên bảng, nút làm mới ở góc phải tiêu đề khung. Màn Tiếp nhận có thêm ô lọc Đời và Trạng thái.
+
 In phả đồ không ra hình cây, gặp sau đợt 9: bấm In ở màn Phả đồ thì ra bảng danh sách thành viên. Đã đổi thành hình cả cây trên một trang giấy nằm ngang (`PrintTreeSheet`), tự thu nhỏ theo khổ giấy; cây đông người thì chọn khổ A3 trở lên khi in. Danh sách thành viên vẫn in được ở màn Tra cứu.
 
 Vai trong cây khó hiểu và trùng tên với nhóm quyền của hệ thống, gặp sau đợt 9: "Khách", "Thành viên" vừa là vai trong cây vừa là nhóm tài khoản, thủ quỹ lại sửa được cả hồ sơ, và chủ cây vắng thì không ai quản lý được cây. Đã đổi thành ba vai Thành viên cây (chỉ xem), Thủ quỹ cây (xem, ghi thu chi), Quản trị viên cây (như chủ cây, trừ xóa cây và gỡ chủ cây).

@@ -878,7 +878,18 @@ export const ClanFundPage: React.FC = () => {
       )}
 
       {/* Kỳ xem đổi cả dòng tổng, danh sách lẫn biểu đồ; loại phiếu lọc danh sách và biểu đồ thu chi, còn số dư luôn tính đủ thu lẫn chi */}
-      <HeritageCard className="mb-6" title="Bộ lọc sổ quỹ">
+      <HeritageCard
+        className="mb-6"
+        title="Bộ lọc sổ quỹ"
+        headerRight={
+          <ResetFilterButton
+            onClick={() => {
+              setPeriod(ALL_TIME);
+              setLedgerFilter('all');
+            }}
+          />
+        }
+      >
         <div className="flex flex-wrap items-start gap-3">
           <PeriodPicker
             value={period}
@@ -898,13 +909,6 @@ export const ClanFundPage: React.FC = () => {
               ))}
             </select>
           </Field>
-          <ResetFilterButton
-            className="ml-auto mt-[1.6rem]"
-            onClick={() => {
-              setPeriod(ALL_TIME);
-              setLedgerFilter('all');
-            }}
-          />
         </div>
       </HeritageCard>
 
