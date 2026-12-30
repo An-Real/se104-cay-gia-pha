@@ -493,6 +493,11 @@
   size: A4;
   margin: 1.5cm;
 }
+/* Phả đồ in giấy nằm ngang; không ghi khổ để người in chọn được A3 trở lên cho cây đông người */
+@page pha-do {
+  size: landscape;
+  margin: 1cm;
+}
 
 @media print {
   html {
@@ -510,6 +515,14 @@
 
   .print-sheet {
     font-size: 10.5pt;
+  }
+  .print-tree {
+    page: pha-do;
+  }
+  .print-tree svg {
+    display: block;
+    width: 100%;
+    height: auto;
   }
   .print-sheet + .print-sheet {
     break-before: page;

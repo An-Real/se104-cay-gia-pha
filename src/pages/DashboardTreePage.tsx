@@ -5,7 +5,6 @@ import {
   computeLineageIds,
   deriveGraphStats,
   findUnrenderedSpouseLinks,
-  type TreeNodeUnit,
 } from '../utils/treeGraph';
 import {
   COMPACT_METRICS,
@@ -32,7 +31,7 @@ import {
 import { useGenealogy } from '../store/GenealogyContext';
 import type { ThanhVien } from '../types/models';
 import { foldText, formatDateVN, formatVND, getYearFromIso, todayIso } from '../utils/format';
-import { PrintSheet } from '../components/ui/PrintSheet';
+import { PrintTreeSheet } from '../components/PrintTreeSheet';
 import { MemberProfileDrawer } from '../components/MemberProfileDrawer';
 import {
   daysUntilSolarDate,
@@ -732,19 +731,17 @@ export const DashboardTreePage: React.FC = () => {
     setSelectedMemberId(m.maThanhVien);
   }, []);
 
-  /** Các dòng của bản in: mỗi thành viên trong dòng họ một dòng, con đứng ngay dưới cha mẹ. */
-  const printRows = (units: TreeNodeUnit[]): TreeNodeUnit[] =>
-    units.flatMap((unit) => [unit, ...printRows(unit.children)]);
-  const withLifespan = (m: ThanhVien) => {
-    const death = deathByMemberId.get(m.maThanhVien);
-    const end = death
-      ? getYearFromIso(death.ngayGioMat)
-      : m.trangThai === 'Đã mất'
-        ? 'đã mất'
-        : 'nay';
-    const birth = getYearFromIso(m.ngayGioSinh);
-    return birth ? `${m.hoTen} (${birth} – ${end})` : m.hoTen;
-  };
+  /** Năm sinh, năm mất trên bản in; người ngoài họ không được biết năm sinh của người còn sống */
+  const printLifespan = useCallback(
+    (m: ThanhVien) => {
+      const birth = getYearFromIso(m.ngayGioSinh);
+      if (!birth) return m.trangThai;
+      if (m.trangThai !== 'Đã mất') return `${birth} – nay`;
+      const death = deathByMemberId.get(m.maThanhVien);
+      return `${birth} – ${(death && getYearFromIso(death.ngayGioMat)) || 'đã mất'}`;
+    },
+    [deathByMemberId]
+  );
 
   const renderUnit = (layout: UnitLayout): React.ReactNode => {
     const { primary } = layout.unit;
@@ -857,37 +854,14 @@ export const DashboardTreePage: React.FC = () => {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col bg-page lg:h-[calc(100dvh-3.5rem)] lg:min-h-[36rem] lg:flex-none">
-      {!selectedMemberId && (
-        <PrintSheet
-          title="PHẢ ĐỒ HUYẾT THỐNG"
-          subtitle={activeTree?.tenCayGiaPha}
-          criteria={[
-            `${effectiveStats.total} thành viên, ${effectiveStats.generations} đời. Ngày in: ${formatDateVN(todayIso())}`,
-          ]}
-        >
-          <table className="print-table">
-            <thead>
-              <tr>
-                <th style={{ width: '9%' }}>Đời</th>
-                <th>Thành viên</th>
-                <th style={{ width: '40%' }}>Vợ, chồng</th>
-              </tr>
-            </thead>
-            <tbody>
-              {printRows(treeUnits).map(({ primary, spouses }) => (
-                <tr key={primary.maThanhVien}>
-                  <td style={{ textAlign: 'center' }}>{primary.doi}</td>
-                  <td>
-                    <div style={{ marginLeft: `${(primary.doi - 1) * 14}pt` }}>
-                      {withLifespan(primary)}
-                    </div>
-                  </td>
-                  <td>{spouses.map(withLifespan).join('; ')}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </PrintSheet>
+      {!selectedMemberId && treeUnits.length > 0 && (
+        <PrintTreeSheet
+          treeName={activeTree?.tenCayGiaPha}
+          summary={`${effectiveStats.total} thành viên, ${effectiveStats.generations} đời. Thẻ nền xám: đã mất. Ngày in: ${formatDateVN(todayIso())}`}
+          units={treeUnits}
+          links={graphLinks}
+          lifespanOf={printLifespan}
+        />
       )}
       {graphError && !errorHidden && (
         <div className="px-5 pt-4 sm:px-7 [&>div]:mb-0">
@@ -939,7 +913,7 @@ export const DashboardTreePage: React.FC = () => {
               Tra cứu xưng hô
             </SecondaryButton>
           )}
-          <PrintButton onClick={() => window.print()} />
+          <PrintButton onClick={() => window.print()} disabled={treeUnits.length === 0} />
           {canWrite('tiep-nhan') && (
             <AddButton onClick={() => navigate('tiep-nhan')}>Thêm thành viên</AddButton>
           )}
