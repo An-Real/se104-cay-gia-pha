@@ -218,7 +218,7 @@ export const RecordDeathPage: React.FC = () => {
                 icon={<CalendarHeart className="h-4 w-4" />}
                 onClick={() => navigate('su-kien')}
               >
-                Xem lịch giỗ
+                Xem lịch sự kiện
               </SecondaryButton>
             )}
             {canWrite('quy-dong-ho') && (

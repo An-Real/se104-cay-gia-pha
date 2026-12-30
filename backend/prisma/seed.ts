@@ -175,7 +175,7 @@ async function main() {
       { maChucNang: 'tiep-nhan', tenChucNang: 'Tiếp nhận thành viên', tenManHinhTuongUng: 'Tiếp nhận thành viên', bieuMau: 'BM1', nhomMenu: 'ho-so' },
       { maChucNang: 'thanh-tich', tenChucNang: 'Ghi nhận thành tích', tenManHinhTuongUng: 'Ghi nhận thành tích', bieuMau: 'BM2', nhomMenu: 'ho-so' },
       { maChucNang: 'ket-thuc', tenChucNang: 'Ghi nhận kết thúc', tenManHinhTuongUng: 'Ghi nhận kết thúc', bieuMau: 'BM4', nhomMenu: 'ho-so' },
-      { maChucNang: 'su-kien', tenChucNang: 'Lịch giỗ ÂL & Mừng thọ', tenManHinhTuongUng: 'Lịch giỗ & Mừng thọ', bieuMau: 'BM7', nhomMenu: 'van-hoa-quy' },
+      { maChucNang: 'su-kien', tenChucNang: 'Lịch sự kiện', tenManHinhTuongUng: 'Lịch sự kiện', bieuMau: 'BM7', nhomMenu: 'van-hoa-quy' },
       { maChucNang: 'quy-dong-ho', tenChucNang: 'Thu chi quỹ dòng họ', tenManHinhTuongUng: 'Thu chi quỹ dòng họ', bieuMau: 'BM8', nhomMenu: 'van-hoa-quy' },
       { maChucNang: 'tra-cuu', tenChucNang: 'Tra cứu thành viên', tenManHinhTuongUng: 'Tra cứu thành viên', bieuMau: 'BM3', nhomMenu: 'tra-cuu' },
       { maChucNang: 'xung-ho', tenChucNang: 'Tra cứu quan hệ & xưng hô', tenManHinhTuongUng: 'Tra cứu quan hệ & xưng hô', bieuMau: 'BM9', nhomMenu: 'tra-cuu' },

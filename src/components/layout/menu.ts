@@ -33,7 +33,7 @@ export const MENU_ITEMS: Record<ScreenId, { icon: LucideIcon; label: string }> =
   'tiep-nhan': { icon: UserPlus, label: 'Tiếp nhận thành viên' },
   'thanh-tich': { icon: Award, label: 'Ghi nhận thành tích' },
   'ket-thuc': { icon: Flower2, label: 'Ghi nhận kết thúc' },
-  'su-kien': { icon: CalendarHeart, label: 'Lịch giỗ, mừng thọ' },
+  'su-kien': { icon: CalendarHeart, label: 'Lịch sự kiện' },
   'quy-dong-ho': { icon: Wallet, label: 'Thu chi quỹ dòng họ' },
   'tra-cuu': { icon: Search, label: 'Tra cứu thành viên' },
   'xung-ho': { icon: GitCompareArrows, label: 'Tra cứu xưng hô' },

@@ -318,7 +318,7 @@ export const EventsAnniversaryPage: React.FC = () => {
   return (
     <div>
       <PrintSheet
-        title="LỊCH GIỖ & SỰ KIỆN DÒNG HỌ"
+        title="LỊCH SỰ KIỆN DÒNG HỌ"
         subtitle={activeTree?.tenCayGiaPha}
         criteria={[
           [
@@ -368,7 +368,7 @@ export const EventsAnniversaryPage: React.FC = () => {
         </p>
       </PrintSheet>
       <PageHeader
-        title="Lịch giỗ và mừng thọ"
+        title="Lịch sự kiện"
         actions={
           <>
             {SHOW_LONGEVITY_SCAN && editable && (
@@ -557,7 +557,7 @@ export const EventsAnniversaryPage: React.FC = () => {
         title={
           onlyUpcoming
             ? `Lễ giỗ trong ${reminderDays} ngày tới`
-            : `Lịch giỗ và sự kiện năm ${filterYear}`
+            : `Lịch sự kiện năm ${filterYear}`
         }
         badge={`${events.length} sự kiện`}
         bodyClassName="p-0"
@@ -579,7 +579,7 @@ export const EventsAnniversaryPage: React.FC = () => {
               {loading && events.length === 0 ? (
                 <tr>
                   <td colSpan={editable ? 7 : 6} className="cell-empty">
-                    Đang tải lịch giỗ và sự kiện dòng họ...
+                    Đang tải lịch sự kiện...
                   </td>
                 </tr>
               ) : events.length === 0 ? (

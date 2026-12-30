@@ -28,7 +28,7 @@ import { ShortcutsDialog } from './ShortcutsDialog';
 const MOBILE_TABS: Array<{ id: ScreenId; label: string; icon: React.ReactNode }> = [
   { id: 'dashboard', label: 'Phả đồ', icon: <Network className="h-4 w-4" /> },
   { id: 'tiep-nhan', label: 'Tiếp nhận', icon: <UserPlus className="h-4 w-4" /> },
-  { id: 'su-kien', label: 'Lịch giỗ', icon: <CalendarHeart className="h-4 w-4" /> },
+  { id: 'su-kien', label: 'Sự kiện', icon: <CalendarHeart className="h-4 w-4" /> },
   { id: 'quy-dong-ho', label: 'Quỹ họ', icon: <Wallet className="h-4 w-4" /> },
   { id: 'xung-ho', label: 'Xưng hô', icon: <GitCompareArrows className="h-4 w-4" /> },
 ];

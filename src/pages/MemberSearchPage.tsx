@@ -27,7 +27,7 @@ import { useDebouncedValue, useMemberSearch } from '../hooks/useMemberSearch';
 import { PAGE_SIZE } from '../hooks/usePaged';
 import { FeedbackDialog } from '../components/ui/Dialog';
 import { Field } from '../components/ui/Field';
-import { PagerButtons } from '../components/ui/Pager';
+import { Pager } from '../components/ui/Pager';
 import { FeedbackBanner, HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
 import {
   EditButton,
@@ -39,7 +39,6 @@ import {
 } from '../components/ui/actions';
 
 const DEBOUNCE_MS = 300;
-const PAGE_SIZES = [PAGE_SIZE, 20, 50, 100];
 
 const MAX_KEYWORD = 100;
 
@@ -66,7 +65,6 @@ export const MemberSearchPage: React.FC = () => {
   const [sortBy, setSortBy] = useEntryState<SortField>('sap-xep', 'doi');
   const [sortDir, setSortDir] = useEntryState<'asc' | 'desc'>('chieu', 'asc');
   const [page, setPage] = useEntryState('trang', 1);
-  const [pageSize, setPageSize] = useEntryState('so-dong', PAGE_SIZE);
 
   const [printRows, setPrintRows] = useState<MemberSearchItem[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -154,8 +152,8 @@ export const MemberSearchPage: React.FC = () => {
   ]);
 
   const params = useMemo<MemberSearchParams>(
-    () => ({ ...filterParams, page, pageSize }),
-    [filterParams, page, pageSize]
+    () => ({ ...filterParams, page, pageSize: PAGE_SIZE }),
+    [filterParams, page]
   );
 
   const { data, loading, error, reload } = useMemberSearch(
@@ -594,27 +592,7 @@ export const MemberSearchPage: React.FC = () => {
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
-          <div className="flex items-center gap-2 text-sm text-muted">
-            <span>Số dòng mỗi trang</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setPage(1);
-              }}
-              className="heritage-input !w-auto"
-            >
-              {PAGE_SIZES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          </div>
-          <PagerButtons page={page} pageCount={totalPages} disabled={loading} onChange={setPage} />
-        </div>
+        <Pager page={page} pageCount={totalPages} disabled={loading} onChange={setPage} />
       </HeritageCard>
 
       {openMemberId && (
