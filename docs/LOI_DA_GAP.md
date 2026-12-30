@@ -213,6 +213,8 @@ Ngày phát sinh quan hệ nhập lệch được, gặp sau đợt 9: hồ sơ 
 
 Màn Tra cứu thành viên còn sót ô "Số dòng mỗi trang" (10, 20, 50, 100), gặp sau đợt 9: các bảng khác đều cố định 10 dòng. Đã bỏ ô này, dùng chung thanh Trước, Sau. Cùng lúc, màn "Lịch giỗ và mừng thọ" đổi tên thành "Lịch sự kiện" vì màn này có cả sự kiện vui.
 
+Nút In thừa, gặp sau đợt 9: màn Danh mục và màn Tra cứu xưng hô có nút In nhưng không ai cần in. Đã bỏ nút và bản in của hai màn này; báo cáo năm, thu chi, phả đồ, tra cứu thành viên, hồ sơ và lịch sự kiện vẫn in được.
+
 Vai trong cây khó hiểu và trùng tên với nhóm quyền của hệ thống, gặp sau đợt 9: "Khách", "Thành viên" vừa là vai trong cây vừa là nhóm tài khoản, thủ quỹ lại sửa được cả hồ sơ, và chủ cây vắng thì không ai quản lý được cây. Đã đổi thành ba vai Thành viên cây (chỉ xem), Thủ quỹ cây (xem, ghi thu chi), Quản trị viên cây (như chủ cây, trừ xóa cây và gỡ chủ cây).
 
 Danh mục vừa chung vừa riêng khó hiểu, gặp sau đợt 9: bảng trộn mục "Mọi cây" với "Riêng cây này", chủ cây thấy mục chung sai mà không sửa được, còn quản trị sửa một mục chung là đổi ở mọi họ. Đã cho mỗi cây một bộ riêng đầy đủ, chép từ bộ mẫu khi tạo cây; quản trị thêm được một mục cho mọi cây đang có mà không ghi đè cây đã có. Màn hình tách thành hai tab Danh mục và Quy định.

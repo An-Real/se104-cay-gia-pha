@@ -4,17 +4,14 @@ import { useGenealogy } from '../store/GenealogyContext';
 import type { KinshipResult } from '../utils/kinship';
 import { resolveKinshipApi } from '../services/kinshipApi';
 import { useEntryState } from '../hooks/useEntryState';
-import { formatDateVN, todayIso } from '../utils/format';
-import { PrintSheet } from '../components/ui/PrintSheet';
 import { AncestralAvatar } from '../components/ui/ArchivalComponents';
 import { AncestralHallIcon } from '../components/ui/ArchivalIcons';
 import { Field, RequiredNote } from '../components/ui/Field';
 import { FeedbackBanner, HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
-import { PrintButton, SecondaryButton } from '../components/ui/actions';
+import { SecondaryButton } from '../components/ui/actions';
 
 export const KinshipLookupPage: React.FC = () => {
-  const { activeTree, activeTreeId, treeMembers, prefill, clearPrefill, navigate, canWrite } =
-    useGenealogy();
+  const { activeTreeId, treeMembers, prefill, clearPrefill, navigate, canWrite } = useGenealogy();
   const enoughMembers = treeMembers.length >= 2;
 
   const [memberAId, setMemberAId] = useEntryState(
@@ -90,10 +87,7 @@ export const KinshipLookupPage: React.FC = () => {
 
   return (
     <div>
-      <PageHeader
-        title="Tra cứu quan hệ và xưng hô"
-        actions={<PrintButton onClick={() => window.print()} disabled={!result} />}
-      />
+      <PageHeader title="Tra cứu quan hệ và xưng hô" />
       <HeritageCard
         className="mb-6"
         title="Chọn hai thành viên"
@@ -328,43 +322,6 @@ export const KinshipLookupPage: React.FC = () => {
             )}
           </HeritageCard>
         </div>
-      )}
-
-      {result && (
-        <PrintSheet title="PHIẾU TRA CỨU QUAN HỆ THÀNH VIÊN" subtitle={activeTree?.tenCayGiaPha}>
-          <table className="print-table">
-            <tbody>
-              <tr>
-                <td>
-                  Thành viên A: {result.memberA.hoTen} (đời {result.memberA.doi})
-                </td>
-                <td>
-                  Thành viên B: {result.memberB.hoTen} (đời {result.memberB.doi})
-                </td>
-              </tr>
-              <tr>
-                <td>Tổ tiên chung gần nhất: {result.lca?.hoTen ?? 'Không có'}</td>
-                <td>Đời của tổ tiên chung: {result.lcaGeneration ?? '—'}</td>
-              </tr>
-              <tr>
-                <td>Khoảng cách đời: {result.generationGap}</td>
-                <td>Nhánh quan hệ: {result.relationBranch}</td>
-              </tr>
-              <tr>
-                <td>
-                  A gọi B là: <strong>{result.aCallsB}</strong>
-                </td>
-                <td>
-                  B gọi A là: <strong>{result.bCallsA}</strong>
-                </td>
-              </tr>
-              <tr>
-                <td colSpan={2}>Kết luận: {result.relationSummary}</td>
-              </tr>
-            </tbody>
-          </table>
-          <p className="print-footer">Ngày in: {formatDateVN(todayIso())}</p>
-        </PrintSheet>
       )}
     </div>
   );

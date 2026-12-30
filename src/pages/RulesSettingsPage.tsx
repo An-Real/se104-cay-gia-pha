@@ -9,7 +9,6 @@ import { guardUnsaved } from '../utils/unsaved';
 import { useUnsaved } from '../hooks/useUnsaved';
 import { useEntryState } from '../hooks/useEntryState';
 import { usePaged } from '../hooks/usePaged';
-import { PrintSheet } from '../components/ui/PrintSheet';
 import {
   checkInteger,
   checkMoney,
@@ -30,7 +29,7 @@ import {
   StatusBadge,
   TabList,
 } from '../components/ui/Primitives';
-import { EditButton, FormActions, PrintButton } from '../components/ui/actions';
+import { EditButton, FormActions } from '../components/ui/actions';
 
 const rowId = (row: { id: string }) => row.id;
 
@@ -437,11 +436,6 @@ export const RulesSettingsPage: React.FC = () => {
   const paged = usePaged('danh-muc', rows, rowId, `${scope} ${treeId} ${activeKey}`);
   /** Loại quan hệ nằm cạnh bộ mẫu nhưng mọi cây dùng chung, sửa là đổi ở mọi cây. */
   const sharedByAll = !hasTreeItems(activeKey);
-  const ownerText = sharedByAll
-    ? 'Dùng chung cho mọi cây gia phả'
-    : inTemplates
-      ? 'Bộ mẫu, chép sang mỗi cây khi tạo'
-      : `Cây ${activeTree?.tenCayGiaPha ?? ''}`;
 
   const resetForm = () => {
     setEditingId(null);
@@ -530,39 +524,7 @@ export const RulesSettingsPage: React.FC = () => {
 
   return (
     <div>
-      <PrintSheet title={`DANH MỤC ${catalog.label.toLocaleUpperCase('vi')}`} subtitle={ownerText}>
-        <table className="print-table">
-          <thead>
-            <tr>
-              <th style={{ width: '10%' }}>STT</th>
-              <th style={{ width: '20%' }}>Mã</th>
-              <th>{catalog.nameLabel}</th>
-              {extra && <th>{extra.label}</th>}
-              {catalog.hasQuota && <th>Định mức chi</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, index) => (
-              <tr key={row.id}>
-                <td style={{ textAlign: 'center' }}>{index + 1}</td>
-                <td>{row.id}</td>
-                <td>{row.name}</td>
-                {extra && <td className="print-money">{extra.format(row.extra)}</td>}
-                {catalog.hasQuota && <td className="print-money">{row.quotaText}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </PrintSheet>
-      <PageHeader
-        title="Danh mục và quy định"
-        actions={
-          // Vẫn giữ chỗ ở tab Quy định để hai thẻ không nhảy vị trí khi bấm qua lại
-          <span className={tab === 'danh-muc' ? '' : 'invisible'}>
-            <PrintButton title="In danh mục đang chọn" onClick={() => window.print()} />
-          </span>
-        }
-      />
+      <PageHeader title="Danh mục và quy định" />
 
       {feedback && (
         <FeedbackDialog
