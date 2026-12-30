@@ -19,6 +19,7 @@ function getSeededTemplate(): string {
   const sources = [
     ...fs.readdirSync(migrationsDir).sort().map((name) => path.join(migrationsDir, name, 'migration.sql')),
     path.join(BACKEND_DIR, 'prisma/seed.ts'),
+    path.join(__dirname, 'testAccounts.ts'),
   ].filter((file) => fs.existsSync(file));
   const hash = createHash('sha256');
   for (const file of sources) hash.update(fs.readFileSync(file));
@@ -30,6 +31,7 @@ function getSeededTemplate(): string {
   const run = (...args: string[]) => execFileSync(process.execPath, args, { cwd: BACKEND_DIR, env });
   run('node_modules/prisma/build/index.js', 'migrate', 'deploy');
   run('--import', 'tsx', 'prisma/seed.ts');
+  run('--import', 'tsx', 'tests/helpers/testAccounts.ts');
   fs.renameSync(building, template);
   return template;
 }

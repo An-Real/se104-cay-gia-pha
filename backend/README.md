@@ -67,8 +67,8 @@ Mọi endpoint đều trả về JSON thống nhất:
 
 ## Tài khoản mẫu sau khi seed (mật khẩu: `123456`)
 
-- `admin` (`NQ_ADMIN`) — Nguyễn Minh An (Trưởng ban quản trị)
-- `thuquy_lan` (`NQ_ADMIN`) — Trần Thị Ngọc Lan (Thủ quỹ)
-- `thanhvien_hung` (`NQ_MEMBER`) — Nguyễn Gia Hưng (Thành viên Đời 4)
-- `khach_xem` (`NQ_GUEST`) — Khách tra cứu công khai
+- `admin` (`NQ_ADMIN`) — Nguyễn Minh An, chủ cây Nguyễn Tộc
+- `thuquy_lan` (`NQ_MEMBER`) — Trần Thị Ngọc Lan, Thủ quỹ cây của cây Nguyễn Tộc
+- `thanhvien_hung` (`NQ_MEMBER`) — Nguyễn Gia Hưng, Thành viên cây của cây Nguyễn Tộc
 - `baoquoc_locked` (`NQ_MEMBER`, trạng thái `Khóa`) — Dùng kiểm thử khóa tài khoản
+- `dinh_nam` (`NQ_MEMBER`) — Đinh Hoàng Nam, chủ cây Đinh Tộc riêng, không thuộc cây Nguyễn Tộc

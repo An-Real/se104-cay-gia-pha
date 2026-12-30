@@ -55,7 +55,7 @@ test('G02: lịch sự kiện của một năm chỉ có sự kiện và lễ gi
   for (const year of [2025, 2026, 2027]) {
     const events = await eventsOf(year);
     assert.ok(events.every((ev) => ev.displaySolarDate.startsWith(`${year}-`)));
-    assert.equal(events.filter((ev) => ev.loaiSuKien === 'Giỗ').length, 3);
+    assert.equal(events.filter((ev) => ev.loaiSuKien === 'Giỗ').length, year === 2027 ? 4 : 3);
     assert.equal(
       events.some((ev) => ev.maSuKien === 'SK005'),
       year === 2026

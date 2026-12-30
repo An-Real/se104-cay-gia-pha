@@ -182,15 +182,15 @@ test('F07: mỗi thành tích chỉ được thưởng một lần, thành tích
   const both = await Promise.all([1, 2].map(() => call('POST', url, { ...reward, achievementId: 'TT001' })));
   assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
   const paid = both.find((r) => r.status === 201)!;
-  assert.equal(paid.data.maPhieuChi, 'PC005');
+  assert.equal(paid.data.maPhieuChi, 'PC006');
 
   const blocked = await call('DELETE', `${TREE}/achievements/TT001`);
   assert.equal(blocked.status, 409);
-  assert.match(blocked.message, /PC005/);
+  assert.match(blocked.message, /PC006/);
   const moved = { maThanhVien: 'TV016', maLoaiThanhTich: own('LTT02'), ngayPhatSinh: '2022-04-15' };
   assert.equal((await call('PUT', `${TREE}/achievements/TT001`, moved)).status, 409);
 
-  assert.equal((await call('DELETE', `${url}/PC005`)).status, 200);
+  assert.equal((await call('DELETE', `${url}/PC006`)).status, 200);
   await assert.rejects(
     ctx.prisma.phieuChiQuy.update({ where: { maPhieuChi: 'PC003' }, data: { maGhiNhan: 'TT002' } }),
     /Unique constraint/
