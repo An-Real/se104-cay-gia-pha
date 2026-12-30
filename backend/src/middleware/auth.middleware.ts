@@ -3,6 +3,8 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import {
+  canEditFund,
+  canEditSharedRules,
   canEditTree,
   canViewFund,
   canWriteFunction,
@@ -129,6 +131,15 @@ export function requireWritePermission(maChucNang: string) {
   };
 }
 
+/** Sửa danh mục chung và tham số: chỉ quản trị viên. */
+export function requireSharedRules(req: Request, res: Response, next: NextFunction): void {
+  if (!req.auth || !canEditSharedRules(req.auth)) {
+    sendError(res, 'Danh mục chung và tham số áp dụng cho mọi cây nên chỉ quản trị viên sửa được.', 403);
+    return;
+  }
+  next();
+}
+
 async function resolveTree(req: Request) {
   const select = { maCayGiaPha: true, congKhai: true, tenCayGiaPha: true } as const;
   if (req.params.treeId) {
@@ -187,7 +198,13 @@ export const requireFundView = requireTree(
   (name) => `Sổ quỹ của cây "${name}" chỉ dành cho người trong họ và người được sửa cây.`
 );
 
-/** Thêm, sửa, xóa dữ liệu trong cây: chủ cây hoặc người được mời với quyền Sửa. */
+/** Lập, sửa, xóa phiếu thu chi: chủ cây và thủ quỹ. */
+export const requireFundWrite = requireTree(
+  canEditFund,
+  (name) => `Chỉ chủ cây và thủ quỹ của "${name}" lập, sửa, xóa được phiếu thu chi.`
+);
+
+/** Thêm, sửa, xóa dữ liệu trong cây: chủ cây, người được mời với quyền Sửa hoặc Thủ quỹ. */
 export const requireTreeAccess = requireTree(
   canEditTree,
   (name) => `Bạn chỉ được xem cây gia phả "${name}", không được sửa.`
@@ -198,21 +215,6 @@ export const requireTreeOwner = requireTree(
   (access) => access.quyen === 'Chủ sở hữu',
   (name) => `Chỉ chủ cây "${name}" mới được thực hiện thao tác này.`
 );
-
-/** Lập phiếu quỹ cần biết người lập là ai: người được gắn trong cây này, hoặc trong hồ sơ tài khoản. */
-export function requireLinkedMember(req: Request, res: Response, next: NextFunction): void {
-  const memberId = (res.locals.access as TreeAccess | undefined)?.maThanhVien ?? req.auth?.maThanhVien;
-  if (!memberId) {
-    sendError(
-      res,
-      'Chưa biết bạn là ai trong cây để ghi tên thủ quỹ. Chủ cây chọn mục "Tôi là" hoặc gắn thành viên cho bạn ở phần Chia sẻ của màn Quản lý đa phả hệ.',
-      403
-    );
-    return;
-  }
-  res.locals.actorMemberId = memberId;
-  next();
-}
 
 /** Các màn hình có danh sách chọn thành viên hoặc hiển thị hồ sơ thành viên. */
 export const requireMemberView = requireAnyPermission(

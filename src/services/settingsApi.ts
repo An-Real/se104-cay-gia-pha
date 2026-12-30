@@ -3,10 +3,15 @@ import type { CatalogKey } from '../store/GenealogyContext';
 import { requestJson } from './memberApi';
 
 export type SettingsData = Pick<GenealogyDatabase, 'loaiQuanHe' | 'queQuan' | 'ngheNghiep' | 'loaiThanhTich' | 'nguyenNhanMat' | 'diaDiemMaiTang' | 'mocTuoiMungTho' | 'loaiThuChi' | 'thamSo'>;
-export const fetchSettingsApi = (signal?: AbortSignal) => requestJson<SettingsData>('/settings', { signal });
-export const saveCatalogApi = (catalog: CatalogKey, payload: Record<string, unknown>, id?: string) =>
-  requestJson<Record<string, unknown>>(`/settings/catalogs/${catalog}${id ? `/${encodeURIComponent(id)}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
-export const deleteCatalogApi = (catalog: CatalogKey, id: string) =>
-  requestJson(`/settings/catalogs/${catalog}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+/** `openTreeId`: cây công khai của người khác đang mở, nếu có. */
+export const fetchSettingsApi = (openTreeId: string | null, signal?: AbortSignal) =>
+  requestJson<SettingsData>(`/settings${openTreeId ? `?tree=${encodeURIComponent(openTreeId)}` : ''}`, { signal });
+/** `treeId` là cây sở hữu mục riêng, null là mục chung. */
+const catalogPath = (treeId: string | null, catalog: CatalogKey, id?: string) =>
+  `${treeId ? `/trees/${encodeURIComponent(treeId)}` : '/settings'}/catalogs/${catalog}${id ? `/${encodeURIComponent(id)}` : ''}`;
+export const saveCatalogApi = (treeId: string | null, catalog: CatalogKey, payload: Record<string, unknown>, id?: string) =>
+  requestJson<Record<string, unknown>>(catalogPath(treeId, catalog, id), { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+export const deleteCatalogApi = (treeId: string | null, catalog: CatalogKey, id: string) =>
+  requestJson(catalogPath(treeId, catalog, id), { method: 'DELETE' });
 export const updateParamsApi = (values: Partial<Record<ThamSo['tenThamSo'], number>>) =>
   requestJson<ThamSo[]>('/settings/params', { method: 'PUT', body: JSON.stringify(values) });

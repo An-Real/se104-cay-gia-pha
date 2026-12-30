@@ -4,8 +4,10 @@ import type { ThamSo } from '../types/models';
 import { formatDateVN, formatVND } from '../utils/format';
 import { isRewardReason } from '../utils/fundReasons';
 import { focusFirstField, revealForm } from '../utils/revealForm';
+import { TREE_CATALOGS } from '../utils/catalogs';
 import { guardUnsaved } from '../utils/unsaved';
 import { useUnsaved } from '../hooks/useUnsaved';
+import { useEntryState } from '../hooks/useEntryState';
 import { usePaged } from '../hooks/usePaged';
 import { PrintSheet } from '../components/ui/PrintSheet';
 import {
@@ -16,21 +18,11 @@ import {
   requireText,
   type FieldErrors,
 } from '../utils/validate';
-import {
-  deleteCatalogApi,
-  fetchSettingsApi,
-  saveCatalogApi,
-  updateParamsApi,
-} from '../services/settingsApi';
+import { deleteCatalogApi, saveCatalogApi, updateParamsApi } from '../services/settingsApi';
 import { DeleteButton, FeedbackDialog } from '../components/ui/Dialog';
 import { Field, HeritageForm, MoneyField } from '../components/ui/Field';
 import { Pager } from '../components/ui/Pager';
-import {
-  FieldGroup,
-  HeritageCard,
-  PageHeader,
-  StatusBadge,
-} from '../components/ui/Primitives';
+import { FieldGroup, HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
 import { EditButton, FormActions, PrintButton } from '../components/ui/actions';
 
 const rowId = (row: { id: string }) => row.id;
@@ -62,6 +54,8 @@ function formatQuota(row: CatalogRow): string {
 interface CatalogMeta {
   key: CatalogKey;
   label: string;
+  /** Tên ngắn trên nút chọn, để các nút vừa một hàng. */
+  tab?: string;
   idColumn: string;
   nameColumn: string;
   nameLabel: string;
@@ -74,6 +68,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'loaiThanhTich',
     label: 'Loại thành tích và định mức thưởng',
+    tab: 'Thành tích',
     idColumn: 'maLoaiThanhTich',
     nameColumn: 'tenLoaiThanhTich',
     nameLabel: 'Tên loại thành tích',
@@ -102,6 +97,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'loaiQuanHe',
     label: 'Loại quan hệ',
+    tab: 'Quan hệ',
     idColumn: 'maLoaiQuanHe',
     nameColumn: 'tenLoaiQuanHe',
     nameLabel: 'Tên loại quan hệ',
@@ -109,6 +105,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'nguyenNhanMat',
     label: 'Nguyên nhân mất',
+    tab: 'Lý do mất',
     idColumn: 'maNguyenNhan',
     nameColumn: 'tenNguyenNhan',
     nameLabel: 'Tên nguyên nhân',
@@ -116,6 +113,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'diaDiemMaiTang',
     label: 'Địa điểm mai táng',
+    tab: 'Mai táng',
     idColumn: 'maDiaDiem',
     nameColumn: 'tenDiaDiem',
     nameLabel: 'Tên địa điểm',
@@ -123,6 +121,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'mocTuoiMungTho',
     label: 'Mốc tuổi mừng thọ',
+    tab: 'Mừng thọ',
     idColumn: 'maMocTuoi',
     nameColumn: 'danhHieuMungTho',
     nameLabel: 'Danh hiệu mừng thọ',
@@ -136,6 +135,7 @@ const CATALOGS: CatalogMeta[] = [
   {
     key: 'loaiThuChi',
     label: 'Nội dung thu, lý do chi',
+    tab: 'Thu chi',
     idColumn: 'maLoaiThuChi',
     nameColumn: 'tenLoaiThuChi',
     nameLabel: 'Tên khoản thu hoặc chi',
@@ -143,6 +143,11 @@ const CATALOGS: CatalogMeta[] = [
     hasQuota: true,
   },
 ];
+
+/** Có mục riêng của từng cây; Loại quan hệ thì không, vì đời và xưng hô tính theo đó. */
+const hasTreeItems = (key: CatalogKey) => (TREE_CATALOGS as readonly string[]).includes(key);
+
+type ItemScope = 'chung' | 'rieng';
 
 interface RowDraft {
   name: string;
@@ -179,8 +184,7 @@ const toPayload = (
   [nameColumn]: draft.name.trim(),
   ...(extra && { [extra.column]: extra.range ? Number(draft.extra) : draft.extra }),
   ...(hasQuota && {
-    dinhMucChi:
-      draft.quota && takesQuota(draft.extra, draft.name) ? Number(draft.quota) : null,
+    dinhMucChi: draft.quota && takesQuota(draft.extra, draft.name) ? Number(draft.quota) : null,
   }),
 });
 
@@ -341,11 +345,22 @@ const ParamsForm: React.FC<{
 };
 
 export const RulesSettingsPage: React.FC = () => {
-  const { db, replaceSettingsLocal } = useGenealogy();
+  const { db, activeTree, canWrite, canEditSharedRules, refreshSettings, replaceSettingsLocal } =
+    useGenealogy();
+  const treeId = activeTree?.maCayGiaPha ?? null;
+  const ownsTree = Boolean(activeTree?.laChuSoHuu) && canWrite('quy-dinh');
+  const catalogs = canEditSharedRules ? CATALOGS : CATALOGS.filter((c) => hasTreeItems(c.key));
 
-  const [activeKey, setActiveKey] = useState<CatalogKey>('loaiThanhTich');
+  const [activeKey, setActiveKey] = useEntryState<CatalogKey>('danh-muc-dang-mo', 'loaiThanhTich');
   const catalog = CATALOGS.find((c) => c.key === activeKey)!;
   const { extra } = catalog;
+
+  const treeItems = hasTreeItems(activeKey);
+  const canEditOwn = ownsTree && treeItems;
+  const canAdd = canEditSharedRules || canEditOwn;
+  /** Quản trị đồng thời là chủ cây thì chọn mục mới dùng cho mọi cây hay chỉ cây này. */
+  const [chosenScope, setChosenScope] = useState<ItemScope>('chung');
+  const scope: ItemScope = !canEditSharedRules ? 'rieng' : canEditOwn ? chosenScope : 'chung';
 
   const [draft, setDraft] = useState<RowDraft>(EMPTY_DRAFT);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -357,24 +372,31 @@ export const RulesSettingsPage: React.FC = () => {
   const formRef = useRef<HTMLDivElement>(null);
   const unsaved = useUnsaved<HTMLFormElement>(draft);
 
-  const refreshSettings = async (signal?: AbortSignal) => {
-    const result = await fetchSettingsApi(signal);
-    if (result.ok && result.data) replaceSettingsLocal(result.data);
-    else if (!result.aborted) setFeedback({ type: 'error', message: result.message });
+  const reload = async (signal?: AbortSignal) => {
+    const problem = await refreshSettings(signal);
+    if (problem) setFeedback({ type: 'error', message: problem });
   };
   useEffect(() => {
     const controller = new AbortController();
-    void refreshSettings(controller.signal);
+    void reload(controller.signal);
     return () => controller.abort();
   }, []);
 
-  const rows = (db[activeKey] as unknown as CatalogRow[]).map((row) => ({
+  const allRows = (db[activeKey] as unknown as CatalogRow[]).map((row) => ({
     id: String(row[catalog.idColumn]),
+    owner: (row.maCayGiaPha ?? null) as string | null,
     name: String(row[catalog.nameColumn]),
     extra: extra ? row[extra.column]! : '',
     quota: catalog.hasQuota ? (row.dinhMucChi ?? '') : '',
     quotaText: catalog.hasQuota ? formatQuota(row) : '',
   }));
+  // Mục riêng của cây đứng trước, mục chung ở sau
+  const ownRows = allRows.filter((row) => treeId !== null && row.owner === treeId);
+  const rows = [...ownRows, ...allRows.filter((row) => row.owner === null)];
+  const canEdit = (row: (typeof rows)[number]) =>
+    row.owner === null ? canEditSharedRules : canEditOwn;
+  const scopeText = (row: (typeof rows)[number]) =>
+    row.owner === null ? 'Mọi cây' : 'Riêng cây này';
   const paged = usePaged('danh-muc', rows, rowId, activeKey);
 
   const resetForm = () => {
@@ -394,6 +416,7 @@ export const RulesSettingsPage: React.FC = () => {
   const startEdit = (row: (typeof rows)[number]) =>
     guardUnsaved(() => {
       setEditingId(row.id);
+      setChosenScope(row.owner === null ? 'chung' : 'rieng');
       setDraft({ name: row.name, extra: String(row.extra), quota: String(row.quota) });
       setErrors({});
       setFeedback(null);
@@ -409,14 +432,19 @@ export const RulesSettingsPage: React.FC = () => {
     setErrors(problems);
     if (Object.keys(problems).length > 0) return;
     setSaving(true);
-    const res = await saveCatalogApi(activeKey, toPayload(catalog, draft), editingId ?? undefined);
+    const res = await saveCatalogApi(
+      scope === 'rieng' ? treeId : null,
+      activeKey,
+      toPayload(catalog, draft),
+      editingId ?? undefined
+    );
     setSaving(false);
     if (!res.ok) {
       setErrors(res.fieldErrors ?? {});
       if (!res.fieldErrors) setFeedback({ type: 'error', message: res.message });
       return;
     }
-    await refreshSettings();
+    await reload();
     const savedId = res.data?.[catalog.idColumn];
     if (savedId) paged.reveal(String(savedId));
     resetForm();
@@ -424,11 +452,11 @@ export const RulesSettingsPage: React.FC = () => {
     setFeedback({ type: 'success', message: res.message });
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async ({ id, owner }: (typeof rows)[number]) => {
     setFeedback(null);
-    const res = await deleteCatalogApi(activeKey, id);
+    const res = await deleteCatalogApi(owner, activeKey, id);
     if (res.ok) {
-      await refreshSettings();
+      await reload();
       if (editingId === id) resetForm();
     }
     setFeedback({ type: res.ok ? 'success' : 'error', message: res.message });
@@ -438,7 +466,11 @@ export const RulesSettingsPage: React.FC = () => {
     <div>
       <PrintSheet
         title={`DANH MỤC ${catalog.label.toLocaleUpperCase('vi')}`}
-        subtitle="Dùng chung cho mọi cây gia phả"
+        subtitle={
+          ownRows.length > 0
+            ? `Mục chung và mục riêng của ${activeTree?.tenCayGiaPha}`
+            : 'Dùng chung cho mọi cây gia phả'
+        }
       >
         <table className="print-table">
           <thead>
@@ -448,6 +480,7 @@ export const RulesSettingsPage: React.FC = () => {
               <th>{catalog.nameLabel}</th>
               {extra && <th>{extra.label}</th>}
               {catalog.hasQuota && <th>Định mức chi</th>}
+              {ownRows.length > 0 && <th>Dùng cho</th>}
             </tr>
           </thead>
           <tbody>
@@ -458,6 +491,7 @@ export const RulesSettingsPage: React.FC = () => {
                 <td>{row.name}</td>
                 {extra && <td className="print-money">{extra.format(row.extra)}</td>}
                 {catalog.hasQuota && <td className="print-money">{row.quotaText}</td>}
+                {ownRows.length > 0 && <td>{scopeText(row)}</td>}
               </tr>
             ))}
           </tbody>
@@ -477,30 +511,33 @@ export const RulesSettingsPage: React.FC = () => {
       )}
 
       <div className="space-y-6">
-        <HeritageCard
-          title="Tham số vận hành"
-          help="Giá trị mới có hiệu lực từ ngày lưu. Phiếu và hồ sơ đã lập trước đó không bị tính lại."
-          bodyClassName="p-0"
-        >
-          <ParamsForm
-            onSubmit={() => setFeedback(null)}
-            onSaved={(thamSo, message) => {
-              replaceSettingsLocal({ thamSo });
-              setFeedback({ type: 'success', message });
-            }}
-            onFailed={(message) => setFeedback({ type: 'error', message })}
-          />
-        </HeritageCard>
+        {canEditSharedRules && (
+          <HeritageCard
+            title="Tham số vận hành"
+            help="Giá trị mới có hiệu lực từ ngày lưu. Phiếu và hồ sơ đã lập trước đó không bị tính lại."
+            bodyClassName="p-0"
+          >
+            <ParamsForm
+              onSubmit={() => setFeedback(null)}
+              onSaved={(thamSo, message) => {
+                replaceSettingsLocal({ thamSo });
+                setFeedback({ type: 'success', message });
+              }}
+              onFailed={(message) => setFeedback({ type: 'error', message })}
+            />
+          </HeritageCard>
+        )}
 
         <HeritageCard
           title="Danh mục"
-          help="Mục đã được hồ sơ, thành tích hoặc phiếu thu chi sử dụng thì không xóa được, nhưng vẫn đổi được tên."
+          help="Mục dùng cho mọi cây do quản trị viên sửa. Mục riêng do chủ cây sửa và chỉ cây đó thấy. Mục đã được hồ sơ, thành tích hoặc phiếu thu chi sử dụng thì không xóa được, nhưng vẫn đổi được tên."
         >
           <div className="mb-4 flex flex-wrap gap-2">
-            {CATALOGS.map((tab) => (
+            {catalogs.map((tab) => (
               <button
                 key={tab.key}
                 type="button"
+                title={tab.tab && tab.label}
                 aria-pressed={tab.key === activeKey}
                 onClick={() => handleSelectCatalog(tab.key)}
                 className={`frame px-3 py-1.5 text-sm font-semibold ${
@@ -509,81 +546,101 @@ export const RulesSettingsPage: React.FC = () => {
                     : 'frame-line-strong bg-field text-normal hover:frame-line-strong hover:bg-raised hover:text-strong'
                 }`}
               >
-                {tab.label}
+                {tab.tab ?? tab.label}
               </button>
             ))}
           </div>
 
-          <div ref={formRef} className="mb-5 scroll-mt-20">
-            <HeritageForm errors={errors} unsaved={unsaved} onSubmit={handleSubmit}>
-              <FieldGroup
-                title={
-                  editingId
-                    ? `Sửa mục ${editingId} của danh mục ${catalog.label}`
-                    : `Thêm mục vào danh mục ${catalog.label}`
-                }
-                className="space-y-4"
-              >
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                  <Field
-                    className="min-w-0 flex-1"
-                    label={catalog.nameLabel}
-                    required
-                    error={errors[catalog.nameColumn]}
-                  >
-                    <input
-                      type="text"
-                      maxLength={100}
-                      value={draft.name}
-                      onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-                      className="heritage-input"
-                    />
-                  </Field>
-                  {extra?.range && (
-                    <NumberField
-                      className="w-full shrink-0 sm:w-52"
-                      label={extra.label}
-                      required
-                      error={errors[extra.column]}
-                      money={extra.money ?? false}
-                      range={extra.range}
-                      value={draft.extra}
-                      onChange={(value) => setDraft((d) => ({ ...d, extra: value }))}
-                    />
-                  )}
-                  {extra && !extra.range && (
+          {canAdd ? (
+            <div ref={formRef} className="mb-5 scroll-mt-20">
+              <HeritageForm errors={errors} unsaved={unsaved} onSubmit={handleSubmit}>
+                <FieldGroup
+                  title={
+                    editingId
+                      ? `Sửa mục ${editingId} của danh mục ${catalog.label}`
+                      : `Thêm mục vào danh mục ${catalog.label}`
+                  }
+                  className="space-y-4"
+                >
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                     <Field
-                      className="w-full shrink-0 sm:w-52"
-                      label={extra.label}
+                      className="min-w-0 flex-1"
+                      label={catalog.nameLabel}
                       required
-                      error={errors[extra.column]}
+                      error={errors[catalog.nameColumn]}
                     >
-                      <select
-                        value={draft.extra}
-                        onChange={(e) => setDraft((d) => ({ ...d, extra: e.target.value }))}
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={draft.name}
+                        onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
                         className="heritage-input"
-                      >
-                        <option value="">— Chọn —</option>
-                        <option value="Thu">Thu</option>
-                        <option value="Chi">Chi</option>
-                      </select>
+                      />
                     </Field>
-                  )}
-                  {catalog.hasQuota && takesQuota(draft.extra, draft.name) && (
-                    <MoneyField
-                      className="w-full shrink-0 sm:w-52"
-                      label="Định mức chi (đ)"
-                      hint="Để trống nếu không giới hạn"
-                      error={errors.dinhMucChi}
-                      value={draft.quota}
-                      onChange={(value) => setDraft((d) => ({ ...d, quota: value }))}
-                    />
-                  )}
-                </div>
-                <FormActions onCancel={resetForm} saving={saving} />
-              </FieldGroup>
-            </HeritageForm>
-          </div>
+                    {extra?.range && (
+                      <NumberField
+                        className="w-full shrink-0 sm:w-52"
+                        label={extra.label}
+                        required
+                        error={errors[extra.column]}
+                        money={extra.money ?? false}
+                        range={extra.range}
+                        value={draft.extra}
+                        onChange={(value) => setDraft((d) => ({ ...d, extra: value }))}
+                      />
+                    )}
+                    {extra && !extra.range && (
+                      <Field
+                        className="w-full shrink-0 sm:w-52"
+                        label={extra.label}
+                        required
+                        error={errors[extra.column]}
+                      >
+                        <select
+                          value={draft.extra}
+                          onChange={(e) => setDraft((d) => ({ ...d, extra: e.target.value }))}
+                          className="heritage-input"
+                        >
+                          <option value="">— Chọn —</option>
+                          <option value="Thu">Thu</option>
+                          <option value="Chi">Chi</option>
+                        </select>
+                      </Field>
+                    )}
+                    {canEditSharedRules && canEditOwn && !editingId && (
+                      <Field className="w-full shrink-0 sm:w-52" label="Dùng cho" required>
+                        <select
+                          value={scope}
+                          onChange={(e) => setChosenScope(e.target.value as ItemScope)}
+                          className="heritage-input"
+                        >
+                          <option value="chung">Mọi cây</option>
+                          <option value="rieng">Riêng cây này</option>
+                        </select>
+                      </Field>
+                    )}
+                    {catalog.hasQuota && takesQuota(draft.extra, draft.name) && (
+                      <MoneyField
+                        className="w-full shrink-0 sm:w-52"
+                        label="Định mức chi (đ)"
+                        hint="Để trống nếu không giới hạn"
+                        error={errors.dinhMucChi}
+                        value={draft.quota}
+                        onChange={(value) => setDraft((d) => ({ ...d, quota: value }))}
+                      />
+                    )}
+                  </div>
+                  <FormActions onCancel={resetForm} saving={saving} />
+                </FieldGroup>
+              </HeritageForm>
+            </div>
+          ) : (
+            <p className="mb-4 text-sm text-muted">
+              {activeTree
+                ? `Chỉ chủ cây “${activeTree.tenCayGiaPha}” thêm được mục riêng.`
+                : 'Tạo cây gia phả rồi mới thêm được mục riêng.'}
+            </p>
+          )}
 
           <div className="rounded-control border border-line">
             <div className="table-scroll">
@@ -593,10 +650,11 @@ export const RulesSettingsPage: React.FC = () => {
                     <th className="w-24">Mã</th>
                     <th>{catalog.nameLabel}</th>
                     {extra && (
-                      <th className={extra.range ? 'w-52 text-right' : 'w-52'}>{extra.label}</th>
+                      <th className={extra.range ? 'w-52 text-right' : 'w-28'}>{extra.label}</th>
                     )}
-                    {catalog.hasQuota && <th className="w-52 text-right">Định mức chi</th>}
-                    <th className="w-36 text-right">Thao tác</th>
+                    {catalog.hasQuota && <th className="w-48 text-right">Định mức chi</th>}
+                    {treeItems && <th className="w-40">Dùng cho</th>}
+                    {canAdd && <th className="w-36 text-right">Thao tác</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -626,21 +684,32 @@ export const RulesSettingsPage: React.FC = () => {
                           {row.quotaText}
                         </td>
                       )}
-                      <td className="text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <EditButton
-                            iconOnly
-                            what={`mục ${row.name}`}
-                            onClick={() => startEdit(row)}
-                          />
-                          <DeleteButton
-                            iconOnly
-                            what={`mục ${row.id}, ${row.name}`}
-                            consequence={`Mục này bị xóa khỏi danh mục “${catalog.label}” của mọi cây gia phả, không lấy lại được. Mục đang được dùng trong hồ sơ hoặc phiếu thì không xóa được.`}
-                            onConfirm={() => void handleDelete(row.id)}
-                          />
-                        </div>
-                      </td>
+                      {treeItems && (
+                        <td>
+                          <StatusBadge variant={row.owner === null ? 'neutral' : 'success'}>
+                            {scopeText(row)}
+                          </StatusBadge>
+                        </td>
+                      )}
+                      {canAdd && (
+                        <td className="text-right">
+                          {canEdit(row) && (
+                            <div className="inline-flex items-center gap-1.5">
+                              <EditButton
+                                iconOnly
+                                what={`mục ${row.name}`}
+                                onClick={() => startEdit(row)}
+                              />
+                              <DeleteButton
+                                iconOnly
+                                what={`mục ${row.id}, ${row.name}`}
+                                consequence={`Mục này bị xóa khỏi danh mục “${catalog.label}” của ${row.owner === null ? 'mọi cây gia phả' : `cây “${activeTree?.tenCayGiaPha}”`}, không lấy lại được. Mục đang được dùng trong hồ sơ hoặc phiếu thì không xóa được.`}
+                                onConfirm={() => void handleDelete(row)}
+                              />
+                            </div>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

@@ -14,6 +14,7 @@ import {
   isChildRelationCode,
   resolveAnchorSelection,
 } from '../utils/admitSelection';
+import { catalogsOf } from '../utils/catalogs';
 import { foldText, formatDateVN, isValidDateInput, todayIso } from '../utils/format';
 import { checkDate, collectErrors, requireText, type FieldErrors } from '../utils/validate';
 import { guardUnsaved } from '../utils/unsaved';
@@ -77,8 +78,9 @@ export const AdmitMemberPage: React.FC = () => {
   const [hoTen, setHoTen] = useState('');
   const [gioiTinh, setGioiTinh] = useState<'Nam' | 'Nữ'>('Nam');
   const [ngayGioSinh, setNgayGioSinh] = useState(`${todayIso()}T08:00`);
-  const [maQueQuan, setMaQueQuan] = useState(db.queQuan[0]?.maQueQuan ?? '');
-  const [maNgheNghiep, setMaNgheNghiep] = useState(db.ngheNghiep[0]?.maNgheNghiep ?? '');
+  const catalogs = useMemo(() => catalogsOf(db, selectedTreeId), [db, selectedTreeId]);
+  const [maQueQuan, setMaQueQuan] = useState(catalogs.queQuan[0]?.maQueQuan ?? '');
+  const [maNgheNghiep, setMaNgheNghiep] = useState(catalogs.ngheNghiep[0]?.maNgheNghiep ?? '');
   const [diaChi, setDiaChi] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(true);
@@ -151,6 +153,16 @@ export const AdmitMemberPage: React.FC = () => {
       controller.abort();
     };
   }, [selectedTreeId]);
+
+  // Đổi cây mà ô đang chọn mục riêng của cây cũ thì về mục đầu tiên của cây mới
+  useEffect(() => {
+    if (!catalogs.queQuan.some((q) => q.maQueQuan === maQueQuan)) {
+      setMaQueQuan(catalogs.queQuan[0]?.maQueQuan ?? '');
+    }
+    if (!catalogs.ngheNghiep.some((n) => n.maNgheNghiep === maNgheNghiep)) {
+      setMaNgheNghiep(catalogs.ngheNghiep[0]?.maNgheNghiep ?? '');
+    }
+  }, [catalogs, maQueQuan, maNgheNghiep]);
 
   const membersInTree = useMemo(
     () => db.thanhVien.filter((m) => m.maCayGiaPha === selectedTreeId),
@@ -311,8 +323,8 @@ export const AdmitMemberPage: React.FC = () => {
     setNgayPhatSinh(todayIso());
     setNgayGioSinh(`${todayIso()}T08:00`);
     setDiaChi('');
-    setMaQueQuan(db.queQuan[0]?.maQueQuan ?? '');
-    setMaNgheNghiep(db.ngheNghiep[0]?.maNgheNghiep ?? '');
+    setMaQueQuan(catalogs.queQuan[0]?.maQueQuan ?? '');
+    setMaNgheNghiep(catalogs.ngheNghiep[0]?.maNgheNghiep ?? '');
     setFieldErrors({});
     setFeedback(null);
     unsaved.settle();
@@ -473,12 +485,7 @@ export const AdmitMemberPage: React.FC = () => {
       (m) => foldText(m.hoTen).includes(query) || m.maThanhVien.toLowerCase().includes(query)
     );
   }, [membersInTree, listQuery]);
-  const paged = usePaged(
-    'tiep-nhan',
-    matchedMembers,
-    memberId,
-    `${selectedTreeId}|${listQuery}`
-  );
+  const paged = usePaged('tiep-nhan', matchedMembers, memberId, `${selectedTreeId}|${listQuery}`);
   const anchorOptions = useMemo(
     () =>
       availableAnchors.map((m) => (
@@ -731,7 +738,7 @@ export const AdmitMemberPage: React.FC = () => {
                   onChange={(e) => setMaQueQuan(e.target.value)}
                   className="heritage-input"
                 >
-                  {db.queQuan.map((q) => (
+                  {catalogs.queQuan.map((q) => (
                     <option key={q.maQueQuan} value={q.maQueQuan}>
                       {q.tenQueQuan}
                     </option>
@@ -745,7 +752,7 @@ export const AdmitMemberPage: React.FC = () => {
                   onChange={(e) => setMaNgheNghiep(e.target.value)}
                   className="heritage-input"
                 >
-                  {db.ngheNghiep.map((n) => (
+                  {catalogs.ngheNghiep.map((n) => (
                     <option key={n.maNgheNghiep} value={n.maNgheNghiep}>
                       {n.tenNgheNghiep}
                     </option>

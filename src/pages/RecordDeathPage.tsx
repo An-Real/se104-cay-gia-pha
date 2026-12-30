@@ -33,6 +33,7 @@ const deathId = (k: KetThuc) => k.maKetThuc;
 export const RecordDeathPage: React.FC = () => {
   const {
     db,
+    treeCatalogs,
     treeMembers,
     treeDeaths,
     treeEvents,
@@ -46,9 +47,13 @@ export const RecordDeathPage: React.FC = () => {
     canAccess,
     canWrite,
   } = useGenealogy();
-  const condolenceQuota =
-    db.loaiThuChi.find((l) => l.phanLoai === 'Chi' && isCondolenceReason(l))?.dinhMucChi ??
-    Infinity;
+  // Cây có thể có thêm khoản phúng viếng riêng: còn chi được khi chưa hết mức cao nhất
+  const condolenceQuota = Math.max(
+    0,
+    ...treeCatalogs.loaiThuChi
+      .filter((l) => l.phanLoai === 'Chi' && isCondolenceReason(l))
+      .map((l) => l.dinhMucChi ?? Infinity)
+  );
 
   const [editing, setEditing] = useState<KetThuc | null>(null);
   const [maThanhVien, setMaThanhVien] = useState('');
@@ -298,7 +303,7 @@ export const RecordDeathPage: React.FC = () => {
                   className="heritage-input"
                 >
                   <option value="">— Chọn nguyên nhân —</option>
-                  {db.nguyenNhanMat.map((n) => (
+                  {treeCatalogs.nguyenNhanMat.map((n) => (
                     <option key={n.maNguyenNhan} value={n.maNguyenNhan}>
                       {n.tenNguyenNhan}
                     </option>
@@ -313,7 +318,7 @@ export const RecordDeathPage: React.FC = () => {
                   className="heritage-input"
                 >
                   <option value="">— Chọn địa điểm —</option>
-                  {db.diaDiemMaiTang.map((d) => (
+                  {treeCatalogs.diaDiemMaiTang.map((d) => (
                     <option key={d.maDiaDiem} value={d.maDiaDiem}>
                       {d.tenDiaDiem}
                     </option>

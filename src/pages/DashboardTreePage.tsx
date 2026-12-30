@@ -302,6 +302,7 @@ const MAX_ZOOM = 1.4;
 export const DashboardTreePage: React.FC = () => {
   const {
     db,
+    treeCatalogs,
     activeTree,
     treeDeaths,
     treeEvents,
@@ -721,7 +722,7 @@ export const DashboardTreePage: React.FC = () => {
     [treeEvents]
   );
 
-  const milestoneAges = db.mocTuoiMungTho.map((m) => m.tuoiMungTho);
+  const milestoneAges = treeCatalogs.mocTuoiMungTho.map((m) => m.tuoiMungTho);
   const longevityRange =
     milestoneAges.length > 0
       ? `Từ ${Math.min(...milestoneAges)} đến ${Math.max(...milestoneAges)} tuổi`

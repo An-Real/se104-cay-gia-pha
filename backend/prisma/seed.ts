@@ -150,17 +150,17 @@ async function main() {
     data: [
       {
         maNhomQuyen: 'NQ_ADMIN',
-        tenNhomQuyen: 'Quản trị hệ thống',
+        tenNhomQuyen: 'Quản trị viên',
         moTa: 'Trưởng tộc / Quản trị viên: Toàn quyền quản lý phả hệ, thành viên, quỹ, sự kiện, thiết lập danh mục và phân quyền – sao lưu dữ liệu.',
       },
       {
         maNhomQuyen: 'NQ_MEMBER',
-        tenNhomQuyen: 'Thành viên dòng họ',
+        tenNhomQuyen: 'Thành viên hệ thống',
         moTa: 'Thành viên đã xác thực: Xem phả đồ, tra cứu thành viên, xem lịch giỗ & mừng thọ, theo dõi sổ quỹ, báo cáo và tra cứu xưng hô.',
       },
       {
         maNhomQuyen: 'NQ_GUEST',
-        tenNhomQuyen: 'Khách tra cứu',
+        tenNhomQuyen: 'Khách',
         moTa: 'Chế độ chỉ xem công khai: Xem phả đồ tổng quan, danh sách thành viên, tra cứu quan hệ xưng hô và danh sách phả hệ.',
       },
     ],
@@ -190,7 +190,7 @@ async function main() {
     'quy-dong-ho', 'tra-cuu', 'xung-ho', 'bao-cao', 'quy-dinh', 'tai-khoan',
   ];
   const memberScreens = [
-    'dashboard', 'da-pha-he', 'tiep-nhan', 'thanh-tich', 'ket-thuc', 'su-kien', 'quy-dong-ho', 'tra-cuu', 'xung-ho', 'bao-cao',
+    'dashboard', 'da-pha-he', 'tiep-nhan', 'thanh-tich', 'ket-thuc', 'su-kien', 'quy-dong-ho', 'tra-cuu', 'xung-ho', 'bao-cao', 'quy-dinh',
   ];
   const guestScreens = ['dashboard', 'da-pha-he', 'tra-cuu', 'xung-ho'];
 
@@ -374,7 +374,17 @@ async function main() {
     prisma.taiKhoan.update({ where: { tenDangNhap: 'baoquoc_locked' }, data: { maThanhVien: 'TV012' } }),
   ]);
 
-  // 24. CHIASECAY: một lời mời đang chờ để thử đồng ý hoặc từ chối
+  // 24. CHIASECAY: thủ quỹ của cây, và một lời mời đang chờ để thử đồng ý hoặc từ chối
+  await prisma.chiaSeCay.create({
+    data: {
+      maCayGiaPha: 'CGP01',
+      tenDangNhap: 'thuquy_lan',
+      quyen: 'Thủ quỹ',
+      trangThai: 'Đã đồng ý',
+      maThanhVien: 'TV010',
+      ngayMoi: '2024-03-01',
+    },
+  });
   await prisma.chiaSeCay.create({
     data: { maCayGiaPha: 'CGP02', tenDangNhap: 'thanhvien_hung', quyen: 'Xem', ngayMoi: '2026-12-26' },
   });

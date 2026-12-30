@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
+import { usableIn, visibleIn } from '../utils/catalogs.js';
 import { getVietnamTodayIso, nextCode } from '../utils/codeGen.js';
 import { formatDateVn } from '../utils/dates.js';
 import { AppError, fieldError } from '../utils/errors.js';
@@ -44,7 +45,9 @@ async function validateInput(db: Db, treeId: string, input: AchievementInput, cu
       where: { maThanhVien: input.maThanhVien, maCayGiaPha: treeId },
       include: { ketThuc: true },
     }),
-    db.loaiThanhTich.findUnique({ where: { maLoaiThanhTich: input.maLoaiThanhTich } }),
+    db.loaiThanhTich.findFirst({
+      where: { maLoaiThanhTich: input.maLoaiThanhTich, ...usableIn(treeId) },
+    }),
   ]);
   if (!member) {
     throw fieldError('maThanhVien', 'Thành viên không thuộc cây gia phả.', 'MEMBER_NOT_FOUND', 404);
@@ -85,8 +88,11 @@ async function validateInput(db: Db, treeId: string, input: AchievementInput, cu
   return { ...input, ngayPhatSinh: day };
 }
 
-export async function listAchievementTypes() {
-  return prisma.loaiThanhTich.findMany({ orderBy: { tenLoaiThanhTich: 'asc' } });
+export async function listAchievementTypes(treeIds: Iterable<string>) {
+  return prisma.loaiThanhTich.findMany({
+    where: visibleIn(treeIds),
+    orderBy: { tenLoaiThanhTich: 'asc' },
+  });
 }
 
 export async function listAchievements(treeId: string) {

@@ -1,4 +1,5 @@
 import { prisma } from '../db/prisma.js';
+import { usableIn } from '../utils/catalogs.js';
 import { getVietnamTodayIso } from '../utils/codeGen.js';
 import { AppError, fieldError } from '../utils/errors.js';
 import { spouseRelationIds } from '../utils/relations.js';
@@ -70,7 +71,7 @@ export async function getDemographicsReport(treeId: string, fromYear: number, to
 export async function getAchievementsReport(treeId: string, fromYear: number, toYear: number) {
   await requireTree(treeId);
   const [types, achievements] = await Promise.all([
-    prisma.loaiThanhTich.findMany({ orderBy: { maLoaiThanhTich: 'asc' } }),
+    prisma.loaiThanhTich.findMany({ where: usableIn(treeId), orderBy: { maLoaiThanhTich: 'asc' } }),
     prisma.ghiNhanThanhTich.findMany({ where: { thanhVien: { maCayGiaPha: treeId } }, select: { ngayPhatSinh: true, maLoaiThanhTich: true } }),
   ]);
   const counts = new Map<string, number>();

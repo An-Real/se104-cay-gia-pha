@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
+import { usableIn } from '../utils/catalogs.js';
 import { nextCode } from '../utils/codeGen.js';
 import { formatDateVn } from '../utils/dates.js';
 import { AppError, fieldError } from '../utils/errors.js';
@@ -21,8 +22,8 @@ async function loadCatalogs(tx: Prisma.TransactionClient, treeId: string): Promi
   const [loaiQuanHe, queQuan, ngheNghiep, deaths, tuoiLamChaMeToiThieu, tuoiKetHonToiThieu] =
     await Promise.all([
       tx.loaiQuanHe.findMany({ select: { maLoaiQuanHe: true, tenLoaiQuanHe: true } }),
-      tx.queQuan.findMany({ select: { maQueQuan: true } }),
-      tx.ngheNghiep.findMany({ select: { maNgheNghiep: true } }),
+      tx.queQuan.findMany({ where: usableIn(treeId), select: { maQueQuan: true } }),
+      tx.ngheNghiep.findMany({ where: usableIn(treeId), select: { maNgheNghiep: true } }),
       tx.ketThuc.findMany({
         where: { thanhVien: { maCayGiaPha: treeId } },
         select: { maThanhVien: true, ngayGioMat: true },

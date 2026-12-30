@@ -201,8 +201,18 @@ Lỗi lịch giỗ sai năm gặp sau đợt 9: chọn năm 2025 rồi tích "Gi
 
 Bộ lọc không nhất quán gặp sau đợt 9: màn Thành tích để nút Làm mới trong hàng ô lọc và bắt gõ năm; màn Tiếp nhận có ô tìm không nhãn, không nút Làm mới; màn Kết thúc và Tài khoản không có ô tìm. Đã làm theo mẫu của màn Tra cứu và Lịch giỗ: ô lọc có nhãn, nút "Làm mới bộ lọc" ở góc phải tiêu đề khung, năm thì chọn trong danh sách.
 
+Danh mục dùng chung cho mọi cây, gặp sau đợt 9: chủ cây không tự thêm được quê quán, nghĩa trang, loại thành tích... mà phải nhờ quản trị, và mục của họ này hiện ở mọi họ khác. Đã cho mỗi cây có thêm mục riêng do chủ cây quản lý; máy chủ từ chối hồ sơ, phiếu dùng mục của cây khác.
+
+Lỗi không xóa được loại thành tích đã hết dùng, gặp sau đợt 9: từng xem báo cáo năm thì số liệu báo cáo đã lưu vẫn giữ loại đó, dù thành tích đã xóa hết. Đã xóa số liệu tính sẵn cùng với loại thành tích.
+
+Người sửa hồ sơ cũng lập được phiếu quỹ, gặp sau đợt 9: báo cáo ghi thủ quỹ lập phiếu nhưng ai có quyền Sửa cũng lập, sửa, xóa phiếu được. Đã tách vai thủ quỹ cho từng cây; ngoài chủ cây chỉ thủ quỹ ghi được sổ quỹ.
+
 ## 12. Lưu ý khi nâng cấp
 
+- Migration `treasurer_role` đổi thủ quỹ từ ô đánh dấu thành một vai riêng (cột `quyen` = "Thủ quỹ", bỏ cột `laThuQuy`): thủ quỹ sửa được hồ sơ như Thành viên, thêm việc ghi sổ quỹ, và không cần gắn với ai trong cây. Phiếu thu chi thêm cột `nguoiLap` là tài khoản lập phiếu; phiếu cũ vẫn hiện tên thủ quỹ đã ghi. Tài khoản đã lập phiếu thì không xóa được, chỉ khóa.
+- Migration `tree_treasurer` thêm cột `laThuQuy` vào CHIASECAY. Người được mời quyền Sửa không còn lập được phiếu quỹ cho tới khi chủ cây tích Thủ quỹ ở hộp Chia sẻ. Tài khoản quản trị gắn thẳng vào cây và từng lập phiếu ở đó thì thành thủ quỹ; file sao lưu cũ khi khôi phục cũng theo quy tắc này.
+- Migration `role_names` đổi tên hiển thị ba nhóm quyền thành Quản trị viên, Thành viên hệ thống, Khách. Mã nhóm và quyền giữ nguyên. File sao lưu cũ khi khôi phục cũng được đổi tên như vậy.
+- Migration `tree_catalogs` thêm cột `maCayGiaPha` vào 7 bảng danh mục. Mục đang có thành mục chung. Nhóm Thành viên được mở màn Danh mục để chủ cây thêm mục riêng; mục chung và tham số chỉ nhóm Quản trị sửa được.
 - Migration `split_condolence_visit` tách khoản chi "Phúng viếng & thăm hỏi hiếu hỷ": phiếu của người còn sống (hoặc lập trước ngày mất) chuyển sang "Thăm hỏi, hiếu hỷ", mã phiếu, ngày và số tiền giữ nguyên. File sao lưu cũ khi khôi phục cũng được tách như vậy.
 - Migration `expense_quota_column` chuyển giá trị `DinhMucPhungVieng` đang đặt sang khoản chi phúng viếng rồi xóa tham số cũ. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.
 - Sau migration `share_trees`, mọi cây đang có đều thành riêng tư. Chủ cây vào Quản lý đa phả hệ, bấm Chia sẻ để mời người hoặc bật công khai cho khách xem.

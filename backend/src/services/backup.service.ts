@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
+import { TREE_CATALOGS } from '../utils/catalogs.js';
 import { nextCode } from '../utils/codeGen.js';
 import { AppError } from '../utils/errors.js';
 import { isCondolenceReason, isRewardReason } from '../utils/fundReasons.js';
@@ -22,13 +23,6 @@ type TableDelegate = {
 /** Thứ tự nạp lại: bảng được tham chiếu đứng trước. Khi xóa thì đi ngược lại. */
 const TABLES = [
   'loaiQuanHe',
-  'queQuan',
-  'ngheNghiep',
-  'loaiThanhTich',
-  'nguyenNhanMat',
-  'diaDiemMaiTang',
-  'mocTuoiMungTho',
-  'loaiThuChi',
   'thamSo',
   'quyTacXungHo',
   'nhomNguoiDung',
@@ -36,6 +30,13 @@ const TABLES = [
   'phanQuyen',
   'taiKhoan',
   'cayGiaPha',
+  'queQuan',
+  'ngheNghiep',
+  'loaiThanhTich',
+  'nguyenNhanMat',
+  'diaDiemMaiTang',
+  'mocTuoiMungTho',
+  'loaiThuChi',
   'thanhVien',
   'chiaSeCay',
   'ghiNhanThanhTich',
@@ -165,9 +166,92 @@ function splitOldCondolence(snapshot: Snapshot): Snapshot {
   };
 }
 
+/**
+ * File tạo khi danh mục chưa có mục riêng của từng cây: nhóm Thành viên được mở màn Danh mục,
+ * theo đúng quy tắc của migration tree_catalogs.
+ */
+function grantTreeCatalogs(snapshot: Snapshot): Snapshot {
+  const grant = { maNhomQuyen: 'NQ_MEMBER', maChucNang: 'quy-dinh' };
+  const granted = snapshot.phanQuyen.some(
+    (row) => row.maNhomQuyen === grant.maNhomQuyen && row.maChucNang === grant.maChucNang
+  );
+  const known =
+    snapshot.nhomNguoiDung.some((row) => row.maNhomQuyen === grant.maNhomQuyen) &&
+    snapshot.chucNang.some((row) => row.maChucNang === grant.maChucNang);
+  if (granted || !known) return snapshot;
+  return { ...snapshot, phanQuyen: [...snapshot.phanQuyen, grant] };
+}
+
+/** Tên nhóm quyền cũ và tên mới, theo đúng quy tắc của migration role_names. */
+const RENAMED_ROLES: Record<string, [string, string]> = {
+  NQ_ADMIN: ['Quản trị hệ thống', 'Quản trị viên'],
+  NQ_MEMBER: ['Thành viên dòng họ', 'Thành viên hệ thống'],
+  NQ_GUEST: ['Khách tra cứu', 'Khách'],
+};
+
+/** File tạo khi ba nhóm quyền còn mang tên cũ; tên mới đã có nhóm khác dùng thì giữ tên cũ. */
+function renameOldRoles(snapshot: Snapshot): Snapshot {
+  const taken = new Set(snapshot.nhomNguoiDung.map((row) => row.tenNhomQuyen));
+  return {
+    ...snapshot,
+    nhomNguoiDung: snapshot.nhomNguoiDung.map((row) => {
+      const [oldName, newName] = RENAMED_ROLES[String(row.maNhomQuyen)] ?? [];
+      return newName && row.tenNhomQuyen === oldName && !taken.has(newName)
+        ? { ...row, tenNhomQuyen: newName }
+        : row;
+    }),
+  };
+}
+
+/**
+ * File tạo khi cây chưa có thủ quỹ: tài khoản quản trị gắn thẳng vào cây và từng lập phiếu ở đó thì
+ * thành thủ quỹ, theo đúng quy tắc của migration tree_treasurer.
+ */
+function appointOldTreasurers(snapshot: Snapshot): Snapshot {
+  const treeOf = new Map(snapshot.thanhVien.map((row) => [row.maThanhVien, row.maCayGiaPha]));
+  const ownerOf = new Map(snapshot.cayGiaPha.map((row) => [row.maCayGiaPha, row.nguoiTao]));
+  const wroteVoucher = new Set(
+    [...snapshot.phieuThuQuy, ...snapshot.phieuChiQuy].map(
+      (row) => `${row.maCayGiaPha} ${row.maThuQuy}`
+    )
+  );
+  const shared = new Set(snapshot.chiaSeCay.map((row) => `${row.maCayGiaPha} ${row.tenDangNhap}`));
+  const linkedMembers = new Set(snapshot.chiaSeCay.map((row) => row.maThanhVien));
+  const added = snapshot.taiKhoan
+    .filter(({ maThanhVien, maNhomQuyen, tenDangNhap }) => {
+      const treeId = treeOf.get(maThanhVien);
+      return (
+        treeId !== undefined &&
+        !['NQ_MEMBER', 'NQ_GUEST'].includes(String(maNhomQuyen)) &&
+        ownerOf.get(treeId) !== tenDangNhap &&
+        wroteVoucher.has(`${treeId} ${maThanhVien}`) &&
+        !shared.has(`${treeId} ${tenDangNhap}`) &&
+        !linkedMembers.has(maThanhVien)
+      );
+    })
+    .map(({ maThanhVien, tenDangNhap, ngayTao }) => ({
+      maCayGiaPha: treeOf.get(maThanhVien),
+      tenDangNhap,
+      quyen: 'Thủ quỹ',
+      trangThai: 'Đã đồng ý',
+      maThanhVien,
+      ngayMoi: ngayTao,
+    }));
+  return { ...snapshot, chiaSeCay: [...snapshot.chiaSeCay, ...added] };
+}
+
+/** File tạo khi thủ quỹ còn là ô đánh dấu bên cạnh quyền, theo quy tắc của migration treasurer_role. */
+function treasurerFlagToRole(shares: Row[]): Row[] {
+  return shares.map((row) => (row?.laThuQuy === true ? { ...row, quyen: 'Thủ quỹ' } : row));
+}
+
 /** Chỉ giữ các cột có trong lược đồ và kiểm tra kiểu của từng cột. */
 function parseSnapshot(payload: unknown): Snapshot {
-  const file = payload as { schemaVersion?: unknown; database?: unknown } | null;
+  const file = payload as {
+    schemaVersion?: unknown;
+    hasTreasurers?: unknown;
+    database?: unknown;
+  } | null;
   if (!file || typeof file !== 'object' || file.schemaVersion !== BACKUP_SCHEMA_VERSION) {
     throw invalidBackup('đây không phải file sao lưu của phần mềm này.');
   }
@@ -179,7 +263,8 @@ function parseSnapshot(payload: unknown): Snapshot {
     const rows = database[table] ?? (OPTIONAL_TABLES.has(table) ? [] : undefined);
     if (!Array.isArray(rows)) throw invalidBackup(`thiếu phần dữ liệu "${table}".`);
     const fields = modelByKey.get(table)!.fields.filter((field) => field.kind === 'scalar');
-    snapshot[table] = rows.map((row, index) => {
+    const source = table === 'chiaSeCay' ? treasurerFlagToRole(rows) : rows;
+    snapshot[table] = source.map((row, index) => {
       if (!row || typeof row !== 'object') {
         throw invalidBackup(`phần "${table}", dòng ${index + 1} không đúng cấu trúc.`);
       }
@@ -207,7 +292,14 @@ function parseSnapshot(payload: unknown): Snapshot {
   const linksRecorded = (database.phieuChiQuy as Row[]).some((row) => 'maGhiNhan' in row);
   const linked = linksRecorded ? snapshot : linkOldRewards(snapshot);
   const quotaRecorded = (database.loaiThuChi as Row[]).some((row) => 'dinhMucChi' in row);
-  return splitOldCondolence(quotaRecorded ? linked : moveOldCondolenceQuota(linked));
+  const current = quotaRecorded ? linked : moveOldCondolenceQuota(linked);
+  const treeCatalogsRecorded = TREE_CATALOGS.some((table) =>
+    (database[table] as Row[]).some((row) => 'maCayGiaPha' in row)
+  );
+  const named = renameOldRoles(
+    treeCatalogsRecorded ? current : grantTreeCatalogs(splitOldCondolence(current))
+  );
+  return file.hasTreasurers === true ? named : appointOldTreasurers(named);
 }
 
 async function readDatabase(): Promise<Snapshot> {
@@ -271,6 +363,8 @@ export async function createBackup(kind: BackupKind) {
   const content = JSON.stringify({
     exportedAt: now.toISOString(),
     schemaVersion: BACKUP_SCHEMA_VERSION,
+    // Cây có thể chưa giao cho ai làm thủ quỹ, nên ghi rõ là file đã có vai này
+    hasTreasurers: true,
     database,
   });
   await fs.writeFile(`${target}.tmp`, content, { mode: 0o600 });

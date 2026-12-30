@@ -124,6 +124,7 @@ test('Chỉ quản lý được cây của mình; tên cây không trùng; có g
   assert.equal(outsider.status, 403);
   assert.equal((await call('GET', '/trees/CGP02/fund/receipts', editor)).status, 403);
   assert.equal((await call('PUT', '/members/TV019', editor, { diaChi: 'x' })).status, 403);
+  assert.equal((await call('GET', '/trees/CGP01/fund/receipts', editor)).status, 200);
   assert.equal((await call('PUT', '/members/TV015', editor, { diaChi: 'Hà Nội' })).status, 200);
   assert.equal((await call('DELETE', '/trees/CGP01', editor)).status, 403);
 

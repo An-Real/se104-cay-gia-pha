@@ -30,6 +30,7 @@ const achievementId = (a: GhiNhanThanhTich) => a.maGhiNhan;
 export const AchievementPage: React.FC = () => {
   const {
     db,
+    treeCatalogs,
     treeMembers,
     treeAchievements,
     treeExpenses,
@@ -245,7 +246,7 @@ export const AchievementPage: React.FC = () => {
                   className="heritage-input"
                 >
                   <option value="">— Chọn loại thành tích —</option>
-                  {db.loaiThanhTich.map((t) => (
+                  {treeCatalogs.loaiThanhTich.map((t) => (
                     <option key={t.maLoaiThanhTich} value={t.maLoaiThanhTich}>
                       {t.tenLoaiThanhTich}
                     </option>
@@ -296,7 +297,7 @@ export const AchievementPage: React.FC = () => {
               onChange={(e) => setFilterType(e.target.value)}
             >
               <option value="">Tất cả</option>
-              {db.loaiThanhTich.map((t) => (
+              {treeCatalogs.loaiThanhTich.map((t) => (
                 <option key={t.maLoaiThanhTich} value={t.maLoaiThanhTich}>
                   {t.tenLoaiThanhTich}
                 </option>

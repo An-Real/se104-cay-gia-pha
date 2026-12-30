@@ -1,5 +1,6 @@
 import type { LoaiThuChi, PhieuChiQuy, Prisma, ThanhVien } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
+import { usableIn } from '../utils/catalogs.js';
 import { getVietnamTodayIso, nextCode } from '../utils/codeGen.js';
 import { formatDateVn } from '../utils/dates.js';
 import { AppError, fieldError } from '../utils/errors.js';
@@ -11,6 +12,7 @@ import {
   MAX_VOUCHER_AMOUNT,
   receiptToJson,
   toMoney,
+  WITH_RECORDER,
 } from '../utils/money.js';
 import { normalizeDateOnly } from './member.rules.js';
 
@@ -23,6 +25,9 @@ export type FundPayload = {
   achievementId?: string | null;
 };
 
+/** Người lập phiếu: tài khoản, và mã thành viên nếu tài khoản có gắn với ai trong cây. */
+export type Recorder = { nguoiLap: string; maThuQuy: string | null };
+
 type Db = Prisma.TransactionClient;
 
 async function requireTree(treeId: string) {
@@ -33,7 +38,7 @@ async function requireTree(treeId: string) {
   if (!tree) throw new AppError('Không tìm thấy cây gia phả.', 404);
 }
 
-async function validate(treeId: string, actorMemberId: string, input: FundPayload, kind: 'Thu' | 'Chi') {
+async function validate(treeId: string, input: FundPayload, kind: 'Thu' | 'Chi') {
   await requireTree(treeId);
   if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
     throw fieldError('amount', 'Số tiền phải là số nguyên lớn hơn 0.');
@@ -47,16 +52,14 @@ async function validate(treeId: string, actorMemberId: string, input: FundPayloa
     throw fieldError('date', 'Ngày lập phiếu không được ở tương lai.', 'INVALID_DATE');
   }
 
-  const [member, actor, reason] = await Promise.all([
+  const [member, reason] = await Promise.all([
     prisma.thanhVien.findFirst({
       where: { maThanhVien: input.memberId, maCayGiaPha: treeId },
       include: { ketThuc: true },
     }),
-    prisma.thanhVien.findUnique({ where: { maThanhVien: actorMemberId } }),
-    prisma.loaiThuChi.findUnique({ where: { maLoaiThuChi: input.reasonId } }),
+    prisma.loaiThuChi.findFirst({ where: { maLoaiThuChi: input.reasonId, ...usableIn(treeId) } }),
   ]);
   if (!member) throw fieldError('memberId', 'Thành viên không thuộc cây gia phả này.');
-  if (!actor) throw new AppError('Tài khoản chưa liên kết với thành viên để lập phiếu.', 400);
   if (!reason || reason.phanLoai !== kind) {
     throw fieldError('reasonId', `Loại thu chi không phải khoản ${kind}.`);
   }
@@ -263,6 +266,7 @@ export async function listReceipts(treeId: string) {
   const rows = await prisma.phieuThuQuy.findMany({
     where: { maCayGiaPha: treeId },
     orderBy: { ngayThu: 'desc' },
+    include: WITH_RECORDER,
   });
   return rows.map(receiptToJson);
 }
@@ -272,6 +276,7 @@ export async function listDisbursements(treeId: string) {
   const rows = await prisma.phieuChiQuy.findMany({
     where: { maCayGiaPha: treeId },
     orderBy: { ngayChi: 'desc' },
+    include: WITH_RECORDER,
   });
   return rows.map(disbursementToJson);
 }
@@ -324,11 +329,10 @@ function receiptData(input: FundPayload) {
 /** Kiểm tra phiếu chi (phiếu mới, hoặc `current` khi sửa) và trả về dữ liệu để ghi. */
 async function disbursementData(
   treeId: string,
-  actorMemberId: string,
   input: FundPayload,
   current?: PhieuChiQuy
 ) {
-  const { member, reason } = await validate(treeId, actorMemberId, input, 'Chi');
+  const { member, reason } = await validate(treeId, input, 'Chi');
   const quota = await applyQuota(input, member, reason, current);
   const available = await getAvailable(prisma, treeId, input.date, { without: current?.maPhieuChi });
   if (input.amount > available) {
@@ -363,33 +367,35 @@ async function requireDisbursement(treeId: string, id: string) {
   return item;
 }
 
-export async function createReceipt(treeId: string, actorMemberId: string, input: FundPayload) {
+export async function createReceipt(treeId: string, recorder: Recorder, input: FundPayload) {
   return writeLock(async () => {
-    await validate(treeId, actorMemberId, input, 'Thu');
+    await validate(treeId, input, 'Thu');
     const ids = await prisma.phieuThuQuy.findMany({ select: { maPhieuThu: true } });
     const created = await prisma.phieuThuQuy.create({
       data: {
         ...receiptData(input),
         maPhieuThu: nextCode('PT', ids.map((row) => row.maPhieuThu)),
         maCayGiaPha: treeId,
-        maThuQuy: actorMemberId,
+        ...recorder,
       },
+      include: WITH_RECORDER,
     });
     return receiptToJson(created);
   });
 }
 
-export async function createDisbursement(treeId: string, actorMemberId: string, input: FundPayload) {
+export async function createDisbursement(treeId: string, recorder: Recorder, input: FundPayload) {
   return writeLock(async () => {
-    const data = await disbursementData(treeId, actorMemberId, input);
+    const data = await disbursementData(treeId, input);
     const ids = await prisma.phieuChiQuy.findMany({ select: { maPhieuChi: true } });
     const created = await prisma.phieuChiQuy.create({
       data: {
         ...data,
         maPhieuChi: nextCode('PC', ids.map((row) => row.maPhieuChi)),
         maCayGiaPha: treeId,
-        maThuQuy: actorMemberId,
+        ...recorder,
       },
+      include: WITH_RECORDER,
     });
     return disbursementToJson(created);
   });
@@ -399,12 +405,11 @@ export async function createDisbursement(treeId: string, actorMemberId: string, 
 export async function updateReceipt(
   treeId: string,
   id: string,
-  actorMemberId: string,
   input: FundPayload
 ) {
   return writeLock(async () => {
     const current = await requireReceipt(treeId, id);
-    await validate(treeId, actorMemberId, input, 'Thu');
+    await validate(treeId, input, 'Thu');
     const fromDay = input.date < current.ngayThu ? input.date : current.ngayThu;
     const lowest = await getAvailable(prisma, treeId, fromDay, {
       without: id,
@@ -419,7 +424,11 @@ export async function updateReceipt(
       );
     }
     return receiptToJson(
-      await prisma.phieuThuQuy.update({ where: { maPhieuThu: id }, data: receiptData(input) })
+      await prisma.phieuThuQuy.update({
+        where: { maPhieuThu: id },
+        data: receiptData(input),
+        include: WITH_RECORDER,
+      })
     );
   });
 }
@@ -427,14 +436,17 @@ export async function updateReceipt(
 export async function updateDisbursement(
   treeId: string,
   id: string,
-  actorMemberId: string,
   input: FundPayload
 ) {
   return writeLock(async () => {
     const current = await requireDisbursement(treeId, id);
-    const data = await disbursementData(treeId, actorMemberId, input, current);
+    const data = await disbursementData(treeId, input, current);
     return disbursementToJson(
-      await prisma.phieuChiQuy.update({ where: { maPhieuChi: id }, data })
+      await prisma.phieuChiQuy.update({
+        where: { maPhieuChi: id },
+        data,
+        include: WITH_RECORDER,
+      })
     );
   });
 }

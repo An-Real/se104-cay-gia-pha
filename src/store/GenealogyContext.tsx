@@ -40,6 +40,8 @@ import {
   setAuthToken,
 } from '../services/apiClient';
 import { fetchBootstrapApi } from '../services/bootstrapApi';
+import { fetchSettingsApi } from '../services/settingsApi';
+import { catalogsOf, type TreeCatalogs } from '../utils/catalogs';
 import { readEntryState, rememberScroll, restoreScroll, scrollToTop } from '../utils/historyState';
 import { pathOfScreen, screenOfPath } from '../utils/screens';
 import { guardUnsaved, hasUnsaved } from '../utils/unsaved';
@@ -67,6 +69,8 @@ interface GenealogyContextValue {
   dbLoaded: boolean;
   dbError: string | null;
   refreshDatabase: () => Promise<void>;
+  /** Tải lại danh mục và tham số; trả về lỗi nếu không tải được. */
+  refreshSettings: (signal?: AbortSignal) => Promise<string | null>;
   /** Lời mời vào cây đang chờ mình trả lời. */
   loiMoi: LoiMoi[];
   /** Vì sao chưa mở được cây trong liên kết người khác gửi. */
@@ -106,7 +110,12 @@ interface GenealogyContextValue {
   /** Có được ghi dữ liệu ở màn hình này không (với cây đang chọn). */
   canWrite: (screen: ScreenId) => boolean;
 
+  /** Sửa được danh mục chung và tham số, tức là quản trị viên. */
+  canEditSharedRules: boolean;
+
   // Derived active-tree views
+  /** Danh mục để chọn khi nhập liệu ở cây đang mở; tra tên theo mã thì dùng `db`. */
+  treeCatalogs: TreeCatalogs;
   treeMembers: ThanhVien[];
   treeAchievements: GhiNhanThanhTich[];
   treeDeaths: KetThuc[];
@@ -172,7 +181,7 @@ const EMPTY_DB: GenealogyDatabase = {
 };
 
 /** Ghi ở các màn này còn cần quyền sửa trên cây đang chọn (khớp quy tắc của máy chủ). */
-const TREE_SCREENS: ScreenId[] = ['tiep-nhan', 'thanh-tich', 'ket-thuc', 'su-kien', 'quy-dong-ho'];
+const TREE_SCREENS: ScreenId[] = ['tiep-nhan', 'thanh-tich', 'ket-thuc', 'su-kien'];
 
 /** Địa chỉ chủ cây gửi cho người khác có dạng /...?cay=CGP01. */
 function readLinkedTree(): string | null {
@@ -513,6 +522,7 @@ export const GenealogyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const canWrite = (screen: ScreenId): boolean => {
     if (!currentUser || !canAccess(screen) || currentUser.maNhomQuyen === 'NQ_GUEST') return false;
+    if (screen === 'quy-dong-ho') return Boolean(activeTree?.ghiQuy);
     return !TREE_SCREENS.includes(screen) || Boolean(activeTree?.thuocQuanLy);
   };
 
@@ -627,6 +637,8 @@ export const GenealogyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [db.thanhVien, resolvedTreeId]
   );
 
+  const treeCatalogs = useMemo(() => catalogsOf(db, resolvedTreeId), [db, resolvedTreeId]);
+
   const treeMemberIds = useMemo(
     () => new Set(treeMembers.map((m) => m.maThanhVien)),
     [treeMembers]
@@ -714,6 +726,14 @@ export const GenealogyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const replaceSettingsLocal: GenealogyContextValue['replaceSettingsLocal'] = (settings) =>
     setDb((prev) => ({ ...prev, ...settings }));
+  const refreshSettings = async (signal?: AbortSignal) => {
+    const session = sessionRef.current;
+    const res = await fetchSettingsApi(openedTreeRef.current, signal);
+    if (res.aborted || session !== sessionRef.current) return null;
+    if (!res.ok || !res.data) return res.message;
+    replaceSettingsLocal(res.data);
+    return null;
+  };
   const replaceTreeFundLocal: GenealogyContextValue['replaceTreeFundLocal'] = (
     treeId,
     receipts,
@@ -747,6 +767,7 @@ export const GenealogyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     dbLoaded,
     dbError,
     refreshDatabase,
+    refreshSettings,
     loiMoi,
     linkNotice,
     clearLinkNotice: () => setLinkNotice(null),
@@ -770,6 +791,8 @@ export const GenealogyProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     syncRolePermissions,
     canAccess,
     canWrite,
+    canEditSharedRules: currentUser?.maNhomQuyen === 'NQ_ADMIN' && canWrite('quy-dinh'),
+    treeCatalogs,
     treeMembers,
     treeAchievements,
     treeDeaths,

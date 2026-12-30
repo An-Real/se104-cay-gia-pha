@@ -1,5 +1,6 @@
 import type { Prisma, ThanhVien } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
+import { usableIn, visibleIn } from '../utils/catalogs.js';
 import { getVietnamTodayIso, nextCode } from '../utils/codeGen.js';
 import { addMonths, formatDateVn } from '../utils/dates.js';
 import { AppError, fieldError } from '../utils/errors.js';
@@ -47,10 +48,11 @@ export async function listDeaths(treeId: string) {
   });
 }
 
-export async function listDeathCatalogs() {
+export async function listDeathCatalogs(treeIds: Iterable<string>) {
+  const where = visibleIn(treeIds);
   const [nguyenNhanMat, diaDiemMaiTang] = await Promise.all([
-    prisma.nguyenNhanMat.findMany({ orderBy: { tenNguyenNhan: 'asc' } }),
-    prisma.diaDiemMaiTang.findMany({ orderBy: { tenDiaDiem: 'asc' } }),
+    prisma.nguyenNhanMat.findMany({ where, orderBy: { tenNguyenNhan: 'asc' } }),
+    prisma.diaDiemMaiTang.findMany({ where, orderBy: { tenDiaDiem: 'asc' } }),
   ]);
   return { nguyenNhanMat, diaDiemMaiTang };
 }
@@ -125,9 +127,10 @@ async function validateDetails(db: Db, member: ThanhVien, input: DeathDetails) {
     throw invalidDate(`Ngày mất mâu thuẫn với dữ liệu đã ghi nhận sau đó: ${shown}${rest}.`);
   }
 
+  const usable = usableIn(member.maCayGiaPha);
   const [reason, place, host] = await Promise.all([
-    db.nguyenNhanMat.findUnique({ where: { maNguyenNhan: input.maNguyenNhan } }),
-    db.diaDiemMaiTang.findUnique({ where: { maDiaDiem: input.maDiaDiem } }),
+    db.nguyenNhanMat.findFirst({ where: { maNguyenNhan: input.maNguyenNhan, ...usable } }),
+    db.diaDiemMaiTang.findFirst({ where: { maDiaDiem: input.maDiaDiem, ...usable } }),
     db.thanhVien.findFirst({
       where: { maThanhVien: input.maNguoiChuTri, maCayGiaPha: member.maCayGiaPha },
     }),

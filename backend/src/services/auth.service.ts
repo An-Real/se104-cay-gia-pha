@@ -82,7 +82,7 @@ export async function login(tenDangNhap: string, matKhau: string) {
 
   if (account.trangThai === 'Khóa') {
     throw new AppError(
-      'Tài khoản này đang bị tạm khóa. Vui lòng liên hệ Quản trị hệ thống để được mở lại.',
+      'Tài khoản này đang bị tạm khóa. Vui lòng liên hệ quản trị viên để được mở lại.',
       403
     );
   }
@@ -130,7 +130,7 @@ export async function loginAsGuest() {
 
   const guest = guests.find((g) => g.tenDangNhap === 'khach_xem') ?? guests[0];
   if (!guest) {
-    throw new AppError('Tài khoản khách tra cứu hiện đang bị khóa.', 403);
+    throw new AppError('Tài khoản khách hiện đang bị khóa.', 403);
   }
 
   const token = signAuthToken(guest.tenDangNhap, guest.maNhomQuyen);
@@ -281,7 +281,7 @@ function assertMemberLinked(maNhomQuyen: string, maThanhVien: string | null) {
   if (maNhomQuyen === 'NQ_MEMBER' && !maThanhVien) {
     throw fieldError(
       'maThanhVien',
-      'Tài khoản nhóm Thành viên phải liên kết với một thành viên trong phả hệ.',
+      'Tài khoản nhóm Thành viên hệ thống phải liên kết với một thành viên trong phả hệ.',
       'MEMBER_LINK_REQUIRED'
     );
   }
@@ -334,7 +334,7 @@ export async function register(input: {
 
 /**
  * Gắn tài khoản với một thành viên là cho xem cây của người đó, nên người gắn phải có quyền sửa cây;
- * nếu không, quản trị hệ thống sẽ mở được cây riêng tư của người khác.
+ * nếu không, quản trị viên sẽ mở được cây riêng tư của người khác.
  */
 async function assertLinkable(maThanhVien: string, tenDangNhap: string, actor: AuthContext) {
   const member = await prisma.thanhVien.findUnique({ where: { maThanhVien } });
@@ -514,6 +514,16 @@ export async function deleteAccount(username: string, actorUsername: string) {
     );
   }
 
+  const vouchers =
+    (await prisma.phieuThuQuy.count({ where: { nguoiLap: username } })) +
+    (await prisma.phieuChiQuy.count({ where: { nguoiLap: username } }));
+  if (vouchers > 0) {
+    throw new AppError(
+      'Không thể xóa tài khoản đã lập phiếu thu chi; hãy khóa tài khoản thay thế.',
+      409
+    );
+  }
+
   await prisma.taiKhoan.delete({ where: { tenDangNhap: username } });
   return { tenDangNhap: username };
 }
@@ -648,7 +658,7 @@ export async function updateRolePermissions(roleId: string, permissions: string[
     (!uniquePermissions.includes('dashboard') || !uniquePermissions.includes('tai-khoan'))
   ) {
     throw new AppError(
-      'Không thể thu hồi quyền truy cập Phả đồ hoặc Quản lý phân quyền của Quản trị hệ thống.',
+      'Không thể thu hồi quyền truy cập Phả đồ hoặc Quản lý phân quyền của nhóm Quản trị viên.',
       400
     );
   }

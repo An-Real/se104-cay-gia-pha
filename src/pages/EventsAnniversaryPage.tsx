@@ -42,6 +42,9 @@ import {
 
 const DEFAULT_PLACE = 'Từ đường dòng họ';
 
+/** Nút "Rà soát mừng thọ" đang tạm ẩn, đổi thành true để hiện lại. Máy chủ vẫn tự tạo lễ trước Tết. */
+const SHOW_LONGEVITY_SCAN: boolean = false;
+
 /** Ngày của sự kiện trong năm đang xem đã qua hay còn bao lâu; giỗ đã qua thì nêu lần tới. */
 function timingOf(ev: ApiEventItem, shownDate: string): string {
   const days = daysUntilSolarDate(shownDate);
@@ -368,7 +371,7 @@ export const EventsAnniversaryPage: React.FC = () => {
         title="Lịch giỗ và mừng thọ"
         actions={
           <>
-            {editable && (
+            {SHOW_LONGEVITY_SCAN && editable && (
               <SecondaryButton
                 disabled={submitting}
                 icon={<Sparkles className="h-4 w-4" />}

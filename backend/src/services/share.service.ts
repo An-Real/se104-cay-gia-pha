@@ -123,7 +123,7 @@ export async function removeShare(tree: TreeRef, tenDangNhap: string) {
   });
 }
 
-/** Chủ cây tự chọn mình là ai trong cây; cần để ghi tên thủ quỹ khi lập phiếu. */
+/** Chủ cây tự chọn mình là ai trong cây; phiếu quỹ sẽ ghi tên này. */
 export function setOwnerMember(tree: TreeRef, maThanhVien: string | null) {
   return writeLock(async () => {
     const key = { maCayGiaPha: tree.maCayGiaPha, tenDangNhap: tree.nguoiTao };

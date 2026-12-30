@@ -43,8 +43,15 @@ export function canWriteFunction(
   return auth.maNhomQuyen !== 'NQ_GUEST' && auth.permissions.includes(maChucNang);
 }
 
+/**
+ * Danh mục chung và tham số ảnh hưởng tới mọi cây nên chỉ quản trị sửa. Các nhóm khác được cấp
+ * chức năng này chỉ sửa mục riêng của cây mình làm chủ.
+ */
+export const canEditSharedRules = (auth: Pick<AuthContext, 'maNhomQuyen' | 'permissions'>) =>
+  auth.maNhomQuyen === 'NQ_ADMIN' && canWriteFunction(auth, 'quy-dinh');
+
 /** BM10: quyền của người đang đăng nhập trên một cây. */
-export type TreeRole = 'Chủ sở hữu' | 'Được biên tập' | 'Chỉ xem' | 'Công khai';
+export type TreeRole = 'Chủ sở hữu' | 'Được biên tập' | 'Thủ quỹ' | 'Chỉ xem' | 'Công khai';
 
 export interface TreeAccess {
   quyen: TreeRole;
@@ -54,8 +61,13 @@ export interface TreeAccess {
   quaLoiMoi?: boolean;
 }
 
+/** Lập, sửa, xóa phiếu thu chi: chủ cây và thủ quỹ. */
+export const canEditFund = (access?: TreeAccess) =>
+  access?.quyen === 'Chủ sở hữu' || access?.quyen === 'Thủ quỹ';
+
+/** Nhập và sửa hồ sơ. Thủ quỹ cũng làm được, và thêm việc ghi sổ quỹ. */
 export const canEditTree = (access?: TreeAccess) =>
-  access?.quyen === 'Chủ sở hữu' || access?.quyen === 'Được biên tập';
+  canEditFund(access) || access?.quyen === 'Được biên tập';
 
 /** Sổ quỹ dành cho người trong họ (đã gắn với một thành viên) và người được sửa cây. */
 export const canViewFund = (access?: TreeAccess) =>
@@ -73,7 +85,7 @@ export const hidesLivingDetails = (access?: TreeAccess) =>
 
 /**
  * Các cây của riêng tài khoản: cây mình tạo, cây đã nhận lời mời và cây có thành viên được quản trị
- * gắn với tài khoản. Không gồm cây công khai của người khác. Quản trị hệ thống không có ngoại lệ.
+ * gắn với tài khoản. Không gồm cây công khai của người khác. Quản trị viên không có ngoại lệ.
  */
 export async function listTreeAccess(auth: AuthContext): Promise<Map<string, TreeAccess>> {
   const [owned, shares, linked] = await Promise.all([
@@ -103,7 +115,12 @@ export async function listTreeAccess(auth: AuthContext): Promise<Map<string, Tre
   for (const share of shares) {
     const current = access.get(share.maCayGiaPha);
     access.set(share.maCayGiaPha, {
-      quyen: share.quyen === 'Sửa' || canEditTree(current) ? 'Được biên tập' : 'Chỉ xem',
+      quyen:
+        share.quyen === 'Thủ quỹ'
+          ? 'Thủ quỹ'
+          : share.quyen === 'Sửa' || canEditTree(current)
+            ? 'Được biên tập'
+            : 'Chỉ xem',
       maThanhVien: share.maThanhVien ?? current?.maThanhVien ?? null,
       quaLoiMoi: true,
     });
@@ -126,6 +143,31 @@ export async function getTreeAccess(
   return own ?? (tree.congKhai ? { quyen: 'Công khai', maThanhVien: null } : undefined);
 }
 
+/** Cây công khai của người khác đang được mở. Khách không chỉ định cây nào thì mở cây công khai đầu tiên. */
+async function findOpenedPublicTree(auth: AuthContext, treeId?: string) {
+  const wanted = treeId
+    ? await prisma.cayGiaPha.findFirst({
+        where: { maCayGiaPha: treeId, congKhai: true },
+        select: { maCayGiaPha: true },
+      })
+    : null;
+  if (wanted || auth.maNhomQuyen !== 'NQ_GUEST') return wanted?.maCayGiaPha;
+  const first = await prisma.cayGiaPha.findFirst({
+    where: { congKhai: true },
+    orderBy: { maCayGiaPha: 'asc' },
+    select: { maCayGiaPha: true },
+  });
+  return first?.maCayGiaPha;
+}
+
+/** Các cây của riêng tài khoản, thêm cây công khai đang mở nếu có. */
+export async function listViewableTrees(auth: AuthContext, openTreeId?: string) {
+  const access = await listTreeAccess(auth);
+  const opened = await findOpenedPublicTree(auth, openTreeId);
+  if (opened && !access.has(opened)) access.set(opened, { quyen: 'Công khai', maThanhVien: null });
+  return access;
+}
+
 export function describeTreeAccess(auth: AuthContext, access: TreeAccess) {
   const guest = auth.maNhomQuyen === 'NQ_GUEST';
   return {
@@ -133,6 +175,7 @@ export function describeTreeAccess(auth: AuthContext, access: TreeAccess) {
     thuocQuanLy: !guest && canEditTree(access),
     laChuSoHuu: !guest && access.quyen === 'Chủ sở hữu',
     xemQuy: canViewFund(access),
+    ghiQuy: !guest && canEditFund(access),
     anThongTin: hidesLivingDetails(access),
     toiLa: access.maThanhVien,
     roiDuoc: Boolean(access.quaLoiMoi),

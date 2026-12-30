@@ -6,6 +6,7 @@ import {
   listSharesApi,
   removeShareApi,
   setMyMemberApi,
+  type ShareChange,
   updateShareApi,
 } from '../services/shareApi';
 import { updateTreeApi } from '../services/treeApi';
@@ -13,16 +14,12 @@ import { useGenealogy } from '../store/GenealogyContext';
 import type { CayGiaPha, ChiaSeCay, QuyenChiaSe } from '../types/models';
 import { showToast } from '../utils/feedback';
 import { pathOfScreen } from '../utils/screens';
+import { ROLE_OPTIONS } from '../utils/treeRoles';
 import { collectErrors, requireText, type FieldErrors } from '../utils/validate';
 import { DeleteButton, FeedbackDialog, ModalDialog } from './ui/Dialog';
 import { Field, HeritageForm } from './ui/Field';
 import { FeedbackBanner, FieldGroup, StatusBadge } from './ui/Primitives';
 import { CloseButton, PrimaryButton, SecondaryButton } from './ui/actions';
-
-const QUYEN_OPTIONS: Array<[QuyenChiaSe, string]> = [
-  ['Xem', 'Chỉ xem'],
-  ['Sửa', 'Xem và sửa'],
-];
 
 /** Chủ cây mời người khác, đổi quyền, và bật hoặc tắt công khai (YC10). */
 export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }> = ({
@@ -103,7 +100,7 @@ export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }>
 
   const changeShare = async (
     share: ChiaSeCay,
-    input: { quyen?: QuyenChiaSe; maThanhVien?: string | null }
+    input: ShareChange
   ) => {
     await save(() => updateShareApi(treeId, share.tenDangNhap, input), 'Đã lưu thay đổi.');
     await loadShares();
@@ -134,7 +131,7 @@ export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }>
       onClose={onClose}
       title="Chia sẻ cây"
       subtitle={tree.tenCayGiaPha}
-      maxWidthClass="max-w-2xl"
+      maxWidthClass="max-w-3xl"
     >
       {success && (
         <FeedbackDialog type="success" message={success} onClose={() => setSuccess(null)} />
@@ -157,13 +154,13 @@ export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }>
                   className="heritage-input"
                 />
               </Field>
-              <Field label="Quyền" required error={errors.quyen}>
+              <Field label="Vai trong cây" required error={errors.quyen}>
                 <select
                   value={quyen}
                   onChange={(e) => setQuyen(e.target.value as QuyenChiaSe)}
                   className="heritage-input"
                 >
-                  {QUYEN_OPTIONS.map(([value, label]) => (
+                  {ROLE_OPTIONS.map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
                     </option>
@@ -225,15 +222,15 @@ export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }>
                     {memberOptions}
                   </select>
                   <select
-                    aria-label={`Quyền của ${share.hoTenHienThi}`}
+                    aria-label={`Vai trong cây của ${share.hoTenHienThi}`}
                     value={share.quyen}
                     disabled={busy}
                     onChange={(e) =>
                       void changeShare(share, { quyen: e.target.value as QuyenChiaSe })
                     }
-                    className="heritage-input !w-36"
+                    className="heritage-input !w-64"
                   >
-                    {QUYEN_OPTIONS.map(([value, label]) => (
+                    {ROLE_OPTIONS.map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
                       </option>

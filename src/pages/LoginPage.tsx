@@ -14,7 +14,7 @@ const DEMO_PASSWORD = '123456';
 const DEMO_ROLES = [
   {
     user: 'admin',
-    label: 'Quản trị hệ thống',
+    label: 'Quản trị viên',
     icon: Crown,
   },
   {

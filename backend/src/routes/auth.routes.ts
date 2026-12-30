@@ -60,7 +60,7 @@ authRouter.post(
   '/auth/guest',
   asyncHandler(async (_req, res) => {
     const result = await authService.loginAsGuest();
-    sendOk(res, 'Đã đăng nhập chế độ Khách tra cứu.', result);
+    sendOk(res, 'Đã đăng nhập chế độ Khách.', result);
   })
 );
 

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-const QUYEN = ['Xem', 'Sửa'] as const;
-const quyen = z.enum(QUYEN, { errorMap: () => ({ message: 'Hãy chọn quyền Xem hoặc Sửa.' }) });
+const QUYEN = ['Xem', 'Sửa', 'Thủ quỹ'] as const;
+const quyen = z.enum(QUYEN, { errorMap: () => ({ message: 'Hãy chọn một trong các quyền Xem, Sửa, Thủ quỹ.' }) });
 
 /** Bỏ trống nghĩa là người này không thuộc dòng họ. */
 const memberId = z
