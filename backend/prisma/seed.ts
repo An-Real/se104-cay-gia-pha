@@ -264,7 +264,7 @@ async function main() {
         maNhomQuyen: 'NQ_ADMIN',
         ngayTao: '2024-02-15',
         trangThai: 'Kích hoạt',
-        hoTenHienThi: 'Nguyễn Minh An (Trưởng ban quản trị)',
+        hoTenHienThi: 'Nguyễn Minh An',
       },
       {
         tenDangNhap: 'thuquy_lan',
@@ -273,7 +273,7 @@ async function main() {
         maNhomQuyen: 'NQ_ADMIN',
         ngayTao: '2024-03-01',
         trangThai: 'Kích hoạt',
-        hoTenHienThi: 'Trần Thị Ngọc Lan (Thủ quỹ)',
+        hoTenHienThi: 'Trần Thị Ngọc Lan',
       },
       {
         tenDangNhap: 'thanhvien_hung',
@@ -282,7 +282,7 @@ async function main() {
         maNhomQuyen: 'NQ_MEMBER',
         ngayTao: '2024-09-12',
         trangThai: 'Kích hoạt',
-        hoTenHienThi: 'Nguyễn Gia Hưng (Thành viên Đời 4)',
+        hoTenHienThi: 'Nguyễn Gia Hưng',
       },
       {
         tenDangNhap: 'khach_xem',
@@ -300,7 +300,7 @@ async function main() {
         maNhomQuyen: 'NQ_MEMBER',
         ngayTao: '2025-05-01',
         trangThai: 'Khóa',
-        hoTenHienThi: 'Nguyễn Quốc Bảo (Đang tạm khóa)',
+        hoTenHienThi: 'Nguyễn Quốc Bảo',
       },
     ],
   });
