@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import test, { after, before } from 'node:test';
-import {
+import { copiedCodes,
   createIsolatedTestServer,
   loginForToken,
-  type TestServerContext,
-} from './helpers/testDb.js';
+  type TestServerContext } from './helpers/testDb.js';
 
 let ctx: TestServerContext;
 let admin = '';
@@ -173,7 +172,7 @@ test('Từ chối và tự rời cây đều gỡ quyền xem; chủ cây không
 });
 
 test('Chủ cây lập phiếu quỹ được ngay, chọn mình là ai thì phiếu ghi tên đó; mỗi người chỉ gắn một tài khoản', async () => {
-  const receipt = { memberId: livingId, reasonId: 'LTC01', date: '2024-05-05', amount: 100_000 };
+  const receipt = { memberId: livingId, reasonId: (await copiedCodes(ctx.prisma, treeId)).LTC01, date: '2024-05-05', amount: 100_000 };
   const unlinked = await call('POST', `/trees/${treeId}/fund/receipts`, mai, receipt);
   assert.deepEqual([unlinked.status, unlinked.data.maThuQuy, unlinked.data.tenThuQuy], [201, null, 'Nguyễn Thị Mai']);
   assert.equal((await call('PUT', `/trees/${treeId}/me`, mai, { maThanhVien: 'TV001' })).status, 400);

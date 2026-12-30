@@ -596,7 +596,7 @@ export const openApiSpec = {
     '/trees/{treeId}/catalogs/{catalog}': {
       post: {
         tags: ['Settings (MH08)'],
-        summary: 'Thêm mục riêng của cây (chủ cây, quản trị viên cây)',
+        summary: 'Thêm mục vào danh mục của cây (chủ cây, quản trị viên cây)',
         security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'treeId', in: 'path', required: true, schema: { type: 'string' } },
@@ -613,13 +613,13 @@ export const openApiSpec = {
       ],
       put: {
         tags: ['Settings (MH08)'],
-        summary: 'Sửa mục riêng của cây (chủ cây, quản trị viên cây)',
+        summary: 'Sửa mục trong danh mục của cây (chủ cây, quản trị viên cây)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Cập nhật thành công' } },
       },
       delete: {
         tags: ['Settings (MH08)'],
-        summary: 'Xóa mục riêng của cây (chủ cây, quản trị viên cây)',
+        summary: 'Xóa mục trong danh mục của cây (chủ cây, quản trị viên cây)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Xóa thành công' } },
       },
@@ -627,7 +627,7 @@ export const openApiSpec = {
     '/settings/catalogs/{catalog}': {
       post: {
         tags: ['Settings (MH08)'],
-        summary: 'Thêm mục danh mục chung (chỉ quản trị)',
+        summary: 'Thêm mục vào bộ mẫu; gửi themVaoCacCay = true thì thêm luôn vào các cây chưa có (chỉ quản trị)',
         security: [{ bearerAuth: [] }],
         parameters: [{ name: 'catalog', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { '201': { description: 'Thêm thành công' } },
@@ -640,13 +640,13 @@ export const openApiSpec = {
       ],
       put: {
         tags: ['Settings (MH08)'],
-        summary: 'Cập nhật mục danh mục chung (chỉ quản trị)',
+        summary: 'Cập nhật mục trong bộ mẫu (chỉ quản trị)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Cập nhật thành công' } },
       },
       delete: {
         tags: ['Settings (MH08)'],
-        summary: 'Xóa mục danh mục chung (chỉ quản trị)',
+        summary: 'Xóa mục khỏi bộ mẫu (chỉ quản trị)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Xóa thành công' }, '409': { description: 'Đang được sử dụng' } },
       },

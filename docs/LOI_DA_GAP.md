@@ -213,8 +213,11 @@ Ngày phát sinh quan hệ nhập lệch được, gặp sau đợt 9: hồ sơ 
 
 Vai trong cây khó hiểu và trùng tên với nhóm quyền của hệ thống, gặp sau đợt 9: "Khách", "Thành viên" vừa là vai trong cây vừa là nhóm tài khoản, thủ quỹ lại sửa được cả hồ sơ, và chủ cây vắng thì không ai quản lý được cây. Đã đổi thành ba vai Thành viên cây (chỉ xem), Thủ quỹ cây (xem, ghi thu chi), Quản trị viên cây (như chủ cây, trừ xóa cây và gỡ chủ cây).
 
+Danh mục vừa chung vừa riêng khó hiểu, gặp sau đợt 9: bảng trộn mục "Mọi cây" với "Riêng cây này", chủ cây thấy mục chung sai mà không sửa được, còn quản trị sửa một mục chung là đổi ở mọi họ. Đã cho mỗi cây một bộ riêng đầy đủ, chép từ bộ mẫu khi tạo cây; quản trị thêm được một mục cho mọi cây đang có mà không ghi đè cây đã có. Màn hình tách thành hai tab Danh mục và Quy định.
+
 ## 12. Lưu ý khi nâng cấp
 
+- Migration `own_tree_catalogs` chép bộ mẫu cho từng cây đang có rồi đổi mã danh mục trong hồ sơ, thành tích, sự kiện, phiếu và báo cáo sang mục của chính cây đó. Cây đã có mục trùng tên (mốc mừng thọ thì trùng tuổi) thì giữ mục của cây. Số tiền, ngày, mã hồ sơ và mã phiếu giữ nguyên. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.
 - Migration `tree_roles` đổi giá trị cột `quyen` của CHIASECAY: Xem và Sửa thành Thành viên cây, Thủ quỹ thành Thủ quỹ cây. Người từng có quyền Sửa, và thủ quỹ, không còn sửa được hồ sơ cho tới khi chủ cây nâng lên Quản trị viên cây ở hộp Chia sẻ. File sao lưu cũ khi khôi phục cũng được đổi như vậy.
 - Migration `treasurer_role` đổi thủ quỹ từ ô đánh dấu thành một vai riêng (cột `quyen` = "Thủ quỹ", bỏ cột `laThuQuy`): thủ quỹ sửa được hồ sơ như Thành viên, thêm việc ghi sổ quỹ, và không cần gắn với ai trong cây. Phiếu thu chi thêm cột `nguoiLap` là tài khoản lập phiếu; phiếu cũ vẫn hiện tên thủ quỹ đã ghi. Tài khoản đã lập phiếu thì không xóa được, chỉ khóa.
 - Migration `tree_treasurer` thêm cột `laThuQuy` vào CHIASECAY. Người được mời quyền Sửa không còn lập được phiếu quỹ cho tới khi chủ cây tích Thủ quỹ ở hộp Chia sẻ. Tài khoản quản trị gắn thẳng vào cây và từng lập phiếu ở đó thì thành thủ quỹ; file sao lưu cũ khi khôi phục cũng theo quy tắc này.

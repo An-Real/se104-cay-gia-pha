@@ -13,10 +13,10 @@ export const TREE_CATALOGS = [
 
 export type TreeCatalogs = Pick<GenealogyDatabase, (typeof TREE_CATALOGS)[number]>;
 
-/** Danh mục để chọn khi nhập liệu trong một cây: mục chung và mục riêng của cây đó. */
+/** Danh mục của một cây; dòng mẫu của quản trị viên không dùng để nhập liệu. */
 export function catalogsOf(db: GenealogyDatabase, treeId: string): TreeCatalogs {
   const usable = <T extends { maCayGiaPha: string | null }>(rows: T[]) =>
-    rows.filter((row) => row.maCayGiaPha === null || row.maCayGiaPha === treeId);
+    rows.filter((row) => row.maCayGiaPha === treeId);
   return {
     queQuan: usable(db.queQuan),
     ngheNghiep: usable(db.ngheNghiep),

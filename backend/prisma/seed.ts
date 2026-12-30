@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { giveTemplatesToTree, TREE_CATALOGS } from '../src/utils/catalogs.js';
 
 const prisma = new PrismaClient();
 
@@ -330,6 +331,21 @@ async function main() {
     ],
   });
 
+  // Mỗi cây chép một bộ danh mục từ mẫu; hồ sơ và phiếu bên dưới ghi mã mẫu, `ownIds` đổi sang mã của cây
+  const treeIds = new Map<string, Map<string, string>>();
+  for (const treeId of ['CGP01', 'CGP02']) {
+    const copied = await giveTemplatesToTree(prisma, treeId);
+    treeIds.set(treeId, new Map(TREE_CATALOGS.flatMap((catalog) => [...copied[catalog]])));
+  }
+  const treeOfMember = new Map<string, string>();
+  const ownIds = <T extends object>(row: T): T => {
+    const { maCayGiaPha, maThanhVien } = row as { maCayGiaPha?: string; maThanhVien?: string };
+    const ids = treeIds.get(maCayGiaPha ?? treeOfMember.get(maThanhVien!)!)!;
+    return Object.fromEntries(
+      Object.entries(row).map(([column, value]) => [column, ids.get(value) ?? value])
+    ) as T;
+  };
+
   // 2. THANHVIEN (ordered sequentially so self-referencing FKs resolve cleanly)
   const members = [
     // CGP01 - Đời 1
@@ -363,7 +379,8 @@ async function main() {
   ];
 
   for (const m of members) {
-    await prisma.thanhVien.create({ data: m });
+    treeOfMember.set(m.maThanhVien, m.maCayGiaPha);
+    await prisma.thanhVien.create({ data: ownIds(m) });
   }
 
   // Link TAIKHOAN.maThanhVien (QĐ11)
@@ -400,7 +417,7 @@ async function main() {
     { maGhiNhan: 'TT007', maThanhVien: 'TV016', maLoaiThanhTich: 'LTT04', ngayPhatSinh: '2026-08-25', noiDungThanhTich: 'Đỗ Thủ khoa ngành Ngôn ngữ Anh – ĐH KHXH&NV' },
     { maGhiNhan: 'TT008', maThanhVien: 'TV023', maLoaiThanhTich: 'LTT06', ngayPhatSinh: '2024-06-15', noiDungThanhTich: 'Thạc sĩ Khoa học Máy tính loại Giỏi' },
   ];
-  await prisma.ghiNhanThanhTich.createMany({ data: achievements });
+  await prisma.ghiNhanThanhTich.createMany({ data: achievements.map(ownIds) });
 
   // 8. KETTHUC
   await prisma.ketThuc.createMany({
@@ -409,7 +426,7 @@ async function main() {
       { maKetThuc: 'KT002', maThanhVien: 'TV002', ngayGioMat: '2005-04-05T08:10', maNguyenNhan: 'NNM01', maDiaDiem: 'DD01' },
       { maKetThuc: 'KT003', maThanhVien: 'TV005', ngayGioMat: '2018-11-30T05:15', maNguyenNhan: 'NNM02', maDiaDiem: 'DD01' },
       { maKetThuc: 'KT004', maThanhVien: 'TV019', ngayGioMat: '2012-09-10T17:45', maNguyenNhan: 'NNM01', maDiaDiem: 'DD02' },
-    ],
+    ].map(ownIds),
   });
 
   // 13. SUKIEN
@@ -464,7 +481,7 @@ async function main() {
         diaDiem: 'TP. Nam Định, Tỉnh Nam Định',
         ghiChu: 'Mừng đại hỷ Cửu tuần cụ bà Bùi Thị Hạnh',
       },
-    ],
+    ].map(ownIds),
   });
 
   // 15. PHIEUTHUQUY
@@ -475,7 +492,7 @@ async function main() {
       { maPhieuThu: 'PT003', maCayGiaPha: 'CGP01', maThanhVienDong: 'TV007', maLoaiThuChi: 'LTC03', ngayThu: '2026-01-25', soTienThu: 10000000, maThuQuy: 'TV010', ghiChu: 'Đóng góp quỹ thường niên chi nhánh miền Nam' },
       { maPhieuThu: 'PT004', maCayGiaPha: 'CGP01', maThanhVienDong: 'TV011', maLoaiThuChi: 'LTC01', ngayThu: '2026-02-20', soTienThu: 8000000, maThuQuy: 'TV010', ghiChu: 'Ủng hộ quỹ khuyến học dịp mừng thọ cụ Trưởng' },
       { maPhieuThu: 'PT005', maCayGiaPha: 'CGP02', maThanhVienDong: 'TV021', maLoaiThuChi: 'LTC03', ngayThu: '2026-02-18', soTienThu: 12000000, maThuQuy: 'TV022', ghiChu: 'Quỹ chung Chi Trần Nam Định năm 2026' },
-    ],
+    ].map(ownIds),
   });
 
   // 16. PHIEUCHIQUY
@@ -485,7 +502,7 @@ async function main() {
       { maPhieuChi: 'PC002', maCayGiaPha: 'CGP01', maThanhVienNhan: 'TV016', maLoaiThuChi: 'LTC04', ngayChi: '2025-09-02', soTienChi: 1500000, maThuQuy: 'TV010', ghiChu: 'Trao thưởng Học sinh Giỏi cấp Thành phố', maGhiNhan: 'TT003' },
       { maPhieuChi: 'PC003', maCayGiaPha: 'CGP01', maThanhVienNhan: 'TV003', maLoaiThuChi: 'LTC06', ngayChi: '2026-02-19', soTienChi: 5000000, maThuQuy: 'TV010', ghiChu: 'Chi chuẩn bị lễ mừng thọ 80 tuổi và họp mặt đầu xuân' },
       { maPhieuChi: 'PC004', maCayGiaPha: 'CGP01', maThanhVienNhan: 'TV016', maLoaiThuChi: 'LTC04', ngayChi: '2026-09-02', soTienChi: 2000000, maThuQuy: 'TV010', ghiChu: 'Thưởng đỗ Thủ khoa Đại học theo định mức khuyến học', maGhiNhan: 'TT007' },
-    ],
+    ].map(ownIds),
   });
 
   // 11. BAOCAOTANGGIAM (cached snapshot from seeded records)
@@ -508,7 +525,7 @@ async function main() {
       { maCayGiaPha: 'CGP01', nam: 2025, maLoaiThanhTich: 'LTT01', soLuong: 1 },
       { maCayGiaPha: 'CGP01', nam: 2026, maLoaiThanhTich: 'LTT04', soLuong: 1 },
       { maCayGiaPha: 'CGP02', nam: 2024, maLoaiThanhTich: 'LTT06', soLuong: 1 },
-    ],
+    ].map(ownIds),
   });
 
   console.log('Seeded all 24 tables successfully.');

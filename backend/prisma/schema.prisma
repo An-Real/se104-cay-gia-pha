@@ -99,7 +99,7 @@ model QueQuan {
   maQueQuan   String      @id
   tenQueQuan  String
   thanhVien   ThanhVien[]
-  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  /// Trống là dòng mẫu của quản trị viên, chép ra khi tạo cây; có mã là mục của cây đó.
   maCayGiaPha String?
 
   cayGiaPha CayGiaPha? @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
@@ -113,7 +113,7 @@ model NgheNghiep {
   maNgheNghiep  String      @id
   tenNgheNghiep String
   thanhVien     ThanhVien[]
-  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  /// Trống là dòng mẫu của quản trị viên, chép ra khi tạo cây; có mã là mục của cây đó.
   maCayGiaPha   String?
 
   cayGiaPha CayGiaPha? @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
@@ -143,7 +143,7 @@ model LoaiThanhTich {
   maLoaiThanhTich   String  @id
   tenLoaiThanhTich  String
   dinhMucKhenThuong Int     @default(0)
-  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  /// Trống là dòng mẫu của quản trị viên, chép ra khi tạo cây; có mã là mục của cây đó.
   maCayGiaPha       String?
 
   cayGiaPha        CayGiaPha?         @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
@@ -175,7 +175,7 @@ model NguyenNhanMat {
   maNguyenNhan  String    @id
   tenNguyenNhan String
   ketThuc       KetThuc[]
-  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  /// Trống là dòng mẫu của quản trị viên, chép ra khi tạo cây; có mã là mục của cây đó.
   maCayGiaPha   String?
 
   cayGiaPha CayGiaPha? @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
@@ -189,7 +189,7 @@ model DiaDiemMaiTang {
   maDiaDiem   String    @id
   tenDiaDiem  String
   ketThuc     KetThuc[]
-  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  /// Trống là dòng mẫu của quản trị viên, chép ra khi tạo cây; có mã là mục của cây đó.
   maCayGiaPha String?
 
   cayGiaPha CayGiaPha? @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
@@ -258,7 +258,7 @@ model MocTuoiMungTho {
   tuoiMungTho     Int
   danhHieuMungTho String
   suKien          SuKien[]
-  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  /// Trống là dòng mẫu của quản trị viên, chép ra khi tạo cây; có mã là mục của cây đó.
   maCayGiaPha     String?
 
   cayGiaPha CayGiaPha? @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)
@@ -325,7 +325,7 @@ model LoaiThuChi {
   phanLoai      String
   /// Định mức của khoản chi; NULL là không có định mức. Khen thưởng dùng định mức ở LOAITHANHTICH.
   dinhMucChi    Int?
-  /// Trống là mục chung của mọi cây (quản trị sửa); có mã là mục riêng của cây đó (chủ cây sửa).
+  /// Trống là dòng mẫu của quản trị viên, chép ra khi tạo cây; có mã là mục của cây đó.
   maCayGiaPha   String?
 
   cayGiaPha   CayGiaPha?    @relation(fields: [maCayGiaPha], references: [maCayGiaPha], onDelete: Cascade)

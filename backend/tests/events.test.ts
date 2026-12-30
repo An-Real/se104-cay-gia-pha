@@ -167,7 +167,7 @@ test('GET /api/trees/:treeId/events/upcoming reacts live to THAMSO.SoNgayNhacGio
 
   // Add new milestone 72 tuổi -> TV007 (born 1954) immediately detected in 2026
   await ctx.prisma.mocTuoiMungTho.create({
-    data: { maMocTuoi: 'MT99', tuoiMungTho: 72, danhHieuMungTho: 'Mừng thọ 72 tuổi (Test)' },
+    data: { maMocTuoi: 'MT99', maCayGiaPha: 'CGP01', tuoiMungTho: 72, danhHieuMungTho: 'Mừng thọ 72 tuổi (Test)' },
   });
   const resMilestone = await fetch(
     `${ctx.baseUrl}/api/trees/CGP01/events/upcoming?year=2026&asOf=${asOfIso}`,

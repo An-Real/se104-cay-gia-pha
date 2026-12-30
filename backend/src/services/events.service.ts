@@ -1,5 +1,5 @@
 import { prisma } from '../db/prisma.js';
-import { MILESTONE_ORDER, usableIn } from '../utils/catalogs.js';
+import { usableIn } from '../utils/catalogs.js';
 import { getVietnamTodayIso, nextCode } from '../utils/codeGen.js';
 import { AppError, fieldError } from '../utils/errors.js';
 import { writeLock } from '../utils/lock.js';
@@ -164,7 +164,7 @@ export async function getUpcomingEvents(
       },
       include: eventInclude,
     }),
-    prisma.mocTuoiMungTho.findMany({ where: usableIn(treeId), orderBy: MILESTONE_ORDER }),
+    prisma.mocTuoiMungTho.findMany({ where: usableIn(treeId), orderBy: { tuoiMungTho: 'asc' } }),
     prisma.thanhVien.findMany({
       where: { maCayGiaPha: treeId, trangThai: 'Còn sống' },
       orderBy: [{ doi: 'asc' }, { ngayGioSinh: 'asc' }],
@@ -274,7 +274,7 @@ async function createMissingLongevityEvents(
   const reminderDays = await getReminderWindowDays();
 
   const [milestones, livingMembers, existingEvents, allEventIds] = await Promise.all([
-    prisma.mocTuoiMungTho.findMany({ where: usableIn(treeId), orderBy: MILESTONE_ORDER }),
+    prisma.mocTuoiMungTho.findMany({ where: usableIn(treeId), orderBy: { tuoiMungTho: 'asc' } }),
     prisma.thanhVien.findMany({
       where: { maCayGiaPha: treeId, trangThai: 'Còn sống' },
       orderBy: [{ doi: 'asc' }, { ngayGioSinh: 'asc' }],
@@ -447,7 +447,7 @@ async function resolveEventRules(params: {
   const age = Number(year) - Number(member.ngayGioSinh.slice(0, 4));
   const milestone = await prisma.mocTuoiMungTho.findFirst({
     where: { tuoiMungTho: age, ...usableIn(params.treeId) },
-    orderBy: MILESTONE_ORDER,
+    orderBy: { tuoiMungTho: 'asc' },
   });
   if (!milestone || (maMocTuoi && maMocTuoi !== milestone.maMocTuoi)) {
     throw fieldError(

@@ -45,8 +45,8 @@ export function canWriteFunction(
 }
 
 /**
- * Danh mục chung và tham số ảnh hưởng tới mọi cây nên chỉ quản trị sửa. Các nhóm khác được cấp
- * chức năng này chỉ sửa mục riêng của cây mình làm chủ.
+ * Bộ danh mục mẫu, loại quan hệ và tham số chỉ quản trị sửa. Các nhóm khác được cấp chức năng này
+ * chỉ sửa danh mục của cây mình quản lý.
  */
 export const canEditSharedRules = (auth: Pick<AuthContext, 'maNhomQuyen' | 'permissions'>) =>
   auth.maNhomQuyen === 'NQ_ADMIN' && canWriteFunction(auth, 'quy-dinh');
@@ -62,7 +62,7 @@ export interface TreeAccess {
   quaLoiMoi?: boolean;
 }
 
-/** Sửa hồ sơ, danh mục riêng, thông tin cây, mời và phân quyền: chủ cây và quản trị viên cây. */
+/** Sửa hồ sơ, danh mục của cây, thông tin cây, mời và phân quyền: chủ cây và quản trị viên cây. */
 export const canEditTree = (access?: TreeAccess) =>
   access?.quyen === 'Chủ sở hữu' || access?.quyen === 'Quản trị viên cây';
 

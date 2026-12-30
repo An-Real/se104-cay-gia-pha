@@ -10,7 +10,13 @@ import { listViewableTrees } from '../services/access.service.js';
 import { listAchievementTypes } from '../services/achievement.service.js';
 import { listDeathCatalogs } from '../services/death.service.js';
 import { listParams, updateParams } from '../services/params.service.js';
-import { deleteCatalogItem, listSettings, saveCatalogItem } from '../services/settings.service.js';
+import {
+  addTemplateToAllTrees,
+  deleteCatalogItem,
+  listSettings,
+  saveCatalogItem,
+} from '../services/settings.service.js';
+import { isTreeCatalog } from '../utils/catalogs.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendOk } from '../utils/response.js';
 
@@ -61,7 +67,15 @@ settingsRouter.post(
   requireAuth,
   requireSharedRules,
   asyncHandler(async (req, res) => {
-    sendOk(res, 'Đã thêm vào danh mục.', await saveCatalogItem(null, String(req.params.catalog), req.body), 201);
+    const catalog = String(req.params.catalog);
+    if (req.body?.themVaoCacCay === true) {
+      const { template, added, skipped } = await addTemplateToAllTrees(catalog, req.body);
+      const kept = skipped > 0 ? ` ${skipped} cây đã có mục này nên giữ nguyên.` : '';
+      sendOk(res, `Đã thêm vào bộ mẫu và ${added} cây đang có.${kept}`, template, 201);
+      return;
+    }
+    const saved = await saveCatalogItem(null, catalog, req.body);
+    sendOk(res, isTreeCatalog(catalog) ? 'Đã thêm vào bộ mẫu.' : 'Đã thêm vào danh mục.', saved, 201);
   })
 );
 
@@ -91,7 +105,7 @@ settingsRouter.delete(
   })
 );
 
-// Mục riêng của một cây: chủ cây và quản trị viên cây thêm, sửa, xóa
+// Danh mục của một cây: chủ cây và quản trị viên cây thêm, sửa, xóa
 const treeCatalogWrite = [requireAuth, requireWritePermission('quy-dinh'), treeScope, requireTreeAccess];
 
 settingsRouter.post(
@@ -99,7 +113,7 @@ settingsRouter.post(
   ...treeCatalogWrite,
   asyncHandler(async (req, res) => {
     const saved = await saveCatalogItem(res.locals.treeId, String(req.params.catalog), req.body);
-    sendOk(res, 'Đã thêm vào danh mục riêng của cây.', saved, 201);
+    sendOk(res, 'Đã thêm vào danh mục của cây.', saved, 201);
   })
 );
 
@@ -109,7 +123,7 @@ settingsRouter.put(
   asyncHandler(async (req, res) => {
     const { catalog, id } = req.params;
     const saved = await saveCatalogItem(res.locals.treeId, String(catalog), req.body, String(id));
-    sendOk(res, 'Đã lưu danh mục riêng của cây.', saved);
+    sendOk(res, 'Đã lưu danh mục của cây.', saved);
   })
 );
 
@@ -122,7 +136,7 @@ settingsRouter.delete(
       String(req.params.catalog),
       String(req.params.id)
     );
-    sendOk(res, 'Đã xóa khỏi danh mục riêng của cây.', removed);
+    sendOk(res, 'Đã xóa khỏi danh mục của cây.', removed);
   })
 );
 

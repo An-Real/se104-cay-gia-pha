@@ -6,7 +6,7 @@ export type SettingsData = Pick<GenealogyDatabase, 'loaiQuanHe' | 'queQuan' | 'n
 /** `openTreeId`: cây công khai của người khác đang mở, nếu có. */
 export const fetchSettingsApi = (openTreeId: string | null, signal?: AbortSignal) =>
   requestJson<SettingsData>(`/settings${openTreeId ? `?tree=${encodeURIComponent(openTreeId)}` : ''}`, { signal });
-/** `treeId` là cây sở hữu mục riêng, null là mục chung. */
+/** `treeId` là cây sở hữu mục, null là bộ mẫu (hoặc loại quan hệ dùng chung). */
 const catalogPath = (treeId: string | null, catalog: CatalogKey, id?: string) =>
   `${treeId ? `/trees/${encodeURIComponent(treeId)}` : '/settings'}/catalogs/${catalog}${id ? `/${encodeURIComponent(id)}` : ''}`;
 export const saveCatalogApi = (treeId: string | null, catalog: CatalogKey, payload: Record<string, unknown>, id?: string) =>

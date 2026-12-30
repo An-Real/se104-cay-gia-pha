@@ -108,7 +108,7 @@ test('lọc chính xác theo đời, giới tính, trạng thái, quê quán', a
   assert.equal((await get('/trees/CGP01/members?doi=2')).body.data!.pagination.total, 6);
   assert.equal((await get('/trees/CGP01/members?gioiTinh=Nữ')).body.data!.pagination.total, 9);
   assert.equal((await get('/trees/CGP01/members?trangThai=Đã mất')).body.data!.pagination.total, 3);
-  const qq = await get('/trees/CGP01/members?maQueQuan=QQ04');
+  const qq = await get('/trees/CGP01/members?maQueQuan=QQ08');
   assert.deepEqual(ids(qq.body.data!.items), ['TV016']);
 });
 

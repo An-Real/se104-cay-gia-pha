@@ -1,14 +1,14 @@
 import { prisma } from '../db/prisma.js';
 import { AppError, fieldError } from '../utils/errors.js';
 import type { AuthContext } from '../middleware/auth.middleware.js';
-import { TREE_CATALOGS } from '../utils/catalogs.js';
+import { foldName, isTreeCatalog, ownerOf, sortByCode, TREE_CATALOGS } from '../utils/catalogs.js';
 import { nextCode } from '../utils/codeGen.js';
 import { isCondolenceReason, isRewardReason } from '../utils/fundReasons.js';
 import { writeLock } from '../utils/lock.js';
 import { formatVnd, MAX_QUOTA_AMOUNT } from '../utils/money.js';
 import { CORE_CHILD_RELATION, CORE_SPOUSE_RELATION, relationKind } from '../utils/relations.js';
 import { titleText } from '../utils/text.js';
-import { canViewFund, listViewableTrees } from './access.service.js';
+import { canEditSharedRules, canViewFund, listViewableTrees } from './access.service.js';
 import { listParams } from './params.service.js';
 
 const catalogConfig = {
@@ -26,6 +26,7 @@ export type CatalogKey = keyof typeof catalogConfig;
 type Delegate = {
   findMany(args?: Record<string, unknown>): Promise<Record<string, unknown>[]>;
   findUnique(args: Record<string, unknown>): Promise<Record<string, unknown> | null>;
+  createMany(args: { data: Record<string, unknown>[] }): Promise<unknown>;
   create(args: Record<string, unknown>): Promise<Record<string, unknown>>;
   update(args: Record<string, unknown>): Promise<Record<string, unknown>>;
   delete(args: Record<string, unknown>): Promise<Record<string, unknown>>;
@@ -80,42 +81,33 @@ function validatedData(catalog: CatalogKey, payload: unknown): Record<string, un
   return data;
 }
 
-/** Mục chung và mục riêng của các cây được xem; khoản thu chi riêng chỉ trả cho người được xem quỹ. */
+/** Danh mục của các cây được xem, khoản thu chi chỉ trả cho người được xem quỹ; quản trị viên có thêm bộ mẫu. */
 export async function listSettings(auth: AuthContext, openTreeId?: string) {
   const access = await listViewableTrees(auth, openTreeId);
+  const seesTemplates = canEditSharedRules(auth);
   const entries = await Promise.all(Object.entries(catalogConfig).map(async ([key, config]) => {
     const rows = await (prisma as unknown as Record<string, Delegate>)[config.model].findMany();
-    return [key, rows.filter((row) => {
+    return [key, sortByCode(rows, config.id).filter((row) => {
+      if (!isTreeCatalog(key)) return true;
       const owner = ownerOf(row);
-      if (owner === null) return true;
+      if (owner === null) return seesTemplates;
       return access.has(owner) && (key !== 'loaiThuChi' || canViewFund(access.get(owner)));
     })] as const;
   }));
   return { ...Object.fromEntries(entries), thamSo: await listParams() };
 }
 
-/** Cây sở hữu mục này; null là mục chung. */
-const ownerOf = (row: Record<string, unknown>) => (row.maCayGiaPha as string | null | undefined) ?? null;
-
-/** Mục của cây khác coi như không tồn tại; mục chung thì báo rõ vì chủ cây vẫn nhìn thấy nó. */
+/** Mục của cây khác và dòng mẫu coi như không tồn tại. */
 function assertScope(row: Record<string, unknown> | null | undefined, treeId: string | null) {
-  if (row && treeId !== null && ownerOf(row) === null) {
-    throw new AppError('Mục chung của mọi cây chỉ quản trị viên sửa, xóa được.', 403, {
-      code: 'CATALOG_SHARED_ITEM',
-    });
-  }
   if (!row || ownerOf(row) !== treeId) throw new AppError('Không tìm thấy mục danh mục.', 404);
 }
 
 function assertTreeCatalog(catalog: string, treeId: string | null) {
-  if (treeId === null || (TREE_CATALOGS as readonly string[]).includes(catalog)) return;
-  throw new AppError('Danh mục này chỉ có mục chung, do quản trị viên quản lý.', 403, {
+  if (treeId === null || isTreeCatalog(catalog)) return;
+  throw new AppError('Danh mục này dùng chung cho mọi cây, do quản trị viên quản lý.', 403, {
     code: 'CATALOG_SHARED_ONLY',
   });
 }
-
-const foldName = (value: unknown) =>
-  String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
 
 /** Đời, xưng hô và báo cáo đều phụ thuộc loại quan hệ là Con hay Vợ/Chồng, nên bản chất đó phải rõ và không đổi. */
 function assertRelationName(id: string, name: string, current?: string) {
@@ -170,7 +162,7 @@ function assertExpenseQuota(name: string, phanLoai: unknown, quota: unknown) {
   }
 }
 
-/** `treeId` là cây sở hữu mục riêng, null là mục chung của mọi cây. */
+/** `treeId` là cây sở hữu mục, null là bộ mẫu (hoặc loại quan hệ dùng chung). */
 export function saveCatalogItem(
   treeId: string | null,
   catalog: string,
@@ -194,17 +186,11 @@ async function writeCatalogItem(
   const existing = id ? all.find((row) => row[config.id] === id) : undefined;
   if (id) assertScope(existing, treeId);
 
-  // Mục riêng không trùng với mục của cùng cây và mục chung. Mục chung chỉ so với mục chung:
-  // quản trị không biết và không bị vướng bởi mục riêng của từng cây.
-  const others = all.filter(
-    (row) => row !== existing && (ownerOf(row) === null || ownerOf(row) === treeId)
-  );
-  const place = (row: Record<string, unknown>) =>
-    treeId !== null && ownerOf(row) === null ? 'danh mục chung' : 'danh mục';
+  const others = all.filter((row) => row !== existing && ownerOf(row) === treeId);
   const renamed = !existing || foldName(existing[config.name]) !== foldName(name);
   const sameName = others.find((row) => foldName(row[config.name]) === foldName(name));
   if (renamed && sameName) {
-    throw fieldError(config.name, `"${name}" đã có trong ${place(sameName)}.`, 'CATALOG_DUPLICATE', 409);
+    throw fieldError(config.name, `"${name}" đã có trong danh mục.`, 'CATALOG_DUPLICATE', 409);
   }
   const sameAge =
     catalog === 'mocTuoiMungTho' && existing?.tuoiMungTho !== data.tuoiMungTho
@@ -213,7 +199,7 @@ async function writeCatalogItem(
   if (sameAge) {
     throw fieldError(
       'tuoiMungTho',
-      `Mốc ${data.tuoiMungTho} tuổi đã có trong ${place(sameAge)}.`,
+      `Mốc ${data.tuoiMungTho} tuổi đã có trong danh mục.`,
       'CATALOG_DUPLICATE',
       409
     );
@@ -251,6 +237,39 @@ async function writeCatalogItem(
   });
 }
 
+/** Thêm vào bộ mẫu và vào mọi cây đang có; cây đã có mục trùng tên hoặc trùng mốc tuổi thì giữ nguyên. */
+export function addTemplateToAllTrees(catalog: string, payload: unknown) {
+  return writeLock(async () => {
+    if (!isTreeCatalog(catalog)) {
+      throw new AppError('Danh mục này không có bộ riêng cho từng cây.', 400);
+    }
+    const template = await writeCatalogItem(null, catalog, payload);
+    const { config, delegate } = getCatalog(catalog);
+    const [all, trees] = await Promise.all([
+      delegate.findMany(),
+      prisma.cayGiaPha.findMany({ select: { maCayGiaPha: true }, orderBy: { maCayGiaPha: 'asc' } }),
+    ]);
+    const owners = new Set(
+      all
+        .filter(
+          (row) =>
+            foldName(row[config.name]) === foldName(template[config.name]) ||
+            (catalog === 'mocTuoiMungTho' && row.tuoiMungTho === template.tuoiMungTho)
+        )
+        .map(ownerOf)
+    );
+    const missing = trees.filter((tree) => !owners.has(tree.maCayGiaPha));
+    const codes = all.map((row) => String(row[config.id]));
+    const copies = missing.map(({ maCayGiaPha }) => {
+      const code = nextCode(config.prefix, codes);
+      codes.push(code);
+      return { ...template, [config.id]: code, maCayGiaPha };
+    });
+    if (copies.length > 0) await delegate.createMany({ data: copies });
+    return { template, added: missing.length, skipped: trees.length - missing.length };
+  });
+}
+
 export function deleteCatalogItem(treeId: string | null, catalog: string, id: string) {
   return writeLock(() => removeCatalogItem(treeId, catalog, id));
 }
@@ -282,7 +301,7 @@ async function removeCatalogItem(treeId: string | null, catalog: string, id: str
   }
 }
 
-/** Mục riêng của một cây, để xuất kèm khi tải dữ liệu của cây. */
+/** Danh mục của một cây, để xuất kèm khi tải dữ liệu của cây. */
 export async function listTreeCatalogs(treeId: string) {
   const db = prisma as unknown as Record<string, Delegate>;
   const entries = await Promise.all(

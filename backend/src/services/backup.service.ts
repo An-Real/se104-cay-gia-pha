@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
-import { TREE_CATALOGS } from '../utils/catalogs.js';
+import { splitSharedCatalogs, TREE_CATALOGS } from '../utils/catalogs.js';
 import { nextCode } from '../utils/codeGen.js';
 import { AppError } from '../utils/errors.js';
 import { isCondolenceReason, isRewardReason } from '../utils/fundReasons.js';
@@ -260,6 +260,7 @@ function parseSnapshot(payload: unknown): Snapshot {
   const file = payload as {
     schemaVersion?: unknown;
     hasTreasurers?: unknown;
+    hasOwnCatalogs?: unknown;
     database?: unknown;
   } | null;
   if (!file || typeof file !== 'object' || file.schemaVersion !== BACKUP_SCHEMA_VERSION) {
@@ -309,7 +310,8 @@ function parseSnapshot(payload: unknown): Snapshot {
   const named = renameOldRoles(
     treeCatalogsRecorded ? current : grantTreeCatalogs(splitOldCondolence(current))
   );
-  return file.hasTreasurers === true ? named : appointOldTreasurers(named);
+  const staffed = file.hasTreasurers === true ? named : appointOldTreasurers(named);
+  return file.hasOwnCatalogs === true ? staffed : splitSharedCatalogs(staffed);
 }
 
 async function readDatabase(): Promise<Snapshot> {
@@ -375,6 +377,8 @@ export async function createBackup(kind: BackupKind) {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     // Cây có thể chưa giao cho ai làm thủ quỹ, nên ghi rõ là file đã có vai này
     hasTreasurers: true,
+    // Chủ cây có thể đã xóa bớt mục chép từ mẫu, nên ghi rõ là mỗi cây đã có bộ riêng
+    hasOwnCatalogs: true,
     database,
   });
   await fs.writeFile(`${target}.tmp`, content, { mode: 0o600 });
@@ -407,6 +411,8 @@ export async function getBackupForDownload(fileName: string) {
   const snapshot = parseSnapshot(file);
   return {
     ...file,
+    hasTreasurers: true,
+    hasOwnCatalogs: true,
     database: {
       ...snapshot,
       taiKhoan: snapshot.taiKhoan.map((row) => ({ ...row, matKhauHash: '' })),

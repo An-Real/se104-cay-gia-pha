@@ -94,3 +94,40 @@ export async function loginForToken(
     status: res.status,
   };
 }
+
+const TEMPLATE_COUNTS: Record<string, number> = { QQ: 4, NN: 15, LTT: 10, NNM: 12, DD: 3, MT: 4, LTC: 7 };
+
+/** Mã trong CGP01 (cây thứ 1) hoặc CGP02 (cây thứ 2) ứng với một mã mẫu: seed chép lần lượt từng cây sau bộ mẫu. */
+export function own(templateId: string, treeNumber = 1): string {
+  const [, prefix, digits] = /^([A-Z]+)(\d+)$/.exec(templateId)!;
+  return `${prefix}${String(Number(digits) + treeNumber * TEMPLATE_COUNTS[prefix]).padStart(2, '0')}`;
+}
+
+/** Mã trong một cây tạo lúc chạy test ứng với từng mã mẫu, khi cây chưa sửa danh mục. */
+export async function copiedCodes(prisma: TestServerContext['prisma'], treeId: string) {
+  const { giveTemplatesToTree, TREE_CATALOGS } = await import('../../src/utils/catalogs.js');
+  const copied = await giveTemplatesToTree(prisma, treeId);
+  return Object.fromEntries(TREE_CATALOGS.flatMap((catalog) => [...copied[catalog]])) as Record<string, string>;
+}
+
+/** Số hồ sơ, phiếu trỏ vào dòng mẫu hoặc danh mục của cây khác; luôn phải bằng 0. */
+export async function foreignCatalogRefs(prisma: TestServerContext['prisma']): Promise<number> {
+  const member = 'JOIN THANHVIEN t ON t.maThanhVien = r.maThanhVien';
+  const checks = [
+    ['THANHVIEN', 'QUEQUAN', 'maQueQuan', ''], ['THANHVIEN', 'NGHENGHIEP', 'maNgheNghiep', ''],
+    ['GHINHANTHANHTICH', 'LOAITHANHTICH', 'maLoaiThanhTich', member],
+    ['BAOCAOTHANHTICH', 'LOAITHANHTICH', 'maLoaiThanhTich', ''],
+    ['KETTHUC', 'NGUYENNHANMAT', 'maNguyenNhan', member], ['KETTHUC', 'DIADIEMMAITANG', 'maDiaDiem', member],
+    ['SUKIEN', 'MOCTUOIMUNGTHO', 'maMocTuoi', ''],
+    ['PHIEUTHUQUY', 'LOAITHUCHI', 'maLoaiThuChi', ''], ['PHIEUCHIQUY', 'LOAITHUCHI', 'maLoaiThuChi', ''],
+  ];
+  let total = 0;
+  for (const [table, catalog, column, join] of checks) {
+    const [{ n }] = await prisma.$queryRawUnsafe<{ n: bigint }[]>(
+      `SELECT COUNT(*) AS n FROM ${table} r ${join} JOIN ${catalog} c ON c.${column} = r.${column}
+       WHERE c.maCayGiaPha IS NOT ${join ? 't' : 'r'}.maCayGiaPha`
+    );
+    total += Number(n);
+  }
+  return total;
+}

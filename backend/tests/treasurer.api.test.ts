@@ -3,8 +3,7 @@ import test, { after, before } from 'node:test';
 import {
   createIsolatedTestServer,
   loginForToken,
-  type TestServerContext,
-} from './helpers/testDb.js';
+  type TestServerContext, own } from './helpers/testDb.js';
 
 /** Ba vai trong một cây: thành viên cây, thủ quỹ cây, quản trị viên cây. */
 let ctx: TestServerContext;
@@ -14,8 +13,8 @@ let hung = '';
 
 const TREE = '/trees/CGP01';
 const SHARE = `${TREE}/shares/thanhvien_hung`;
-const receipt = { memberId: 'TV015', reasonId: 'LTC01', date: '2026-05-05', amount: 100_000 };
-const disbursement = { memberId: 'TV015', reasonId: 'LTC06', date: '2026-05-06', amount: 50_000 };
+const receipt = { memberId: 'TV015', reasonId: own('LTC01'), date: '2026-05-05', amount: 100_000 };
+const disbursement = { memberId: 'TV015', reasonId: own('LTC06'), date: '2026-05-06', amount: 50_000 };
 
 type Reply = { status: number; message: string; data: any };
 
@@ -49,7 +48,7 @@ const DENIED = Array(6).fill(403);
 const editMember = (token: string) => call('PUT', '/members/TV015', token, { diaChi: 'Hà Nội' });
 /** Việc của người quản lý cây: hồ sơ, thành tích, sự kiện, danh mục, mời người, thông tin cây. Trả về các mã HTTP. */
 async function manageAll(token: string) {
-  const achievement = { maThanhVien: 'TV015', maLoaiThanhTich: 'LTT01', ngayPhatSinh: '2024-05-05' };
+  const achievement = { maThanhVien: 'TV015', maLoaiThanhTich: own('LTT01'), ngayPhatSinh: '2024-05-05' };
   const reason = { tenLoaiThuChi: 'Chi riêng', phanLoai: 'Chi', dinhMucChi: null };
   const tree = await ctx.prisma.cayGiaPha.findUniqueOrThrow({ where: { maCayGiaPha: 'CGP01' } });
   const { tenCayGiaPha, loaiCay, moTaLoiBat, congKhai } = tree;
@@ -57,7 +56,7 @@ async function manageAll(token: string) {
   const added = await call('POST', `${TREE}/achievements`, token, achievement);
   replies.push(added, await call('DELETE', `${TREE}/achievements/${added.data?.maGhiNhan ?? 'TT001'}`, token));
   const item = await call('POST', `${TREE}/catalogs/loaiThuChi`, token, reason);
-  replies.push(item, await call('DELETE', `${TREE}/catalogs/loaiThuChi/${item.data?.maLoaiThuChi ?? 'LTC01'}`, token));
+  replies.push(item, await call('DELETE', `${TREE}/catalogs/loaiThuChi/${item.data?.maLoaiThuChi ?? own('LTC01')}`, token));
   replies.push(await call('POST', `${TREE}/events/scan-longevity`, token, { year: 2030 }));
   const guestShare = { tenDangNhap: 'nguoi_moi', quyen: 'Thành viên cây' };
   await call('POST', '/auth/register', '', { tenDangNhap: 'nguoi_moi', matKhau: 'secret123', hoTenHienThi: 'Người Mới' });

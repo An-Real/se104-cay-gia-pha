@@ -6,8 +6,7 @@ import test, { after, before } from 'node:test';
 import {
   createIsolatedTestServer,
   loginForToken,
-  type TestServerContext,
-} from './helpers/testDb.js';
+  type TestServerContext, copiedCodes, own } from './helpers/testDb.js';
 
 const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'qlcgp-backups-'));
 process.env.BACKUP_DIR = backupDir;
@@ -45,7 +44,7 @@ after(async () => {
 });
 
 test('Số tiền lớn: phiếu 3 tỷ lưu và đọc lại được, vượt trần bị từ chối', async () => {
-  const base = { memberId: 'TV015', reasonId: 'LTC01', date: today };
+  const base = { memberId: 'TV015', reasonId: own('LTC01'), date: today };
   const created = await call('POST', '/trees/CGP01/fund/receipts', admin, { ...base, amount: 3_000_000_000 });
   assert.equal(created.status, 201);
   assert.equal(created.data.soTienThu, 3_000_000_000);
@@ -77,14 +76,14 @@ test('Danh mục: không xóa loại quan hệ gốc hoặc mục đang dùng, k
   assert.equal((await call('DELETE', `${url}/${id}`, admin)).status, 200);
 
   const milestone = await ctx.prisma.suKien.findFirstOrThrow({ where: { maMocTuoi: { not: null } } });
-  assert.equal((await call('DELETE', `/settings/catalogs/mocTuoiMungTho/${milestone.maMocTuoi}`, admin)).status, 409);
+  assert.equal((await call('DELETE', `/trees/${milestone.maCayGiaPha}/catalogs/mocTuoiMungTho/${milestone.maMocTuoi}`, admin)).status, 409);
 });
 
 test('Quan hệ vợ chồng tự đặt được tính trong báo cáo kết hôn và tra cứu xưng hô', async () => {
   const rel = await call('POST', '/settings/catalogs/loaiQuanHe', admin, { tenLoaiQuanHe: 'Vợ kế' });
   const created = await call('POST', '/trees/CGP01/members', admin, {
     hoTen: 'Vợ Kế Thử', gioiTinh: 'Nữ', ngayGioSinh: '1992-01-01T00:00', ngayPhatSinh: '2021-03-03',
-    maQueQuan: 'QQ01', maNgheNghiep: 'NN01', maThanhVienCu: 'TV015', maLoaiQuanHe: rel.data.maLoaiQuanHe,
+    maQueQuan: own('QQ01'), maNgheNghiep: own('NN01'), maThanhVienCu: 'TV015', maLoaiQuanHe: rel.data.maLoaiQuanHe,
   });
   assert.equal(created.status, 201);
   const report = await call('GET', '/trees/CGP01/reports/demographics?fromYear=2021&toYear=2021', admin);
@@ -152,7 +151,7 @@ test('YC1: cha/mẹ còn lại phải là vợ/chồng đã ghi nhận; ngày si
   });
   const child = {
     hoTen: 'Con Thử', gioiTinh: 'Nam', ngayGioSinh: '2020-01-01T00:00', ngayPhatSinh: '2020-01-01',
-    maQueQuan: 'QQ01', maNgheNghiep: 'NN01', maThanhVienCu: 'TV009', maLoaiQuanHe: 'LQH01',
+    maQueQuan: own('QQ01'), maNgheNghiep: own('NN01'), maThanhVienCu: 'TV009', maLoaiQuanHe: 'LQH01',
   };
   const wrong = await call('POST', '/trees/CGP01/members', admin, { ...child, maChaMeConLai: stranger.maThanhVien });
   assert.equal(wrong.status, 400);
@@ -164,7 +163,7 @@ test('YC1: cha/mẹ còn lại phải là vợ/chồng đã ghi nhận; ngày si
 });
 
 test('YC2: thành tích cho phép bỏ trống nội dung, không nhận ngày tương lai', async () => {
-  const base = { maThanhVien: 'TV015', maLoaiThanhTich: 'LTT01' };
+  const base = { maThanhVien: 'TV015', maLoaiThanhTich: own('LTT01') };
   assert.equal((await call('POST', '/trees/CGP01/achievements', admin, { ...base, ngayPhatSinh: '2099-01-01' })).status, 400);
   const ok = await call('POST', '/trees/CGP01/achievements', admin, { ...base, ngayPhatSinh: '2024-01-01' });
   assert.equal(ok.status, 201);
@@ -172,19 +171,22 @@ test('YC2: thành tích cho phép bỏ trống nội dung, không nhận ngày t
 });
 
 test('YC4: người chủ trì lễ giỗ phải còn sống và khác người mất, trừ khi cây không còn ai', async () => {
-  const death = { maThanhVien: 'TV012', ngayGioMat: `${today}T00:00`, maNguyenNhan: 'NNM01', maDiaDiem: 'DD01' };
+  const death = { maThanhVien: 'TV012', ngayGioMat: `${today}T00:00`, maNguyenNhan: own('NNM01'), maDiaDiem: own('DD01') };
   for (const host of ['TV012', 'TV001']) {
     const res = await call('POST', '/trees/CGP01/deaths', admin, { ...death, maNguoiChuTri: host });
     assert.equal(res.data.code, 'INVALID_HOST');
   }
   const tree = await call('POST', '/trees', admin, { tenCayGiaPha: 'Cây một người', loaiCay: 'Họ Nội' });
   const id = tree.data.maCayGiaPha;
+  const codes = await copiedCodes(ctx.prisma, id);
   const only = await call('POST', `/trees/${id}/members`, admin, {
     hoTen: 'Người Duy Nhất', gioiTinh: 'Nam', ngayGioSinh: '1950-01-01T00:00', ngayPhatSinh: '1950-01-01',
-    maQueQuan: 'QQ01', maNgheNghiep: 'NN01',
+    maQueQuan: codes.QQ01, maNgheNghiep: codes.NN01,
   });
   const memberId = only.data.maThanhVien;
-  const res = await call('POST', `/trees/${id}/deaths`, admin, { ...death, maThanhVien: memberId, maNguoiChuTri: memberId });
+  const res = await call('POST', `/trees/${id}/deaths`, admin, {
+    ...death, maThanhVien: memberId, maNguoiChuTri: memberId, maNguyenNhan: codes.NNM01, maDiaDiem: codes.DD01,
+  });
   assert.equal(res.status, 201);
   assert.equal((await call('DELETE', `/trees/${id}`, admin)).status, 409);
   assert.equal((await call('DELETE', `/trees/${id}/deaths/${res.data.death.maKetThuc}`, admin)).status, 200);
@@ -223,7 +225,7 @@ test('YC8: chi khen thưởng và phúng viếng theo định mức QĐ8, ghi đ
     include: { loaiThanhTich: true },
   });
   const quota = award.loaiThanhTich.dinhMucKhenThuong;
-  const reward = { memberId: award.maThanhVien, reasonId: 'LTC04', date: today, amount: quota };
+  const reward = { memberId: award.maThanhVien, reasonId: own('LTC04'), date: today, amount: quota };
   assert.equal((await call('POST', url, admin, reward)).data.code, 'ACHIEVEMENT_REQUIRED');
   const typed = { ...reward, achievementId: award.maGhiNhan };
   const over = await call('POST', url, admin, { ...typed, amount: quota + 1 });
@@ -233,15 +235,15 @@ test('YC8: chi khen thưởng và phúng viếng theo định mức QĐ8, ghi đ
   assert.equal(paid.status, 201);
   assert.equal(paid.data.maGhiNhan, award.maGhiNhan);
 
-  const limit = (await ctx.prisma.loaiThuChi.findUniqueOrThrow({ where: { maLoaiThuChi: 'LTC05' } })).dinhMucChi!;
-  const condolence = { memberId: 'TV005', reasonId: 'LTC05', date: today, amount: limit + 1 };
+  const limit = (await ctx.prisma.loaiThuChi.findUniqueOrThrow({ where: { maLoaiThuChi: own('LTC05') } })).dinhMucChi!;
+  const condolence = { memberId: 'TV005', reasonId: own('LTC05'), date: today, amount: limit + 1 };
   assert.match((await call('POST', url, admin, condolence)).data.fieldErrors.amount[0], /định mức/);
 
   const { balance } = (await call('GET', '/trees/CGP01/fund/summary', admin)).data;
   const half = Math.floor(balance / 2) + 1;
   const results = await Promise.all(
     Array.from({ length: 6 }, () =>
-      call('POST', url, admin, { memberId: 'TV015', reasonId: 'LTC06', date: today, amount: half })
+      call('POST', url, admin, { memberId: 'TV015', reasonId: own('LTC06'), date: today, amount: half })
     )
   );
   assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409, 409, 409, 409]);
@@ -262,7 +264,7 @@ test('YC11: tài khoản Thành viên không cần liên kết, sửa không m�
   assert.equal(edited.data.maThanhVien, 'TV015');
 
   const current: string[] = (await call('GET', '/roles/NQ_MEMBER/permissions', admin)).data.permissions;
-  const achievement = { maThanhVien: 'TV015', maLoaiThanhTich: 'LTT01', ngayPhatSinh: '2024-05-05' };
+  const achievement = { maThanhVien: 'TV015', maLoaiThanhTich: own('LTT01'), ngayPhatSinh: '2024-05-05' };
   assert.equal((await call('POST', '/trees/CGP01/achievements', member, achievement)).status, 403);
   // Gắn với một thành viên thì chỉ xem; chủ cây mời làm quản trị viên cây và người đó đồng ý thì mới ghi được
   const invite = { tenDangNhap: 'thanhvien_hung', quyen: 'Quản trị viên cây', maThanhVien: 'TV015' };

@@ -131,10 +131,10 @@ export function requireWritePermission(maChucNang: string) {
   };
 }
 
-/** Sửa danh mục chung và tham số: chỉ quản trị viên. */
+/** Sửa bộ danh mục mẫu, loại quan hệ và tham số: chỉ quản trị viên. */
 export function requireSharedRules(req: Request, res: Response, next: NextFunction): void {
   if (!req.auth || !canEditSharedRules(req.auth)) {
-    sendError(res, 'Danh mục chung và tham số áp dụng cho mọi cây nên chỉ quản trị viên sửa được.', 403);
+    sendError(res, 'Bộ danh mục mẫu và tham số chỉ quản trị viên sửa được.', 403);
     return;
   }
   next();
@@ -204,7 +204,7 @@ export const requireFundWrite = requireTree(
   (name) => `Chỉ chủ cây, quản trị viên cây và thủ quỹ cây của "${name}" lập, sửa, xóa được phiếu thu chi.`
 );
 
-/** Sửa dữ liệu, danh mục riêng, thông tin cây, mời và phân quyền: chủ cây và quản trị viên cây. */
+/** Sửa dữ liệu, danh mục của cây, thông tin cây, mời và phân quyền: chủ cây và quản trị viên cây. */
 export const requireTreeAccess = requireTree(
   canEditTree,
   (name) => `Chỉ chủ cây và quản trị viên cây "${name}" mới được thực hiện thao tác này.`
