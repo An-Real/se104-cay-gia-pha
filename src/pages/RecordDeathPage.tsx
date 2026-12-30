@@ -101,7 +101,7 @@ export const RecordDeathPage: React.FC = () => {
   );
   const lunarText = previewLunar
     ? `${[previewLunar.day, previewLunar.month].map((n) => String(n).padStart(2, '0')).join(' tháng ')} Âm lịch (năm ${previewLunar.year}${previewLunar.leap ? ' nhuận' : ''})`
-    : '—';
+    : '-';
   const anniversaryOf = (record: KetThuc) =>
     treeEvents.find((e) => e.loaiSuKien === 'Giỗ' && e.maNhanVatChinh === record.maThanhVien);
 
@@ -218,7 +218,7 @@ export const RecordDeathPage: React.FC = () => {
                 icon={<CalendarHeart className="h-4 w-4" />}
                 onClick={() => navigate('su-kien')}
               >
-                Xem lịch giỗ
+                Xem lịch sự kiện
               </SecondaryButton>
             )}
             {canWrite('quy-dong-ho') && (
@@ -269,13 +269,13 @@ export const RecordDeathPage: React.FC = () => {
                   disabled={Boolean(editing)}
                   className="heritage-input"
                 >
-                  <option value="">— Chọn thành viên còn sống —</option>
+                  <option value="">Chọn thành viên còn sống</option>
                   {(editing
                     ? treeMembers.filter((m) => m.maThanhVien === maThanhVien)
                     : livingMembers
                   ).map((m) => (
                     <option key={m.maThanhVien} value={m.maThanhVien}>
-                      {m.maThanhVien} – {m.hoTen} (Đời {m.doi})
+                      {m.maThanhVien} - {m.hoTen} (Đời {m.doi})
                     </option>
                   ))}
                 </select>
@@ -302,7 +302,7 @@ export const RecordDeathPage: React.FC = () => {
                   onChange={(e) => setMaNguyenNhan(e.target.value)}
                   className="heritage-input"
                 >
-                  <option value="">— Chọn nguyên nhân —</option>
+                  <option value="">Chọn nguyên nhân</option>
                   {treeCatalogs.nguyenNhanMat.map((n) => (
                     <option key={n.maNguyenNhan} value={n.maNguyenNhan}>
                       {n.tenNguyenNhan}
@@ -317,7 +317,7 @@ export const RecordDeathPage: React.FC = () => {
                   onChange={(e) => setMaDiaDiem(e.target.value)}
                   className="heritage-input"
                 >
-                  <option value="">— Chọn địa điểm —</option>
+                  <option value="">Chọn địa điểm</option>
                   {treeCatalogs.diaDiemMaiTang.map((d) => (
                     <option key={d.maDiaDiem} value={d.maDiaDiem}>
                       {d.tenDiaDiem}
@@ -358,27 +358,30 @@ export const RecordDeathPage: React.FC = () => {
       </div>
 
       <HeritageCard
-        className="mt-6"
+        className="no-print my-6"
+        title="Bộ lọc hồ sơ kết thúc"
+        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
+      >
+        <Field label="Họ tên hoặc mã" className="w-full sm:w-72">
+          <input
+            type="search"
+            value={listQuery}
+            onChange={(e) => setListQuery(e.target.value)}
+            placeholder="Ví dụ: khanh linh"
+            className="heritage-input"
+          />
+        </Field>
+      </HeritageCard>
+
+      <HeritageCard
         title="Hồ sơ kết thúc và lịch giỗ đã tạo"
         badge={
           listQuery.trim()
             ? `${matchedDeaths.length}/${treeDeaths.length} hồ sơ`
             : `${treeDeaths.length} hồ sơ`
         }
-        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
         bodyClassName="p-0"
       >
-        <div className="px-5 py-4">
-          <Field label="Họ tên hoặc mã" className="w-full sm:w-72">
-            <input
-              type="search"
-              value={listQuery}
-              onChange={(e) => setListQuery(e.target.value)}
-              placeholder="Ví dụ: khanh linh"
-              className="heritage-input"
-            />
-          </Field>
-        </div>
         <div className="table-scroll">
           <table className="archival-table">
             <thead>
@@ -431,8 +434,8 @@ export const RecordDeathPage: React.FC = () => {
                           )}
                         </StatusBadge>
                       </td>
-                      <td className="text-normal">{nn?.tenNguyenNhan ?? '—'}</td>
-                      <td className="text-normal">{dd?.tenDiaDiem ?? '—'}</td>
+                      <td className="text-normal">{nn?.tenNguyenNhan ?? '-'}</td>
+                      <td className="text-normal">{dd?.tenDiaDiem ?? '-'}</td>
                       <td className="text-right">
                         <div className="inline-flex items-center gap-1.5">
                           {paid.total > 0 && (

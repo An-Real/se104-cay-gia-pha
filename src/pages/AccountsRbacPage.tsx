@@ -6,7 +6,6 @@ import { foldText, formatDateVN } from '../utils/format';
 import {
   checkNewPassword,
   collectErrors,
-  requireChoice,
   requireText,
   type FieldErrors,
 } from '../utils/validate';
@@ -45,6 +44,9 @@ const GUEST_BLOCKED = new Set<ScreenId>([
   'tai-khoan',
 ]);
 
+/** Tạm ẩn khối sao lưu và khôi phục; máy chủ vẫn tự sao lưu mỗi ngày. Đổi thành true để hiện lại. */
+const SHOW_BACKUP: boolean = false;
+
 const accountId = (tk: ApiAccount) => tk.tenDangNhap;
 
 export const AccountsRbacPage: React.FC = () => {
@@ -56,9 +58,7 @@ export const AccountsRbacPage: React.FC = () => {
     const query = foldText(listQuery);
     if (!query) return accounts;
     return accounts.filter((tk) =>
-      [tk.tenDangNhap, tk.hoTenHienThi, tk.maThanhVien, tk.thanhVien?.hoTen].some((text) =>
-        foldText(text ?? '').includes(query)
-      )
+      [tk.tenDangNhap, tk.hoTenHienThi].some((text) => foldText(text ?? '').includes(query))
     );
   }, [accounts, listQuery]);
   const paged = usePaged('tai-khoan', matchedAccounts, accountId, listQuery);
@@ -75,14 +75,12 @@ export const AccountsRbacPage: React.FC = () => {
   const [tenDangNhap, setTenDangNhap] = useState('');
   const [matKhau, setMatKhau] = useState('');
   const [hoTenHienThi, setHoTenHienThi] = useState('');
-  const [maThanhVien, setMaThanhVien] = useState<string>('');
   const [maNhomQuyen, setMaNhomQuyen] = useState('NQ_MEMBER');
   const [trangThai, setTrangThai] = useState<TrangThaiTaiKhoan>('Kích hoạt');
   const unsaved = useUnsaved<HTMLFormElement>([
     tenDangNhap,
     matKhau,
     hoTenHienThi,
-    maThanhVien,
     maNhomQuyen,
     trangThai,
   ]);
@@ -121,7 +119,6 @@ export const AccountsRbacPage: React.FC = () => {
     setTenDangNhap('');
     setMatKhau('');
     setHoTenHienThi('');
-    setMaThanhVien('');
     setMaNhomQuyen(
       roles.find((r) => r.maNhomQuyen === 'NQ_MEMBER')?.maNhomQuyen ??
         roles[0]?.maNhomQuyen ??
@@ -140,7 +137,6 @@ export const AccountsRbacPage: React.FC = () => {
     setTenDangNhap(tk.tenDangNhap);
     setMatKhau('');
     setHoTenHienThi(tk.hoTenHienThi ?? '');
-    setMaThanhVien(tk.maThanhVien ?? '');
     setMaNhomQuyen(tk.maNhomQuyen);
     setTrangThai(tk.trangThai);
     setModalError(null);
@@ -150,29 +146,12 @@ export const AccountsRbacPage: React.FC = () => {
     setModalOpen(true);
   };
 
-  const editedAccount = isEdit ? accounts.find((a) => a.tenDangNhap === tenDangNhap) : undefined;
-  // Tài khoản tự đăng ký chưa gắn với ai thì khi sửa cũng không bắt gắn
-  const linkRequired =
-    maNhomQuyen === 'NQ_MEMBER' &&
-    !(editedAccount?.maNhomQuyen === 'NQ_MEMBER' && !editedAccount.maThanhVien);
-  // Chỉ gắn được với người trong cây mình được sửa; giữ lại người đang gắn dù ở cây khác
-  const editableTreeIds = new Set(
-    db.cayGiaPha.filter((c) => c.thuocQuanLy).map((c) => c.maCayGiaPha)
-  );
-  const linkableMembers = [
-    ...(editedAccount?.thanhVien && !editableTreeIds.has(editedAccount.thanhVien.maCayGiaPha)
-      ? [editedAccount.thanhVien]
-      : []),
-    ...db.thanhVien.filter((m) => editableTreeIds.has(m.maCayGiaPha)),
-  ];
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingAccount) return;
     const problems = collectErrors({
       tenDangNhap: requireText(tenDangNhap, 'tên đăng nhập'),
       matKhau: isEdit && !matKhau ? undefined : checkNewPassword(matKhau),
-      maThanhVien: linkRequired ? requireChoice(maThanhVien, 'thành viên liên kết') : undefined,
     });
     setErrors(problems);
     setModalError(null);
@@ -182,7 +161,6 @@ export const AccountsRbacPage: React.FC = () => {
       const res = isEdit
         ? await updateAccountApi(tenDangNhap, {
             ...(matKhau ? { matKhau } : {}),
-            maThanhVien: maThanhVien || null,
             maNhomQuyen,
             trangThai,
             hoTenHienThi,
@@ -190,7 +168,6 @@ export const AccountsRbacPage: React.FC = () => {
         : await createAccountApi({
             tenDangNhap,
             matKhau,
-            maThanhVien: maThanhVien || null,
             maNhomQuyen,
             trangThai,
             hoTenHienThi,
@@ -291,7 +268,7 @@ export const AccountsRbacPage: React.FC = () => {
   return (
     <div>
       <PageHeader
-        title="Tài khoản, phân quyền và sao lưu"
+        title={SHOW_BACKUP ? 'Tài khoản, phân quyền và sao lưu' : 'Tài khoản và phân quyền'}
         actions={<AddButton onClick={openCreateModal}>Thêm tài khoản</AddButton>}
       />
 
@@ -312,7 +289,22 @@ export const AccountsRbacPage: React.FC = () => {
         />
       )}
 
-      {/* Accounts Table */}
+      <HeritageCard
+        className="no-print mb-6"
+        title="Bộ lọc tài khoản"
+        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
+      >
+        <Field label="Tên đăng nhập hoặc tên hiển thị" className="w-full sm:w-72">
+          <input
+            type="search"
+            value={listQuery}
+            onChange={(e) => setListQuery(e.target.value)}
+            placeholder="Ví dụ: khanh linh"
+            className="heritage-input"
+          />
+        </Field>
+      </HeritageCard>
+
       <HeritageCard
         className="mb-6"
         title="Danh sách tài khoản"
@@ -321,26 +313,13 @@ export const AccountsRbacPage: React.FC = () => {
             ? `${matchedAccounts.length}/${accounts.length} tài khoản`
             : `${accounts.length} tài khoản`
         }
-        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
         bodyClassName="p-0"
       >
-        <div className="px-5 py-4">
-          <Field label="Tên tài khoản hoặc thành viên" className="w-full sm:w-72">
-            <input
-              type="search"
-              value={listQuery}
-              onChange={(e) => setListQuery(e.target.value)}
-              placeholder="Ví dụ: khanh linh"
-              className="heritage-input"
-            />
-          </Field>
-        </div>
         <div className="table-scroll">
           <table className="archival-table">
             <thead>
               <tr>
                 <th>Tên đăng nhập</th>
-                <th>Thành viên liên kết</th>
                 <th>Nhóm quyền</th>
                 <th>Ngày tạo</th>
                 <th>Trạng thái</th>
@@ -350,13 +329,13 @@ export const AccountsRbacPage: React.FC = () => {
             <tbody>
               {loading && accounts.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="cell-empty">
+                  <td colSpan={5} className="cell-empty">
                     Đang tải danh sách tài khoản...
                   </td>
                 </tr>
               ) : matchedAccounts.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="cell-empty">
+                  <td colSpan={5} className="cell-empty">
                     {accounts.length > 0
                       ? 'Không có tài khoản nào khớp với tên đang tìm.'
                       : loadError
@@ -366,11 +345,6 @@ export const AccountsRbacPage: React.FC = () => {
                 </tr>
               ) : (
                 paged.rows.map((tk) => {
-                  const linkedMember =
-                    tk.thanhVien ??
-                    (tk.maThanhVien
-                      ? db.thanhVien.find((m) => m.maThanhVien === tk.maThanhVien)
-                      : null);
                   const roleName =
                     tk.nhomNguoiDung?.tenNhomQuyen ??
                     roles.find((n) => n.maNhomQuyen === tk.maNhomQuyen)?.tenNhomQuyen ??
@@ -380,16 +354,6 @@ export const AccountsRbacPage: React.FC = () => {
                       <td>
                         <div className="font-bold text-strong">{tk.tenDangNhap}</div>
                         <div className="text-sm text-muted">{tk.hoTenHienThi}</div>
-                      </td>
-                      <td className="cell-text text-normal">
-                        {linkedMember ? (
-                          <span>
-                            <strong className="text-strong">{linkedMember.maThanhVien}</strong> –{' '}
-                            {linkedMember.hoTen}
-                          </span>
-                        ) : (
-                          <span className="text-muted">Chưa gắn thành viên</span>
-                        )}
                       </td>
                       <td>
                         <StatusBadge variant="neutral">{roleName}</StatusBadge>
@@ -420,7 +384,7 @@ export const AccountsRbacPage: React.FC = () => {
                               <DeleteButton
                                 iconOnly
                                 what={`tài khoản ${tk.tenDangNhap}`}
-                                consequence="Người dùng này không đăng nhập được nữa và phải tạo lại tài khoản nếu cần. Hồ sơ thành viên liên kết vẫn được giữ. Nếu chỉ muốn tạm ngưng, hãy dùng nút Khóa."
+                                consequence="Người dùng này không đăng nhập được nữa và phải tạo lại tài khoản nếu cần. Hồ sơ trong cây gia phả vẫn được giữ. Nếu chỉ muốn tạm ngưng, hãy dùng nút Khóa."
                                 onConfirm={() => void handleDelete(tk)}
                               />
                             )}
@@ -439,7 +403,7 @@ export const AccountsRbacPage: React.FC = () => {
       {/* Permission Matrix + Backup & Restore */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <HeritageCard
-          className="xl:col-span-8"
+          className={SHOW_BACKUP ? 'xl:col-span-8' : 'xl:col-span-12'}
           title="Phân quyền chức năng"
           help="Đánh dấu để cho phép, bỏ đánh dấu để chặn từng màn hình; thay đổi được lưu ngay."
           bodyClassName="p-0"
@@ -503,7 +467,7 @@ export const AccountsRbacPage: React.FC = () => {
           </div>
         </HeritageCard>
 
-        <BackupPanel onRestored={() => void loadData()} />
+        {SHOW_BACKUP && <BackupPanel onRestored={() => void loadData()} />}
       </div>
 
       {/* Create / Edit Account Modal Dialog */}
@@ -511,7 +475,6 @@ export const AccountsRbacPage: React.FC = () => {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={isEdit ? `Sửa tài khoản ${tenDangNhap}` : 'Thêm tài khoản'}
-        subtitle="Mỗi thành viên liên kết với nhiều nhất một tài khoản đăng nhập."
         maxWidthClass="max-w-xl"
       >
         {modalError && (
@@ -561,7 +524,7 @@ export const AccountsRbacPage: React.FC = () => {
           <Field
             label="Tên hiển thị"
             error={errors.hoTenHienThi}
-            hint="Để trống: lấy tên thành viên."
+            hint={isEdit ? 'Để trống nếu giữ nguyên.' : 'Để trống: lấy tên đăng nhập.'}
           >
             <input
               type="text"
@@ -570,27 +533,6 @@ export const AccountsRbacPage: React.FC = () => {
               onChange={(e) => setHoTenHienThi(e.target.value)}
               className="heritage-input"
             />
-          </Field>
-
-          <Field
-            label="Thành viên liên kết"
-            required={linkRequired}
-            error={errors.maThanhVien}
-          >
-            <select
-              value={maThanhVien}
-              onChange={(e) => setMaThanhVien(e.target.value)}
-              className="heritage-input"
-            >
-              <option value="">
-                {linkRequired ? '— Chọn thành viên —' : '— Không liên kết —'}
-              </option>
-              {linkableMembers.map((m) => (
-                <option key={m.maThanhVien} value={m.maThanhVien}>
-                  {m.maThanhVien} – {m.hoTen} (Đời {m.doi}, {m.maCayGiaPha})
-                </option>
-              ))}
-            </select>
           </Field>
 
           <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">

@@ -4,8 +4,7 @@ import test, { after, before } from 'node:test';
 import {
   createIsolatedTestServer,
   loginForToken,
-  type TestServerContext,
-} from './helpers/testDb.js';
+  type TestServerContext, own } from './helpers/testDb.js';
 
 let ctx: TestServerContext;
 let prisma: TestServerContext['prisma'];
@@ -45,8 +44,8 @@ test('POST /api/trees/CGP01/members creates child with QĐ1 doi and inferred mot
       gioiTinh: 'Nam',
       ngayGioSinh: '2015-05-10T08:30',
       ngayPhatSinh: '2015-05-10',
-      maQueQuan: 'QQ01',
-      maNgheNghiep: 'NN13',
+      maQueQuan: own('QQ01'),
+      maNgheNghiep: own('NN13'),
       diaChi: 'Hà Nội',
       maThanhVienCu: 'TV009',
       maLoaiQuanHe: 'LQH01',
@@ -75,7 +74,7 @@ test('POST /api/trees/CGP01/members returns 400 on invalid catalog and future bi
       ngayGioSinh: '2015-05-10T08:30',
       ngayPhatSinh: '2015-05-10',
       maQueQuan: 'QQ999',
-      maNgheNghiep: 'NN13',
+      maNgheNghiep: own('NN13'),
       maThanhVienCu: 'TV009',
       maLoaiQuanHe: 'LQH01',
     }),
@@ -92,8 +91,8 @@ test('POST /api/trees/CGP01/members returns 400 on invalid catalog and future bi
       gioiTinh: 'Nữ',
       ngayGioSinh: '2099-01-01T08:00',
       ngayPhatSinh: '2099-01-01',
-      maQueQuan: 'QQ01',
-      maNgheNghiep: 'NN13',
+      maQueQuan: own('QQ01'),
+      maNgheNghiep: own('NN13'),
       maThanhVienCu: 'TV009',
       maLoaiQuanHe: 'LQH01',
     }),
@@ -110,8 +109,8 @@ test('POST /api/trees/NO_TREE/members returns 404', async () => {
       gioiTinh: 'Nam',
       ngayGioSinh: '2015-05-10T08:30',
       ngayPhatSinh: '2015-05-10',
-      maQueQuan: 'QQ01',
-      maNgheNghiep: 'NN13',
+      maQueQuan: own('QQ01'),
+      maNgheNghiep: own('NN13'),
     }),
   });
   assert.equal(res.status, 404);
@@ -127,8 +126,8 @@ test('PUT and DELETE /api/members/:id update, guard references, and delete leaf 
       gioiTinh: 'Nữ',
       ngayGioSinh: '2016-03-01T07:00',
       ngayPhatSinh: '2016-03-01',
-      maQueQuan: 'QQ01',
-      maNgheNghiep: 'NN13',
+      maQueQuan: own('QQ01'),
+      maNgheNghiep: own('NN13'),
       maThanhVienCu: 'TV009',
       maLoaiQuanHe: 'LQH01',
     }),
@@ -211,8 +210,8 @@ test('GET graph stays isolated across trees and reflects POST/PUT/DELETE mutatio
       gioiTinh: 'Nam',
       ngayGioSinh: '2014-06-15T09:00',
       ngayPhatSinh: '2014-06-15',
-      maQueQuan: 'QQ02',
-      maNgheNghiep: 'NN13',
+      maQueQuan: own('QQ02', 2),
+      maNgheNghiep: own('NN13', 2),
       maThanhVienCu: 'TV021',
       maLoaiQuanHe: 'LQH01',
     }),
@@ -307,8 +306,8 @@ async function withDisposablePerfTree<T>(
         hoTen: 'Thủy tổ PERF 0',
         gioiTinh: 'Nam',
         ngayGioSinh: '1900-01-01T08:00',
-        maQueQuan: 'QQ01',
-        maNgheNghiep: 'NN01',
+        maQueQuan: own('QQ01'),
+        maNgheNghiep: own('NN01'),
         diaChi: 'Hà Nội',
         doi: 1,
         trangThai: 'Đã mất',
@@ -334,8 +333,8 @@ async function withDisposablePerfTree<T>(
         hoTen: `Thành viên PERF ${i}`,
         gioiTinh: i % 2 === 0 ? 'Nam' : 'Nữ',
         ngayGioSinh: `${1900 + doi * 18}-01-01T08:00`,
-        maQueQuan: 'QQ01',
-        maNgheNghiep: 'NN13',
+        maQueQuan: own('QQ01'),
+        maNgheNghiep: own('NN13'),
         diaChi: '',
         doi,
         trangThai: i % 5 === 0 ? 'Đã mất' : 'Còn sống',
@@ -427,8 +426,8 @@ test('perf fixture cleanup does not delete pre-existing tree or members on ID co
         hoTen: 'Thành viên gốc cần bảo toàn',
         gioiTinh: 'Nam',
         ngayGioSinh: '1940-01-01T08:00',
-        maQueQuan: 'QQ01',
-        maNgheNghiep: 'NN01',
+        maQueQuan: own('QQ01'),
+        maNgheNghiep: own('NN01'),
         diaChi: 'Hà Nội',
         doi: 1,
         trangThai: 'Còn sống',
@@ -472,9 +471,9 @@ test('perf fixture cleanup does not delete pre-existing tree or members on ID co
 
 test('death route validates and atomically records an anniversary', async (t) => {
   const id = `DEATH_${randomUUID()}`;
-  await prisma.thanhVien.create({ data: { maThanhVien: id, maCayGiaPha: 'CGP01', hoTen: 'Death Test', gioiTinh: 'Nam', ngayGioSinh: '1980-01-01T00:00', ngayPhatSinh: '1980-01-01', maQueQuan: 'QQ01', maNgheNghiep: 'NN01', diaChi: '', doi: 1, trangThai: 'Còn sống' } });
+  await prisma.thanhVien.create({ data: { maThanhVien: id, maCayGiaPha: 'CGP01', hoTen: 'Death Test', gioiTinh: 'Nam', ngayGioSinh: '1980-01-01T00:00', ngayPhatSinh: '1980-01-01', maQueQuan: own('QQ01'), maNgheNghiep: own('NN01'), diaChi: '', doi: 1, trangThai: 'Còn sống' } });
   t.after(async () => { await prisma.suKien.deleteMany({ where: { maNhanVatChinh: id } }); await prisma.ketThuc.deleteMany({ where: { maThanhVien: id } }); await prisma.thanhVien.delete({ where: { maThanhVien: id } }); });
-  const payload = { maThanhVien: id, ngayGioMat: '2024-02-10T08:00', maNguyenNhan: 'NNM01', maDiaDiem: 'DD01', maNguoiChuTri: 'TV009', diaDiemCung: 'Nhà thờ' };
+  const payload = { maThanhVien: id, ngayGioMat: '2024-02-10T08:00', maNguyenNhan: own('NNM01'), maDiaDiem: own('DD01'), maNguoiChuTri: 'TV009', diaDiemCung: 'Nhà thờ' };
   const post = (tree: string, data: object) => apiFetch(`${baseUrl}/api/trees/${tree}/deaths`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
   assert.equal((await post('CGP02', payload)).status, 404);
   assert.equal((await post('CGP01', { ...payload, ngayGioMat: '1970-01-01T00:00' })).status, 400);
@@ -508,16 +507,16 @@ test('death route validates and atomically records an anniversary', async (t) =>
   const catalogsResponse = await apiFetch(`${baseUrl}/api/settings/death-catalogs`);
   assert.equal(catalogsResponse.status, 200);
   const catalogs = await catalogsResponse.json();
-  assert.deepEqual(catalogs.data.nguyenNhanMat, await prisma.nguyenNhanMat.findMany({ orderBy: { tenNguyenNhan: 'asc' } }));
-  assert.deepEqual(catalogs.data.diaDiemMaiTang, await prisma.diaDiemMaiTang.findMany({ orderBy: { tenDiaDiem: 'asc' } }));
+  assert.deepEqual(catalogs.data.nguyenNhanMat, await prisma.nguyenNhanMat.findMany({ where: { maCayGiaPha: { not: null } }, orderBy: { tenNguyenNhan: 'asc' } }));
+  assert.deepEqual(catalogs.data.diaDiemMaiTang, await prisma.diaDiemMaiTang.findMany({ where: { maCayGiaPha: { not: null } }, orderBy: { tenDiaDiem: 'asc' } }));
 
 })
 
 test('achievement CRUD enforces tree, type and birth date', async (t) => {
   const id = 'ACH_' + randomUUID();
-  await prisma.thanhVien.create({ data: { maThanhVien: id, maCayGiaPha: 'CGP01', hoTen: 'Achievement Test', gioiTinh: 'Nam', ngayGioSinh: '1980-01-01T00:00', ngayPhatSinh: '1980-01-01', maQueQuan: 'QQ01', maNgheNghiep: 'NN01', diaChi: '', doi: 1, trangThai: 'Còn sống' } });
+  await prisma.thanhVien.create({ data: { maThanhVien: id, maCayGiaPha: 'CGP01', hoTen: 'Achievement Test', gioiTinh: 'Nam', ngayGioSinh: '1980-01-01T00:00', ngayPhatSinh: '1980-01-01', maQueQuan: own('QQ01'), maNgheNghiep: own('NN01'), diaChi: '', doi: 1, trangThai: 'Còn sống' } });
   t.after(async () => { await prisma.ghiNhanThanhTich.deleteMany({ where: { maThanhVien: id } }); await prisma.thanhVien.delete({ where: { maThanhVien: id } }); });
-  const types = await prisma.loaiThanhTich.findMany();
+  const types = await prisma.loaiThanhTich.findMany({ where: { maCayGiaPha: 'CGP01' } });
   assert.ok(types.length > 0);
   const payload = { maThanhVien: id, maLoaiThanhTich: types[0].maLoaiThanhTich, ngayPhatSinh: '2000-01-01', noiDungThanhTich: 'Test' };
   const endpoint = (treeKey: string, suffix = '') => baseUrl + '/api/trees/' + treeKey + '/achievements' + suffix;
@@ -547,7 +546,7 @@ test('achievement CRUD enforces tree, type and birth date', async (t) => {
   assert.equal((await apiFetch(endpoint('CGP01', '/' + recordId), { method: 'DELETE' })).status, 404);
   assert.equal(await prisma.ghiNhanThanhTich.count({ where: { maThanhVien: id } }), 0);
   const catalog = await apiFetch(baseUrl + '/api/settings/achievement-types').then((response) => response.json());
-  assert.deepEqual(catalog.data, await prisma.loaiThanhTich.findMany({ orderBy: { tenLoaiThanhTich: 'asc' } }));
+  assert.deepEqual(catalog.data, await prisma.loaiThanhTich.findMany({ where: { maCayGiaPha: { not: null } }, orderBy: { tenLoaiThanhTich: 'asc' } }));
 
 });
 
@@ -570,8 +569,8 @@ test('GET /api/trees/CGP01/members/all returns raw list and write routes enforce
         gioiTinh: 'Nam',
         ngayGioSinh: '2015-05-10T08:30',
         ngayPhatSinh: '2015-05-10',
-        maQueQuan: 'QQ01',
-        maNgheNghiep: 'NN13',
+        maQueQuan: own('QQ01'),
+        maNgheNghiep: own('NN13'),
       }),
     },
     memberToken
@@ -586,8 +585,8 @@ test('GET /api/trees/CGP01/members/all returns raw list and write routes enforce
       body: JSON.stringify({
         maThanhVien: 'TV015',
         ngayGioMat: '2024-02-10T08:00',
-        maNguyenNhan: 'NNM01',
-        maDiaDiem: 'DD01',
+        maNguyenNhan: own('NNM01'),
+        maDiaDiem: own('DD01'),
         maNguoiChuTri: 'TV001',
         diaDiemCung: 'Nhà thờ',
       }),

@@ -6,7 +6,7 @@ import {
   type TestServerContext,
 } from './helpers/testDb.js';
 
-// Các số liệu dưới đây dựa trên dữ liệu seed hiện tại (CGP01: 18 thành viên, CGP02: 5).
+// Các số liệu dưới đây dựa trên dữ liệu seed hiện tại (CGP01: 20 thành viên, CGP02: 5).
 // Nếu sửa prisma/seed.ts thì cập nhật lại cho khớp.
 
 let ctx: TestServerContext;
@@ -65,10 +65,10 @@ test('không có bộ lọc: trả đủ thành viên, sắp xếp Đời tăng 
   assert.equal(status, 200);
   assert.equal(body.ok, true);
   const data = body.data!;
-  assert.equal(data.pagination.total, 18);
-  assert.equal(data.totalInTree, 18);
+  assert.equal(data.pagination.total, 20);
+  assert.equal(data.totalInTree, 20);
   assert.equal(data.items[0].maThanhVien, 'TV001');
-  assert.equal(data.items[17].maThanhVien, 'TV018');
+  assert.equal(data.items[19].maThanhVien, 'TV025');
   for (let i = 1; i < data.items.length; i++) {
     const a = data.items[i - 1];
     const b = data.items[i];
@@ -76,7 +76,7 @@ test('không có bộ lọc: trả đủ thành viên, sắp xếp Đời tăng 
   }
   assert.deepEqual(
     data.items.map((i) => i.stt),
-    Array.from({ length: 18 }, (_, i) => i + 1)
+    Array.from({ length: 20 }, (_, i) => i + 1)
   );
 });
 
@@ -97,19 +97,19 @@ test('trả đủ cột BM3: họ tên, ngày sinh, đời, tên cha, tên mẹ'
 
 test('từ khóa họ tên tìm gần đúng, không phân biệt dấu và hoa thường', async () => {
   const a = await get('/trees/CGP01/members?q=nguyen&pageSize=100');
-  assert.equal(a.body.data!.pagination.total, 11);
+  assert.equal(a.body.data!.pagination.total, 12);
   const b = await get('/trees/CGP01/members?q=NGUYỄN&pageSize=100');
-  assert.equal(b.body.data!.pagination.total, 11);
+  assert.equal(b.body.data!.pagination.total, 12);
   const c = await get('/trees/CGP01/members?q=bao');
   assert.deepEqual(ids(c.body.data!.items).sort(), ['TV012', 'TV018']);
 });
 
 test('lọc chính xác theo đời, giới tính, trạng thái, quê quán', async () => {
   assert.equal((await get('/trees/CGP01/members?doi=2')).body.data!.pagination.total, 6);
-  assert.equal((await get('/trees/CGP01/members?gioiTinh=Nữ')).body.data!.pagination.total, 9);
-  assert.equal((await get('/trees/CGP01/members?trangThai=Đã mất')).body.data!.pagination.total, 3);
-  const qq = await get('/trees/CGP01/members?maQueQuan=QQ04');
-  assert.deepEqual(ids(qq.body.data!.items), ['TV016']);
+  assert.equal((await get('/trees/CGP01/members?gioiTinh=Nữ')).body.data!.pagination.total, 10);
+  assert.equal((await get('/trees/CGP01/members?trangThai=Đã mất')).body.data!.pagination.total, 4);
+  const qq = await get('/trees/CGP01/members?maQueQuan=QQ08');
+  assert.deepEqual(ids(qq.body.data!.items), ['TV024', 'TV016', 'TV025']);
 });
 
 test('lọc theo nghề nghiệp', async () => {
@@ -126,7 +126,7 @@ test('lọc theo khoảng năm sinh (bao gồm hai đầu)', async () => {
   assert.equal(mid.body.data!.pagination.total, 6);
   assert.ok(mid.body.data!.items.every((i) => i.ngaySinh >= '1975' && i.ngaySinh < '1986'));
   const onlyFrom = await get('/trees/CGP01/members?namSinhTu=2000');
-  assert.deepEqual(ids(onlyFrom.body.data!.items), ['TV015', 'TV016', 'TV017', 'TV018']);
+  assert.deepEqual(ids(onlyFrom.body.data!.items), ['TV015', 'TV024', 'TV016', 'TV017', 'TV018', 'TV025']);
   const onlyTo = await get('/trees/CGP01/members?namSinhDen=1923');
   assert.deepEqual(ids(onlyTo.body.data!.items), ['TV001', 'TV002']);
 });
@@ -139,16 +139,16 @@ test('kết hợp nhiều bộ lọc', async () => {
 test('phân trang', async () => {
   const p4 = await get('/trees/CGP01/members?pageSize=5&page=4');
   const data = p4.body.data!;
-  assert.equal(data.items.length, 3);
+  assert.equal(data.items.length, 5);
   assert.equal(data.items[0].stt, 16);
-  assert.deepEqual(data.pagination, { page: 4, pageSize: 5, total: 18, totalPages: 4 });
+  assert.deepEqual(data.pagination, { page: 4, pageSize: 5, total: 20, totalPages: 4 });
   const beyond = await get('/trees/CGP01/members?pageSize=5&page=9');
   assert.equal(beyond.body.data!.items.length, 0);
 });
 
 test('sắp xếp theo ngày sinh giảm dần và theo họ tên', async () => {
   const desc = await get('/trees/CGP01/members?sortBy=ngaySinh&sortDir=desc&pageSize=3');
-  assert.deepEqual(ids(desc.body.data!.items), ['TV018', 'TV017', 'TV016']);
+  assert.deepEqual(ids(desc.body.data!.items), ['TV025', 'TV018', 'TV017']);
   const byName = await get('/trees/CGP01/members?sortBy=hoTen&pageSize=100');
   const names = byName.body.data!.items.map((i) => i.hoTen);
   assert.deepEqual(names, [...names].sort(new Intl.Collator('vi').compare));
@@ -185,7 +185,7 @@ test('tham số không hợp lệ trả 400', async () => {
 test('tham số rỗng được coi là không lọc', async () => {
   const res = await get('/trees/CGP01/members?q=&doi=&gioiTinh=&trangThai=&pageSize=100');
   assert.equal(res.status, 200);
-  assert.equal(res.body.data!.pagination.total, 18);
+  assert.equal(res.body.data!.pagination.total, 20);
 });
 
 test('thời gian phản hồi tra cứu < 2 giây', async () => {

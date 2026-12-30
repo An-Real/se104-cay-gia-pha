@@ -131,10 +131,10 @@ export function requireWritePermission(maChucNang: string) {
   };
 }
 
-/** Sửa danh mục chung và tham số: chỉ quản trị viên. */
+/** Sửa bộ danh mục mẫu, loại quan hệ và tham số: chỉ quản trị viên. */
 export function requireSharedRules(req: Request, res: Response, next: NextFunction): void {
   if (!req.auth || !canEditSharedRules(req.auth)) {
-    sendError(res, 'Danh mục chung và tham số áp dụng cho mọi cây nên chỉ quản trị viên sửa được.', 403);
+    sendError(res, 'Bộ danh mục mẫu và tham số chỉ quản trị viên sửa được.', 403);
     return;
   }
   next();
@@ -192,25 +192,25 @@ export const requireTreeMember = requireTree(
   (name) => `Lịch sự kiện và báo cáo của cây "${name}" chỉ dành cho người được chủ cây mời.`
 );
 
-/** Xem sổ quỹ: người trong họ và người được sửa cây. */
+/** Xem sổ quỹ: người trong họ, thủ quỹ và người quản trị cây. */
 export const requireFundView = requireTree(
   canViewFund,
-  (name) => `Sổ quỹ của cây "${name}" chỉ dành cho người trong họ và người được sửa cây.`
+  (name) => `Sổ quỹ của cây "${name}" chỉ dành cho người trong họ, thủ quỹ và người quản trị cây.`
 );
 
-/** Lập, sửa, xóa phiếu thu chi: chủ cây và thủ quỹ. */
+/** Lập, sửa, xóa phiếu thu chi: chủ cây, quản trị viên cây và thủ quỹ cây. */
 export const requireFundWrite = requireTree(
   canEditFund,
-  (name) => `Chỉ chủ cây và thủ quỹ của "${name}" lập, sửa, xóa được phiếu thu chi.`
+  (name) => `Chỉ chủ cây, quản trị viên cây và thủ quỹ cây của "${name}" lập, sửa, xóa được phiếu thu chi.`
 );
 
-/** Thêm, sửa, xóa dữ liệu trong cây: chủ cây, người được mời với quyền Sửa hoặc Thủ quỹ. */
+/** Sửa dữ liệu, danh mục của cây, thông tin cây, mời và phân quyền: chủ cây và quản trị viên cây. */
 export const requireTreeAccess = requireTree(
   canEditTree,
-  (name) => `Bạn chỉ được xem cây gia phả "${name}", không được sửa.`
+  (name) => `Chỉ chủ cây và quản trị viên cây "${name}" mới được thực hiện thao tác này.`
 );
 
-/** Đổi tên, xóa, xuất dữ liệu, mời người khác: chỉ người tạo cây. */
+/** Xóa cây: chỉ người tạo cây. */
 export const requireTreeOwner = requireTree(
   (access) => access.quyen === 'Chủ sở hữu',
   (name) => `Chỉ chủ cây "${name}" mới được thực hiện thao tác này.`

@@ -15,6 +15,7 @@ import {
   resolveAnchorSelection,
 } from '../utils/admitSelection';
 import { catalogsOf } from '../utils/catalogs';
+import { eventFollowsBirth, isSpouseRelation } from '../utils/relations';
 import { foldText, formatDateVN, isValidDateInput, todayIso } from '../utils/format';
 import { checkDate, collectErrors, requireText, type FieldErrors } from '../utils/validate';
 import { guardUnsaved } from '../utils/unsaved';
@@ -74,7 +75,7 @@ export const AdmitMemberPage: React.FC = () => {
     initialPrefill?.relationCode ?? db.loaiQuanHe[0]?.maLoaiQuanHe ?? 'LQH01'
   );
   const [maChaMeConLai, setMaChaMeConLai] = useState('');
-  const [ngayPhatSinh, setNgayPhatSinh] = useState(todayIso());
+  const [ngayPhatSinh, setNgayPhatSinh] = useState('');
   const [hoTen, setHoTen] = useState('');
   const [gioiTinh, setGioiTinh] = useState<'Nam' | 'Nữ'>('Nam');
   const [ngayGioSinh, setNgayGioSinh] = useState(`${todayIso()}T08:00`);
@@ -263,6 +264,14 @@ export const AdmitMemberPage: React.FC = () => {
     [db.loaiQuanHe, maLoaiQuanHe, anchorDisabled]
   );
 
+  const isLockedToBirth = eventFollowsBirth(anchorDisabled ? null : maLoaiQuanHe);
+  const isMarriage =
+    !anchorDisabled &&
+    db.loaiQuanHe.some((r) => r.maLoaiQuanHe === maLoaiQuanHe && isSpouseRelation(r));
+  const eventDateLabel = isMarriage ? 'Ngày kết hôn' : 'Ngày phát sinh quan hệ';
+  const birthDay = isValidDateInput(ngayGioSinh, true) ? ngayGioSinh.slice(0, 10) : '';
+  const eventDate = isLockedToBirth ? birthDay : ngayPhatSinh;
+
   // Thêm vợ hoặc chồng: chọn sẵn giới tính khác với thành viên cũ, người dùng vẫn đổi được
   const spouseGender =
     !anchorDisabled && !isChildRelation && selectedOldMember
@@ -320,7 +329,7 @@ export const AdmitMemberPage: React.FC = () => {
     setStaleAnchorId(null);
     setHoTen('');
     setGioiTinh(spouseGender ?? 'Nam');
-    setNgayPhatSinh(todayIso());
+    setNgayPhatSinh('');
     setNgayGioSinh(`${todayIso()}T08:00`);
     setDiaChi('');
     setMaQueQuan(catalogs.queQuan[0]?.maQueQuan ?? '');
@@ -360,7 +369,10 @@ export const AdmitMemberPage: React.FC = () => {
     setHoTen(member.hoTen);
     setGioiTinh(member.gioiTinh);
     setNgayGioSinh(member.ngayGioSinh.slice(0, 16));
-    setNgayPhatSinh(member.ngayPhatSinh.slice(0, 10));
+    // Ngày đang khóa theo ngày sinh thì không giữ lại, để đổi sang Vợ/Chồng là ô trống
+    setNgayPhatSinh(
+      eventFollowsBirth(member.maLoaiQuanHe) ? '' : member.ngayPhatSinh.slice(0, 10)
+    );
     setMaQueQuan(member.maQueQuan);
     setMaNgheNghiep(member.maNgheNghiep);
     setDiaChi(member.diaChi);
@@ -409,7 +421,9 @@ export const AdmitMemberPage: React.FC = () => {
           : undefined,
       hoTen: requireText(hoTen, 'họ và tên'),
       ngayGioSinh: checkDate(ngayGioSinh, 'ngày giờ sinh', true),
-      ngayPhatSinh: checkDate(ngayPhatSinh, 'ngày phát sinh quan hệ'),
+      ngayPhatSinh: isLockedToBirth
+        ? undefined
+        : checkDate(ngayPhatSinh, eventDateLabel.toLocaleLowerCase('vi')),
     });
     setFieldErrors(problems);
     setFeedback(null);
@@ -421,7 +435,7 @@ export const AdmitMemberPage: React.FC = () => {
       maThanhVienCu: anchorDisabled ? null : maThanhVienCu || null,
       maLoaiQuanHe: anchorDisabled ? null : maLoaiQuanHe || null,
       maChaMeConLai: isChildRelation ? maChaMeConLai || null : undefined,
-      ngayPhatSinh,
+      ngayPhatSinh: eventDate,
       hoTen,
       gioiTinh,
       ngayGioSinh,
@@ -468,29 +482,54 @@ export const AdmitMemberPage: React.FC = () => {
     }
     setFeedback({ type: 'success', message: res.message });
     setEditingMemberId(null);
-    setListQuery('');
+    resetFilters();
     if (res.data) paged.reveal(res.data.maThanhVien);
     setHoTen('');
+    setNgayPhatSinh('');
     setDiaChi('');
     focusFirstField(formCardRef.current);
   };
 
   // Cây lớn có hàng nghìn hồ sơ: chỉ dựng một trang bảng, và chỉ dựng lại danh sách chọn khi dữ liệu đổi
   const [listQuery, setListQuery] = useState('');
+  const [filterDoi, setFilterDoi] = useState('all');
+  const [filterTrangThai, setFilterTrangThai] = useState('all');
+  const maxDoi = useMemo(
+    () => membersInTree.reduce((max, m) => Math.max(max, m.doi), 1),
+    [membersInTree]
+  );
+  // Chuyển sang cây ít đời hơn thì đời đang chọn không còn, coi như không lọc
+  const shownDoi = Number(filterDoi) > maxDoi ? 'all' : filterDoi;
+  const filtering = Boolean(listQuery.trim()) || shownDoi !== 'all' || filterTrangThai !== 'all';
   const matchedMembers = useMemo(() => {
     const query = foldText(listQuery);
-    const newestFirst = [...membersInTree].reverse();
-    if (!query) return newestFirst;
-    return newestFirst.filter(
-      (m) => foldText(m.hoTen).includes(query) || m.maThanhVien.toLowerCase().includes(query)
-    );
-  }, [membersInTree, listQuery]);
-  const paged = usePaged('tiep-nhan', matchedMembers, memberId, `${selectedTreeId}|${listQuery}`);
+    return [...membersInTree]
+      .reverse()
+      .filter(
+        (m) =>
+          (!query ||
+            foldText(m.hoTen).includes(query) ||
+            m.maThanhVien.toLowerCase().includes(query)) &&
+          (shownDoi === 'all' || m.doi === Number(shownDoi)) &&
+          (filterTrangThai === 'all' || m.trangThai === filterTrangThai)
+      );
+  }, [membersInTree, listQuery, shownDoi, filterTrangThai]);
+  const resetFilters = () => {
+    setListQuery('');
+    setFilterDoi('all');
+    setFilterTrangThai('all');
+  };
+  const paged = usePaged(
+    'tiep-nhan',
+    matchedMembers,
+    memberId,
+    `${selectedTreeId}|${listQuery}|${shownDoi}|${filterTrangThai}`
+  );
   const anchorOptions = useMemo(
     () =>
       availableAnchors.map((m) => (
         <option key={m.maThanhVien} value={m.maThanhVien}>
-          {m.maThanhVien} – {m.hoTen} (Đời {m.doi})
+          {m.maThanhVien} - {m.hoTen} (Đời {m.doi})
         </option>
       )),
     [availableAnchors]
@@ -620,7 +659,7 @@ export const AdmitMemberPage: React.FC = () => {
                     <option value="">Thủy tổ, không cần chọn</option>
                   ) : (
                     <>
-                      <option value="">— Chọn thành viên cũ —</option>
+                      <option value="">Chọn thành viên cũ</option>
                       {anchorOptions}
                     </>
                   )}
@@ -660,7 +699,7 @@ export const AdmitMemberPage: React.FC = () => {
                   disabled={!isChildRelation || anchorDisabled}
                   className="heritage-input"
                 >
-                  <option value="">— Chưa ghi nhận —</option>
+                  <option value="">Chưa ghi nhận</option>
                   {recordedSpousesOfOld.map((sp) => (
                     <option key={sp.maThanhVien} value={sp.maThanhVien}>
                       {sp.hoTen} ({sp.gioiTinh === 'Nữ' ? 'Mẹ' : 'Cha'})
@@ -669,8 +708,17 @@ export const AdmitMemberPage: React.FC = () => {
                 </select>
               </Field>
 
-              <Field label="Ngày phát sinh quan hệ" required error={fieldErrors.ngayPhatSinh}>
-                <DateInput value={ngayPhatSinh} onChange={setNgayPhatSinh} />
+              <Field
+                label={eventDateLabel}
+                required={!isLockedToBirth}
+                error={fieldErrors.ngayPhatSinh}
+                hint={isLockedToBirth && 'Tự lấy theo ngày sinh'}
+              >
+                <DateInput
+                  value={eventDate}
+                  onChange={setNgayPhatSinh}
+                  disabled={isLockedToBirth}
+                />
               </Field>
 
               <Field label="Đời (tự tính)">
@@ -720,16 +768,7 @@ export const AdmitMemberPage: React.FC = () => {
               </Field>
 
               <Field label="Ngày giờ sinh" required error={fieldErrors.ngayGioSinh}>
-                <DateInput
-                  withTime
-                  value={ngayGioSinh}
-                  onChange={(value) => {
-                    setNgayGioSinh(value);
-                    if (!editingMemberId && isChildRelation && isValidDateInput(value, true)) {
-                      setNgayPhatSinh(value.slice(0, 10));
-                    }
-                  }}
-                />
+                <DateInput withTime value={ngayGioSinh} onChange={setNgayGioSinh} />
               </Field>
 
               <Field label="Quê quán" required error={fieldErrors.maQueQuan}>
@@ -782,19 +821,12 @@ export const AdmitMemberPage: React.FC = () => {
       </div>
 
       <HeritageCard
-        className="mt-6"
-        title="Danh sách thành viên"
-        subtitle={isSyncing ? 'Đang tải danh sách thành viên...' : undefined}
-        badge={
-          listQuery.trim()
-            ? `${matchedMembers.length}/${membersInTree.length} thành viên`
-            : `${membersInTree.length} thành viên`
-        }
-        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
-        bodyClassName="p-0"
+        className="no-print my-6"
+        title="Bộ lọc thành viên"
+        headerRight={<ResetFilterButton onClick={resetFilters} />}
       >
-        <div className="px-5 py-4">
-          <Field label="Họ tên hoặc mã thành viên" className="w-full sm:w-72">
+        <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap">
+          <Field label="Họ tên hoặc mã thành viên" className="col-span-2 sm:w-72">
             <input
               type="search"
               value={listQuery}
@@ -803,7 +835,44 @@ export const AdmitMemberPage: React.FC = () => {
               className="heritage-input"
             />
           </Field>
+          <Field label="Đời" className="min-w-0 sm:w-44">
+            <select
+              value={shownDoi}
+              onChange={(e) => setFilterDoi(e.target.value)}
+              className="heritage-input"
+            >
+              <option value="all">Tất cả ({maxDoi} đời)</option>
+              {Array.from({ length: maxDoi }, (_, i) => i + 1).map((d) => (
+                <option key={d} value={d}>
+                  Đời {d}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Trạng thái" className="min-w-0 sm:w-44">
+            <select
+              value={filterTrangThai}
+              onChange={(e) => setFilterTrangThai(e.target.value)}
+              className="heritage-input"
+            >
+              <option value="all">Tất cả</option>
+              <option value="Còn sống">Còn sống</option>
+              <option value="Đã mất">Đã mất</option>
+            </select>
+          </Field>
         </div>
+      </HeritageCard>
+
+      <HeritageCard
+        title="Danh sách thành viên"
+        subtitle={isSyncing ? 'Đang tải danh sách thành viên...' : undefined}
+        badge={
+          filtering
+            ? `${matchedMembers.length}/${membersInTree.length} thành viên`
+            : `${membersInTree.length} thành viên`
+        }
+        bodyClassName="p-0"
+      >
         <div className="table-scroll">
           <table className="archival-table">
             <thead>
@@ -825,7 +894,7 @@ export const AdmitMemberPage: React.FC = () => {
                 <tr>
                   <td colSpan={10} className="cell-empty">
                     {membersInTree.length > 0
-                      ? 'Không có thành viên nào khớp với họ tên hoặc mã đang tìm.'
+                      ? 'Không có thành viên nào khớp với bộ lọc đang chọn.'
                       : isSyncing
                         ? 'Đang tải danh sách thành viên...'
                         : 'Cây gia phả này chưa có thành viên nào.'}
@@ -839,7 +908,7 @@ export const AdmitMemberPage: React.FC = () => {
                 const rel = db.loaiQuanHe.find((r) => r.maLoaiQuanHe === m.maLoaiQuanHe);
                 const qq = db.queQuan.find((q) => q.maQueQuan === m.maQueQuan);
                 const parentLabel =
-                  chaM || meM ? `${chaM?.hoTen ?? '—'} / ${meM?.hoTen ?? '—'}` : '—';
+                  chaM || meM ? `${chaM?.hoTen ?? '-'} / ${meM?.hoTen ?? '-'}` : '-';
                 return (
                   <tr key={m.maThanhVien}>
                     <td className="font-semibold text-muted">{m.maThanhVien}</td>
@@ -853,7 +922,7 @@ export const AdmitMemberPage: React.FC = () => {
                       {oldM ? `${rel?.tenLoaiQuanHe ?? ''} của ${oldM.hoTen}` : 'Thủy tổ Đời 1'}
                     </td>
                     <td className="cell-text text-normal">{parentLabel}</td>
-                    <td className="text-normal">{qq?.tenQueQuan ?? '—'}</td>
+                    <td className="text-normal">{qq?.tenQueQuan ?? '-'}</td>
                     <td>
                       <StatusBadge variant={m.trangThai === 'Còn sống' ? 'success' : 'neutral'}>
                         {m.trangThai}

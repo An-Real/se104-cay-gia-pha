@@ -45,8 +45,8 @@ test('database has all 24 tables seeded with expected counts', async () => {
     assert.ok(c > 0, 'Every seeded table should have at least 1 row');
   }
   assert.equal(counts[0], 2); // CAYGIAPHA
-  assert.equal(counts[1], 23); // THANHVIEN
-  assert.equal(counts[17], 5); // TAIKHOAN
+  assert.equal(counts[1], 25); // THANHVIEN
+  assert.equal(counts[17], 6); // TAIKHOAN: 5 của seed và khach_xem
 });
 
 test('GET /api/health returns ActionResult ok=true with DB counts', async () => {

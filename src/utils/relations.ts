@@ -9,6 +9,11 @@ function words(name: string): string[] {
     .filter(Boolean);
 }
 
+/** Con ruột và Thủy tổ (không có quan hệ): ngày phát sinh luôn là ngày sinh. Con nuôi thì nhập tay. */
+export function eventFollowsBirth(relationCode: string | null): boolean {
+  return relationCode === null || relationCode === 'LQH01';
+}
+
 export function isChildRelation(rel: LoaiQuanHe): boolean {
   return rel.maLoaiQuanHe === 'LQH01' || words(rel.tenLoaiQuanHe).includes('con');
 }

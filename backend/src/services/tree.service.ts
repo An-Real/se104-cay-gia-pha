@@ -6,6 +6,7 @@ import { AppError, fieldError } from '../utils/errors.js';
 import { writeLock } from '../utils/lock.js';
 import { disbursementToJson, receiptToJson, toMoney, WITH_RECORDER } from '../utils/money.js';
 import { describeTreeAccess, listTreeAccess } from './access.service.js';
+import { giveTemplatesToTree } from '../utils/catalogs.js';
 import { listTreeCatalogs } from './settings.service.js';
 import { getParam } from './params.service.js';
 
@@ -55,7 +56,7 @@ export function createTree(body: TreeBody, nguoiTao: string) {
       });
     }
     const maxNo = rows.reduce((mx, r) => Math.max(mx, Number(r.maCayGiaPha.replace(/\D/g, '')) || 0), 0);
-    return tx.cayGiaPha.create({
+    const tree = await tx.cayGiaPha.create({
       data: {
         ...body,
         maCayGiaPha: `CGP${String(maxNo + 1).padStart(2, '0')}`,
@@ -63,6 +64,8 @@ export function createTree(body: TreeBody, nguoiTao: string) {
         ngayTao: getVietnamTodayIso(),
       },
     });
+    await giveTemplatesToTree(tx, tree.maCayGiaPha);
+    return tree;
   }));
 }
 
@@ -92,7 +95,7 @@ export function deleteTree(maCayGiaPha: string) {
         { code: 'TREE_NOT_EMPTY', soThanhVien, soSuKien, soPhieu }
       );
     }
-    // Báo cáo đã lưu tham chiếu loại thành tích riêng của cây nên phải xóa trước mục đó
+    // Danh mục của cây bị xóa theo cây; báo cáo đã lưu tham chiếu loại thành tích nên phải xóa trước mục đó
     await prisma.$transaction([
       prisma.baoCaoThanhTich.deleteMany({ where: { maCayGiaPha } }),
       prisma.cayGiaPha.delete({ where: { maCayGiaPha } }),

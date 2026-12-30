@@ -110,7 +110,7 @@ interface GenealogyContextValue {
   /** Có được ghi dữ liệu ở màn hình này không (với cây đang chọn). */
   canWrite: (screen: ScreenId) => boolean;
 
-  /** Sửa được danh mục chung và tham số, tức là quản trị viên. */
+  /** Sửa được bộ danh mục mẫu, loại quan hệ và tham số, tức là quản trị viên. */
   canEditSharedRules: boolean;
 
   // Derived active-tree views

@@ -27,7 +27,7 @@ import { useDebouncedValue, useMemberSearch } from '../hooks/useMemberSearch';
 import { PAGE_SIZE } from '../hooks/usePaged';
 import { FeedbackDialog } from '../components/ui/Dialog';
 import { Field } from '../components/ui/Field';
-import { PagerButtons } from '../components/ui/Pager';
+import { Pager } from '../components/ui/Pager';
 import { FeedbackBanner, HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
 import {
   EditButton,
@@ -39,7 +39,6 @@ import {
 } from '../components/ui/actions';
 
 const DEBOUNCE_MS = 300;
-const PAGE_SIZES = [PAGE_SIZE, 20, 50, 100];
 
 const MAX_KEYWORD = 100;
 
@@ -66,7 +65,6 @@ export const MemberSearchPage: React.FC = () => {
   const [sortBy, setSortBy] = useEntryState<SortField>('sap-xep', 'doi');
   const [sortDir, setSortDir] = useEntryState<'asc' | 'desc'>('chieu', 'asc');
   const [page, setPage] = useEntryState('trang', 1);
-  const [pageSize, setPageSize] = useEntryState('so-dong', PAGE_SIZE);
 
   const [printRows, setPrintRows] = useState<MemberSearchItem[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -154,8 +152,8 @@ export const MemberSearchPage: React.FC = () => {
   ]);
 
   const params = useMemo<MemberSearchParams>(
-    () => ({ ...filterParams, page, pageSize }),
-    [filterParams, page, pageSize]
+    () => ({ ...filterParams, page, pageSize: PAGE_SIZE }),
+    [filterParams, page]
   );
 
   const { data, loading, error, reload } = useMemberSearch(
@@ -221,7 +219,7 @@ export const MemberSearchPage: React.FC = () => {
     }
     if (filterParams.trangThai) parts.push(`Trạng thái ${filterParams.trangThai}`);
     if (filterParams.namSinhTu !== undefined || filterParams.namSinhDen !== undefined) {
-      parts.push(`Năm sinh ${filterParams.namSinhTu ?? '…'} – ${filterParams.namSinhDen ?? '…'}`);
+      parts.push(`Năm sinh ${filterParams.namSinhTu ?? '…'} - ${filterParams.namSinhDen ?? '…'}`);
     }
     return parts.length ? parts.join('; ') : 'Tất cả thành viên';
   }, [filterParams, db.queQuan, db.ngheNghiep]);
@@ -317,6 +315,157 @@ export const MemberSearchPage: React.FC = () => {
         }
       />
 
+      <HeritageCard
+        className="no-print mb-6"
+        title="Bộ lọc tra cứu"
+        headerRight={<ResetFilterButton onClick={resetFilters} />}
+      >
+        <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3 md:grid-cols-[1fr_1fr_auto] xl:grid-cols-[1fr_11rem_11rem_auto]">
+          <Field
+            className="col-span-2 md:col-span-3 xl:col-span-1"
+            label="Họ tên hoặc mã thành viên"
+            error={keywordError}
+          >
+            <input
+              type="search"
+              value={keyword}
+              onChange={(e) => {
+                setKeyword(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Ví dụ: khanh linh"
+              className="heritage-input"
+            />
+          </Field>
+
+          <Field label="Đời">
+            <select
+              value={filterDoi}
+              onChange={(e) => {
+                setFilterDoi(e.target.value);
+                setPage(1);
+              }}
+              className="heritage-input"
+            >
+              <option value="all">Tất cả ({maxDoi} đời)</option>
+              {Array.from({ length: maxDoi }, (_, i) => i + 1).map((d) => (
+                <option key={d} value={d}>
+                  Đời {d}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field label="Trạng thái">
+            <select
+              value={filterTrangThai}
+              onChange={(e) => {
+                setFilterTrangThai(e.target.value);
+                setPage(1);
+              }}
+              className="heritage-input"
+            >
+              <option value="all">Tất cả</option>
+              <option value="Còn sống">Còn sống</option>
+              <option value="Đã mất">Đã mất</option>
+            </select>
+          </Field>
+
+          <SecondaryButton
+            className="col-span-2 justify-self-start md:col-span-1 md:mt-[1.6rem]"
+            icon={<SlidersHorizontal className="h-4 w-4" />}
+            aria-expanded={moreOpen}
+            aria-controls="loc-them"
+            onClick={() => setShowMore(!moreOpen || yearInvalid)}
+          >
+            {hiddenFilterCount > 0 ? `Lọc thêm (${hiddenFilterCount})` : 'Lọc thêm'}
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${moreOpen ? 'rotate-180' : ''}`}
+            />
+          </SecondaryButton>
+        </div>
+
+        {moreOpen && (
+          <div
+            id="loc-them"
+            className="mt-3 grid grid-cols-2 items-start gap-x-4 gap-y-3 md:grid-cols-3 xl:grid-cols-5"
+          >
+            <Field label="Quê quán">
+              <select
+                value={filterQueQuan}
+                onChange={(e) => {
+                  setFilterQueQuan(e.target.value);
+                  setPage(1);
+                }}
+                className="heritage-input"
+              >
+                <option value="all">Tất cả</option>
+                {treeCatalogs.queQuan.map((q) => (
+                  <option key={q.maQueQuan} value={q.maQueQuan}>
+                    {q.tenQueQuan}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Nghề nghiệp">
+              <select
+                value={filterNgheNghiep}
+                onChange={(e) => {
+                  setFilterNgheNghiep(e.target.value);
+                  setPage(1);
+                }}
+                className="heritage-input"
+              >
+                <option value="all">Tất cả</option>
+                {treeCatalogs.ngheNghiep.map((n) => (
+                  <option key={n.maNgheNghiep} value={n.maNgheNghiep}>
+                    {n.tenNgheNghiep}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field className="col-span-2 md:col-span-1" label="Giới tính">
+              <select
+                value={filterGioiTinh}
+                onChange={(e) => {
+                  setFilterGioiTinh(e.target.value);
+                  setPage(1);
+                }}
+                className="heritage-input"
+              >
+                <option value="all">Tất cả</option>
+                <option value="Nam">Nam</option>
+                <option value="Nữ">Nữ</option>
+              </select>
+            </Field>
+
+            {(
+              [
+                ['Năm sinh từ', yearFromInput, setYearFromInput, yearFromError, '1950'],
+                ['Năm sinh đến', yearToInput, setYearToInput, yearToError, '2000'],
+              ] as const
+            ).map(([label, value, setValue, problem, example]) => (
+              <Field key={label} label={label} error={problem}>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={value}
+                  onChange={(e) => {
+                    setValue(e.target.value.replace(/\D/g, ''));
+                    setPage(1);
+                  }}
+                  placeholder={`Ví dụ: ${example}`}
+                  className="heritage-input"
+                />
+              </Field>
+            ))}
+          </div>
+        )}
+      </HeritageCard>
+
       {actionError && (
         <FeedbackDialog type="error" message={actionError} onClose={() => setActionError(null)} />
       )}
@@ -338,155 +487,8 @@ export const MemberSearchPage: React.FC = () => {
               ? 'Chưa tải được danh sách'
               : `${total}/${totalInTree} thành viên`
         }
-        headerRight={<ResetFilterButton onClick={resetFilters} />}
         bodyClassName="p-0"
       >
-        <div className="no-print px-5 py-4">
-          <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3 md:grid-cols-[1fr_1fr_auto] xl:grid-cols-[1fr_11rem_11rem_auto]">
-            <Field
-              className="col-span-2 md:col-span-3 xl:col-span-1"
-              label="Họ tên hoặc mã thành viên"
-              error={keywordError}
-            >
-              <input
-                type="search"
-                value={keyword}
-                onChange={(e) => {
-                  setKeyword(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Ví dụ: khanh linh"
-                className="heritage-input"
-              />
-            </Field>
-
-            <Field label="Đời">
-              <select
-                value={filterDoi}
-                onChange={(e) => {
-                  setFilterDoi(e.target.value);
-                  setPage(1);
-                }}
-                className="heritage-input"
-              >
-                <option value="all">Tất cả ({maxDoi} đời)</option>
-                {Array.from({ length: maxDoi }, (_, i) => i + 1).map((d) => (
-                  <option key={d} value={d}>
-                    Đời {d}
-                  </option>
-                ))}
-              </select>
-            </Field>
-
-            <Field label="Trạng thái">
-              <select
-                value={filterTrangThai}
-                onChange={(e) => {
-                  setFilterTrangThai(e.target.value);
-                  setPage(1);
-                }}
-                className="heritage-input"
-              >
-                <option value="all">Tất cả</option>
-                <option value="Còn sống">Còn sống</option>
-                <option value="Đã mất">Đã mất</option>
-              </select>
-            </Field>
-
-            <SecondaryButton
-              className="col-span-2 justify-self-start md:col-span-1 md:mt-[1.6rem]"
-              icon={<SlidersHorizontal className="h-4 w-4" />}
-              aria-expanded={moreOpen}
-              aria-controls="loc-them"
-              onClick={() => setShowMore(!moreOpen || yearInvalid)}
-            >
-              {hiddenFilterCount > 0 ? `Lọc thêm (${hiddenFilterCount})` : 'Lọc thêm'}
-              <ChevronDown
-                className={`h-4 w-4 transition-transform ${moreOpen ? 'rotate-180' : ''}`}
-              />
-            </SecondaryButton>
-          </div>
-
-          {moreOpen && (
-            <div
-              id="loc-them"
-              className="mt-3 grid grid-cols-2 items-start gap-x-4 gap-y-3 md:grid-cols-3 xl:grid-cols-5"
-            >
-              <Field label="Quê quán">
-                <select
-                  value={filterQueQuan}
-                  onChange={(e) => {
-                    setFilterQueQuan(e.target.value);
-                    setPage(1);
-                  }}
-                  className="heritage-input"
-                >
-                  <option value="all">Tất cả</option>
-                  {treeCatalogs.queQuan.map((q) => (
-                    <option key={q.maQueQuan} value={q.maQueQuan}>
-                      {q.tenQueQuan}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field label="Nghề nghiệp">
-                <select
-                  value={filterNgheNghiep}
-                  onChange={(e) => {
-                    setFilterNgheNghiep(e.target.value);
-                    setPage(1);
-                  }}
-                  className="heritage-input"
-                >
-                  <option value="all">Tất cả</option>
-                  {treeCatalogs.ngheNghiep.map((n) => (
-                    <option key={n.maNgheNghiep} value={n.maNgheNghiep}>
-                      {n.tenNgheNghiep}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field className="col-span-2 md:col-span-1" label="Giới tính">
-                <select
-                  value={filterGioiTinh}
-                  onChange={(e) => {
-                    setFilterGioiTinh(e.target.value);
-                    setPage(1);
-                  }}
-                  className="heritage-input"
-                >
-                  <option value="all">Tất cả</option>
-                  <option value="Nam">Nam</option>
-                  <option value="Nữ">Nữ</option>
-                </select>
-              </Field>
-
-              {(
-                [
-                  ['Năm sinh từ', yearFromInput, setYearFromInput, yearFromError, '1950'],
-                  ['Năm sinh đến', yearToInput, setYearToInput, yearToError, '2000'],
-                ] as const
-              ).map(([label, value, setValue, problem, example]) => (
-                <Field key={label} label={label} error={problem}>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={4}
-                    value={value}
-                    onChange={(e) => {
-                      setValue(e.target.value.replace(/\D/g, ''));
-                      setPage(1);
-                    }}
-                    placeholder={`Ví dụ: ${example}`}
-                    className="heritage-input"
-                  />
-                </Field>
-              ))}
-            </div>
-          )}
-        </div>
         <div className={`table-scroll transition-opacity ${loading ? 'opacity-60' : ''}`}>
           <table className="archival-table">
             <thead>
@@ -590,27 +592,7 @@ export const MemberSearchPage: React.FC = () => {
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
-          <div className="flex items-center gap-2 text-sm text-muted">
-            <span>Số dòng mỗi trang</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setPage(1);
-              }}
-              className="heritage-input !w-auto"
-            >
-              {PAGE_SIZES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          </div>
-          <PagerButtons page={page} pageCount={totalPages} disabled={loading} onChange={setPage} />
-        </div>
+        <Pager page={page} pageCount={totalPages} disabled={loading} onChange={setPage} />
       </HeritageCard>
 
       {openMemberId && (

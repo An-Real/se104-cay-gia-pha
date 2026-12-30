@@ -1,20 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeftRight, ArrowRight, Crown, GitCompareArrows, UserPlus } from 'lucide-react';
 import { useGenealogy } from '../store/GenealogyContext';
 import type { KinshipResult } from '../utils/kinship';
 import { resolveKinshipApi } from '../services/kinshipApi';
 import { useEntryState } from '../hooks/useEntryState';
-import { formatDateVN, todayIso } from '../utils/format';
-import { PrintSheet } from '../components/ui/PrintSheet';
 import { AncestralAvatar } from '../components/ui/ArchivalComponents';
 import { AncestralHallIcon } from '../components/ui/ArchivalIcons';
 import { Field, RequiredNote } from '../components/ui/Field';
 import { FeedbackBanner, HeritageCard, PageHeader, StatusBadge } from '../components/ui/Primitives';
-import { PrintButton, SecondaryButton } from '../components/ui/actions';
+import { SecondaryButton } from '../components/ui/actions';
 
 export const KinshipLookupPage: React.FC = () => {
-  const { activeTree, activeTreeId, treeMembers, prefill, clearPrefill, navigate, canWrite } =
-    useGenealogy();
+  const { activeTreeId, treeMembers, prefill, clearPrefill, navigate, canWrite } = useGenealogy();
   const enoughMembers = treeMembers.length >= 2;
 
   const [memberAId, setMemberAId] = useEntryState(
@@ -88,23 +85,9 @@ export const KinshipLookupPage: React.FC = () => {
     setMemberBId(memberAId);
   };
 
-  const samplePairs = useMemo(() => {
-    const presets = [
-      { a: 'TV015', b: 'TV012', label: 'Chú, cháu' },
-      { a: 'TV015', b: 'TV003', label: 'Ông nội, cháu' },
-      { a: 'TV015', b: 'TV014', label: 'Họ ngoại' },
-      { a: 'TV010', b: 'TV003', label: 'Con dâu, cha chồng' },
-    ];
-    const idSet = new Set(treeMembers.map((m) => m.maThanhVien));
-    return presets.filter((p) => idSet.has(p.a) && idSet.has(p.b));
-  }, [treeMembers]);
-
   return (
     <div>
-      <PageHeader
-        title="Tra cứu quan hệ và xưng hô"
-        actions={<PrintButton onClick={() => window.print()} disabled={!result} />}
-      />
+      <PageHeader title="Tra cứu quan hệ và xưng hô" />
       <HeritageCard
         className="mb-6"
         title="Chọn hai thành viên"
@@ -148,7 +131,7 @@ export const KinshipLookupPage: React.FC = () => {
             >
               {treeMembers.map((m) => (
                 <option key={m.maThanhVien} value={m.maThanhVien}>
-                  {m.maThanhVien} – {m.hoTen} (Đời {m.doi})
+                  {m.maThanhVien} - {m.hoTen} (Đời {m.doi})
                 </option>
               ))}
             </select>
@@ -177,7 +160,7 @@ export const KinshipLookupPage: React.FC = () => {
             >
               {treeMembers.map((m) => (
                 <option key={m.maThanhVien} value={m.maThanhVien}>
-                  {m.maThanhVien} – {m.hoTen} (Đời {m.doi})
+                  {m.maThanhVien} - {m.hoTen} (Đời {m.doi})
                 </option>
               ))}
             </select>
@@ -185,24 +168,6 @@ export const KinshipLookupPage: React.FC = () => {
         </div>
 
         {enoughMembers && <RequiredNote />}
-
-        {samplePairs.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3.5">
-            <span className="inline-flex items-center text-sm text-muted">Ví dụ:</span>
-            {samplePairs.map((sp) => (
-              <SecondaryButton
-                key={sp.label}
-                compact
-                onClick={() => {
-                  setMemberAId(sp.a);
-                  setMemberBId(sp.b);
-                }}
-              >
-                {sp.label}
-              </SecondaryButton>
-            ))}
-          </div>
-        )}
       </HeritageCard>
 
       {error && (
@@ -286,7 +251,7 @@ export const KinshipLookupPage: React.FC = () => {
               <div className="rounded-control border border-line bg-well p-4">
                 <div className="text-sm text-muted">Đời của tổ tiên chung</div>
                 <div className="mt-1.5 text-base font-bold text-strong">
-                  {result.lcaGeneration ? `Đời ${result.lcaGeneration}` : '—'}
+                  {result.lcaGeneration ? `Đời ${result.lcaGeneration}` : '-'}
                 </div>
               </div>
 
@@ -357,43 +322,6 @@ export const KinshipLookupPage: React.FC = () => {
             )}
           </HeritageCard>
         </div>
-      )}
-
-      {result && (
-        <PrintSheet title="PHIẾU TRA CỨU QUAN HỆ THÀNH VIÊN" subtitle={activeTree?.tenCayGiaPha}>
-          <table className="print-table">
-            <tbody>
-              <tr>
-                <td>
-                  Thành viên A: {result.memberA.hoTen} (đời {result.memberA.doi})
-                </td>
-                <td>
-                  Thành viên B: {result.memberB.hoTen} (đời {result.memberB.doi})
-                </td>
-              </tr>
-              <tr>
-                <td>Tổ tiên chung gần nhất: {result.lca?.hoTen ?? 'Không có'}</td>
-                <td>Đời của tổ tiên chung: {result.lcaGeneration ?? '—'}</td>
-              </tr>
-              <tr>
-                <td>Khoảng cách đời: {result.generationGap}</td>
-                <td>Nhánh quan hệ: {result.relationBranch}</td>
-              </tr>
-              <tr>
-                <td>
-                  A gọi B là: <strong>{result.aCallsB}</strong>
-                </td>
-                <td>
-                  B gọi A là: <strong>{result.bCallsA}</strong>
-                </td>
-              </tr>
-              <tr>
-                <td colSpan={2}>Kết luận: {result.relationSummary}</td>
-              </tr>
-            </tbody>
-          </table>
-          <p className="print-footer">Ngày in: {formatDateVN(todayIso())}</p>
-        </PrintSheet>
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 import { addMonths, ageOn, formatDateVn } from '../utils/dates.js';
 import { AppError, fieldError } from '../utils/errors.js';
-import { isChildRelation, isSpouseRelation } from '../utils/relations.js';
+import { CORE_CHILD_RELATION, isChildRelation, isSpouseRelation } from '../utils/relations.js';
 
 export { isChildRelation, isSpouseRelation };
 
@@ -222,14 +222,26 @@ function assertCatalogValues(
   }
 }
 
+/**
+ * Con ruột và Thủy tổ: ngày phát sinh luôn là ngày sinh, giá trị gửi lên bị bỏ qua.
+ * Các quan hệ khác (ngày cưới, ngày nhận con nuôi) do người dùng nhập.
+ */
 function assertValidDates(
   rawBirth: string,
   rawEventDate: string,
+  relationId: string | null,
+  catalogs: MemberCatalogs,
   now: Date
 ): { ngayGioSinh: string; ngayPhatSinh: string; dobDay: string } {
   const fieldErrors: Record<string, string[]> = {};
   const ngayGioSinh = normalizeBirthDateTime(rawBirth);
-  const ngayPhatSinh = normalizeDateOnly(rawEventDate);
+  const followsBirth = relationId === null || relationId === CORE_CHILD_RELATION;
+  const ngayPhatSinh = followsBirth
+    ? (ngayGioSinh?.slice(0, 10) ?? null)
+    : normalizeDateOnly(rawEventDate);
+  const relation = catalogs.loaiQuanHe.find((r) => r.maLoaiQuanHe === relationId);
+  const eventLabel =
+    relation && isSpouseRelation(relation) ? 'Ngày kết hôn' : 'Ngày phát sinh quan hệ';
   const nowMinuteIso = getLocalNowMinuteIso(now);
   const todayIso = getLocalTodayIso(now);
 
@@ -241,12 +253,14 @@ function assertValidDates(
     fieldErrors.ngayGioSinh = ['Ngày giờ sinh không được lớn hơn thời điểm hiện tại.'];
   }
 
-  if (!ngayPhatSinh) {
+  if (followsBirth) {
+    // Ngày sinh sai thì đã báo ở ô ngày sinh
+  } else if (!ngayPhatSinh) {
     fieldErrors.ngayPhatSinh = [
-      'Ngày phát sinh không hợp lệ. Nhập theo dạng ngày/tháng/năm, là ngày có thật trên lịch.',
+      `${eventLabel} không hợp lệ. Nhập theo dạng ngày/tháng/năm, là ngày có thật trên lịch.`,
     ];
   } else if (ngayPhatSinh > todayIso) {
-    fieldErrors.ngayPhatSinh = ['Ngày phát sinh quan hệ không được lớn hơn ngày hiện tại.'];
+    fieldErrors.ngayPhatSinh = [`${eventLabel} không được lớn hơn ngày hiện tại.`];
   }
 
   if (Object.keys(fieldErrors).length > 0 || !ngayGioSinh || !ngayPhatSinh) {
@@ -532,6 +546,8 @@ export function resolveAndValidateMemberCreation(params: {
   const { ngayGioSinh, ngayPhatSinh, dobDay } = assertValidDates(
     input.ngayGioSinh,
     input.ngayPhatSinh,
+    membersInTree.length === 0 ? null : input.maLoaiQuanHe?.trim() || null,
+    catalogs,
     now
   );
 
@@ -695,9 +711,16 @@ export function resolveAndValidateMemberUpdate(params: {
 
   assertCatalogValues(maQueQuan, maNgheNghiep, catalogs);
 
+  const nextAnchorId =
+    input.maThanhVienCu !== undefined ? input.maThanhVienCu?.trim() || null : existing.maThanhVienCu;
+  const nextRelId =
+    input.maLoaiQuanHe !== undefined ? input.maLoaiQuanHe?.trim() || null : existing.maLoaiQuanHe;
+
   const { ngayGioSinh, ngayPhatSinh, dobDay } = assertValidDates(
     input.ngayGioSinh ?? existing.ngayGioSinh,
     input.ngayPhatSinh ?? existing.ngayPhatSinh,
+    nextRelId,
+    catalogs,
     now
   );
 
@@ -760,11 +783,6 @@ export function resolveAndValidateMemberUpdate(params: {
   }
 
   // Determine whether this member remains a founder
-  const nextAnchorId =
-    input.maThanhVienCu !== undefined ? input.maThanhVienCu?.trim() || null : existing.maThanhVienCu;
-  const nextRelId =
-    input.maLoaiQuanHe !== undefined ? input.maLoaiQuanHe?.trim() || null : existing.maLoaiQuanHe;
-
   const isFounder = existing.maThanhVienCu === null && existing.maLoaiQuanHe === null && nextAnchorId === null && nextRelId === null;
 
   if (isFounder) {

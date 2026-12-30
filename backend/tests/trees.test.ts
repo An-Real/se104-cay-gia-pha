@@ -3,8 +3,7 @@ import test, { after, before } from 'node:test';
 import {
   createIsolatedTestServer,
   loginForToken,
-  type TestServerContext,
-} from './helpers/testDb.js';
+  type TestServerContext, own } from './helpers/testDb.js';
 
 let ctx: TestServerContext;
 let adminToken = '';
@@ -100,7 +99,7 @@ test('Vòng đời cây: tạo -> xem -> sửa -> tổng quan -> xuất -> xóa'
 
 test('Xóa cây còn dữ liệu bị chặn kèm số liệu; dọn hết thì xóa được', async () => {
   const id: string = (await api('/api/trees', { method: 'POST', body: JSON.stringify(validTree) })).body.data.maCayGiaPha;
-  const base = { maCayGiaPha: id, ngayPhatSinh: '2000-01-01', gioiTinh: 'Nam', ngayGioSinh: '2000-01-01T06:00', maQueQuan: 'QQ01', maNgheNghiep: 'NN01' };
+  const base = { maCayGiaPha: id, ngayPhatSinh: '2000-01-01', gioiTinh: 'Nam', ngayGioSinh: '2000-01-01T06:00', maQueQuan: own('QQ01'), maNgheNghiep: own('NN01') };
   await ctx.prisma.thanhVien.create({ data: { ...base, maThanhVien: `${id}-A`, hoTen: 'Test A' } });
   await ctx.prisma.thanhVien.create({ data: { ...base, maThanhVien: `${id}-B`, hoTen: 'Test B', maCha: `${id}-A` } });
   await ctx.prisma.suKien.create({

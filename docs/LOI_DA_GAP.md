@@ -207,8 +207,28 @@ Lỗi không xóa được loại thành tích đã hết dùng, gặp sau đợ
 
 Người sửa hồ sơ cũng lập được phiếu quỹ, gặp sau đợt 9: báo cáo ghi thủ quỹ lập phiếu nhưng ai có quyền Sửa cũng lập, sửa, xóa phiếu được. Đã tách vai thủ quỹ cho từng cây; ngoài chủ cây chỉ thủ quỹ ghi được sổ quỹ.
 
+Đổi lại bố cục sau đợt 9: bộ lọc của màn Tra cứu thành viên và màn Lịch giỗ được đưa về khung riêng phía trên bảng ("Bộ lọc tra cứu", "Bộ lọc lịch sự kiện") theo góp ý khi dùng thử. Nút "Lọc thêm" và sắp xếp bằng tiêu đề cột giữ nguyên.
+
+Ngày phát sinh quan hệ nhập lệch được, gặp sau đợt 9: hồ sơ con cho sửa ngày phát sinh khác ngày sinh, sửa ngày sinh thì ngày phát sinh đứng yên; ô này lại điền sẵn hôm nay nên quên sửa khi thêm vợ/chồng thì báo cáo năm đếm nhầm cặp cưới vào năm nay. Đã cho con ruột và Thủy tổ luôn lấy ngày sinh, khóa ô và máy chủ tự tính; vợ/chồng thì ô tên là "Ngày kết hôn", để trống bắt nhập; con nuôi vẫn nhập tay.
+
+Màn Tra cứu thành viên còn sót ô "Số dòng mỗi trang" (10, 20, 50, 100), gặp sau đợt 9: các bảng khác đều cố định 10 dòng. Đã bỏ ô này, dùng chung thanh Trước, Sau. Cùng lúc, màn "Lịch giỗ và mừng thọ" đổi tên thành "Lịch sự kiện" vì màn này có cả sự kiện vui.
+
+Nút In thừa, gặp sau đợt 9: màn Danh mục và màn Tra cứu xưng hô có nút In nhưng không ai cần in. Đã bỏ nút và bản in của hai màn này; báo cáo năm, thu chi, phả đồ, tra cứu thành viên, hồ sơ và lịch sự kiện vẫn in được.
+
+Bộ lọc nằm hai kiểu, gặp sau đợt 9: Tra cứu, Lịch sự kiện, Thu chi có khung lọc riêng còn Tiếp nhận, Thành tích, Kết thúc, Tài khoản để ô lọc trong khung bảng; nút "Làm mới bộ lọc" ở Thu chi lại nằm cùng hàng ô lọc. Đã cho mọi màn có khung lọc riêng phía trên bảng, nút làm mới ở góc phải tiêu đề khung. Màn Tiếp nhận có thêm ô lọc Đời và Trạng thái.
+
+In phả đồ không ra hình cây, gặp sau đợt 9: bấm In ở màn Phả đồ thì ra bảng danh sách thành viên. Đã đổi thành hình cả cây trên một trang giấy nằm ngang (`PrintTreeSheet`), tự thu nhỏ theo khổ giấy; cây đông người thì chọn khổ A3 trở lên khi in. Danh sách thành viên vẫn in được ở màn Tra cứu.
+
+Vai trong cây khó hiểu và trùng tên với nhóm quyền của hệ thống, gặp sau đợt 9: "Khách", "Thành viên" vừa là vai trong cây vừa là nhóm tài khoản, thủ quỹ lại sửa được cả hồ sơ, và chủ cây vắng thì không ai quản lý được cây. Đã đổi thành ba vai Thành viên cây (chỉ xem), Thủ quỹ cây (xem, ghi thu chi), Quản trị viên cây (như chủ cây, trừ xóa cây và gỡ chủ cây).
+
+Danh mục vừa chung vừa riêng khó hiểu, gặp sau đợt 9: bảng trộn mục "Mọi cây" với "Riêng cây này", chủ cây thấy mục chung sai mà không sửa được, còn quản trị sửa một mục chung là đổi ở mọi họ. Đã cho mỗi cây một bộ riêng đầy đủ, chép từ bộ mẫu khi tạo cây; quản trị thêm được một mục cho mọi cây đang có mà không ghi đè cây đã có. Màn hình tách thành hai tab Danh mục và Quy định.
+
+Form Thêm sự kiện vẫn cho chọn loại Giỗ, gặp sau đợt 9: người mất nào cũng đã có lễ giỗ tự tạo từ hồ sơ kết thúc, nên chọn Giỗ thì luôn bị báo "đã có lễ giỗ". Đã bỏ Giỗ khỏi form khi thêm mới; sửa lễ giỗ có sẵn và bộ lọc loại Giỗ giữ nguyên.
+
 ## 12. Lưu ý khi nâng cấp
 
+- Migration `own_tree_catalogs` chép bộ mẫu cho từng cây đang có rồi đổi mã danh mục trong hồ sơ, thành tích, sự kiện, phiếu và báo cáo sang mục của chính cây đó. Cây đã có mục trùng tên (mốc mừng thọ thì trùng tuổi) thì giữ mục của cây. Số tiền, ngày, mã hồ sơ và mã phiếu giữ nguyên. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.
+- Migration `tree_roles` đổi giá trị cột `quyen` của CHIASECAY: Xem và Sửa thành Thành viên cây, Thủ quỹ thành Thủ quỹ cây. Người từng có quyền Sửa, và thủ quỹ, không còn sửa được hồ sơ cho tới khi chủ cây nâng lên Quản trị viên cây ở hộp Chia sẻ. File sao lưu cũ khi khôi phục cũng được đổi như vậy.
 - Migration `treasurer_role` đổi thủ quỹ từ ô đánh dấu thành một vai riêng (cột `quyen` = "Thủ quỹ", bỏ cột `laThuQuy`): thủ quỹ sửa được hồ sơ như Thành viên, thêm việc ghi sổ quỹ, và không cần gắn với ai trong cây. Phiếu thu chi thêm cột `nguoiLap` là tài khoản lập phiếu; phiếu cũ vẫn hiện tên thủ quỹ đã ghi. Tài khoản đã lập phiếu thì không xóa được, chỉ khóa.
 - Migration `tree_treasurer` thêm cột `laThuQuy` vào CHIASECAY. Người được mời quyền Sửa không còn lập được phiếu quỹ cho tới khi chủ cây tích Thủ quỹ ở hộp Chia sẻ. Tài khoản quản trị gắn thẳng vào cây và từng lập phiếu ở đó thì thành thủ quỹ; file sao lưu cũ khi khôi phục cũng theo quy tắc này.
 - Migration `role_names` đổi tên hiển thị ba nhóm quyền thành Quản trị viên, Thành viên hệ thống, Khách. Mã nhóm và quyền giữ nguyên. File sao lưu cũ khi khôi phục cũng được đổi tên như vậy.

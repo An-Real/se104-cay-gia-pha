@@ -3,8 +3,7 @@ import test, { after, before } from 'node:test';
 import {
   createIsolatedTestServer,
   loginForToken,
-  type TestServerContext,
-} from './helpers/testDb.js';
+  type TestServerContext, own } from './helpers/testDb.js';
 
 let ctx: TestServerContext;
 let baseUrl = '';
@@ -103,7 +102,7 @@ test('settings and fund writes require role, preserve references, and track the 
   const settingsPath = '/settings/catalogs/queQuan';
   assert.equal((await json(settingsPath, 'POST', { tenQueQuan: 'Test unique' })).status, 401);
   assert.equal((await json(settingsPath, 'POST', { tenQueQuan: 'Test unique' }, memberToken)).status, 403);
-  assert.equal((await json(`${settingsPath}/QQ01`, 'DELETE', undefined, adminToken)).status, 409);
+  assert.equal((await json(`/trees/CGP01/catalogs/queQuan/${own('QQ01')}`, 'DELETE', undefined, adminToken)).status, 409);
   const createdCatalog = await json(settingsPath, 'POST', { tenQueQuan: `Test ${Date.now()}` }, adminToken);
   assert.equal(createdCatalog.status, 201);
   const catalogId = createdCatalog.body.data.maQueQuan as string;
@@ -118,8 +117,8 @@ test('settings and fund writes require role, preserve references, and track the 
     assert.equal((await json('/settings/params', 'PUT', { SoNgayNhacGioTruoc: days, SoCayGiaPhaToiDa: amount }, adminToken)).status, 200);
     assert.equal((await json('/settings/params', 'PUT', { SoNgayNhacGioTruoc: -1, SoCayGiaPhaToiDa: amount }, adminToken)).status, 400);
     const reasons = await ctx.prisma.loaiThuChi.findMany();
-    const receiptReason = reasons.find(r => r.phanLoai === 'Thu')!;
-    const expenseReason = reasons.find(r => r.maLoaiThuChi === 'LTC06')!;
+    const receiptReason = reasons.find(r => r.phanLoai === 'Thu' && r.maCayGiaPha === 'CGP01')!;
+    const expenseReason = reasons.find(r => r.maLoaiThuChi === own('LTC06'))!;
     const today = new Date().toISOString().slice(0, 10);
     const receiptPayload = { memberId: 'TV015', reasonId: receiptReason.maLoaiThuChi, date: today, amount: 1000000, note: 'Automated test' };
     assert.equal((await json('/trees/CGP01/fund/receipts', 'POST', receiptPayload, memberToken)).status, 403);

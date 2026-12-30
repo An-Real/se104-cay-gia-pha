@@ -221,10 +221,10 @@ export const AchievementPage: React.FC = () => {
                   onChange={(e) => setMaThanhVien(e.target.value)}
                   className="heritage-input"
                 >
-                  <option value="">— Chọn thành viên —</option>
+                  <option value="">Chọn thành viên</option>
                   {treeMembers.map((m) => (
                     <option key={m.maThanhVien} value={m.maThanhVien}>
-                      {m.maThanhVien} – {m.hoTen} (Đời {m.doi}
+                      {m.maThanhVien} - {m.hoTen} (Đời {m.doi}
                       {m.trangThai === 'Đã mất' ? ', đã mất' : ''})
                     </option>
                   ))}
@@ -245,7 +245,7 @@ export const AchievementPage: React.FC = () => {
                   onChange={(e) => setMaLoaiThanhTich(e.target.value)}
                   className="heritage-input"
                 >
-                  <option value="">— Chọn loại thành tích —</option>
+                  <option value="">Chọn loại thành tích</option>
                   {treeCatalogs.loaiThanhTich.map((t) => (
                     <option key={t.maLoaiThanhTich} value={t.maLoaiThanhTich}>
                       {t.tenLoaiThanhTich}
@@ -265,7 +265,7 @@ export const AchievementPage: React.FC = () => {
                 maxLength={2000}
                 value={noiDungThanhTich}
                 onChange={(e) => setNoiDungThanhTich(e.target.value)}
-                placeholder="Ví dụ: Đạt giải Nhì Tin học cấp Thành phố năm học 2025–2026"
+                placeholder="Ví dụ: Đạt giải Nhì Tin học cấp Thành phố năm học 2025-2026"
                 className="heritage-input"
               />
             </Field>
@@ -276,9 +276,8 @@ export const AchievementPage: React.FC = () => {
       </div>
 
       <HeritageCard
-        className="mt-6"
-        title="Thành tích đã ghi nhận"
-        badge={`${filteredAchievements.length}/${treeAchievements.length} thành tích`}
+        className="no-print my-6"
+        title="Bộ lọc thành tích"
         headerRight={
           <ResetFilterButton
             onClick={() => {
@@ -287,9 +286,8 @@ export const AchievementPage: React.FC = () => {
             }}
           />
         }
-        bodyClassName="p-0"
       >
-        <div className="flex flex-wrap items-end gap-4 px-5 py-4">
+        <div className="flex flex-wrap items-end gap-4">
           <Field label="Loại thành tích" className="w-full sm:w-72">
             <select
               className="heritage-input"
@@ -319,6 +317,13 @@ export const AchievementPage: React.FC = () => {
             </select>
           </Field>
         </div>
+      </HeritageCard>
+
+      <HeritageCard
+        title="Thành tích đã ghi nhận"
+        badge={`${filteredAchievements.length}/${treeAchievements.length} thành tích`}
+        bodyClassName="p-0"
+      >
         <div className="table-scroll">
           <table className="archival-table">
             <thead>
@@ -350,7 +355,7 @@ export const AchievementPage: React.FC = () => {
                     <tr key={item.maGhiNhan}>
                       <td className="font-semibold text-muted">{item.maGhiNhan}</td>
                       <td className="cell-text">
-                        <div className="font-semibold text-strong">{member?.hoTen ?? '—'}</div>
+                        <div className="font-semibold text-strong">{member?.hoTen ?? '-'}</div>
                         <div className="text-sm text-muted">Đời {member?.doi ?? '?'}</div>
                       </td>
                       <td className="cell-text font-medium text-muted">
@@ -358,7 +363,7 @@ export const AchievementPage: React.FC = () => {
                       </td>
                       <td className="text-normal">{formatDateVN(item.ngayPhatSinh)}</td>
                       <td className="text-normal cell-text max-w-xs">
-                        {item.noiDungThanhTich || '—'}
+                        {item.noiDungThanhTich || '-'}
                       </td>
                       <td className="whitespace-nowrap text-right font-semibold text-strong">
                         {formatVND(ltt?.dinhMucKhenThuong ?? 0)}

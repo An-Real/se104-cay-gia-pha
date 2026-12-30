@@ -78,7 +78,7 @@ test('GET /api/bootstrap requires auth, returns sanitized 23-table snapshot, and
   const db = body.data.database;
   assert.equal(Object.keys(db).length, 23);
   assert.equal(db.cayGiaPha.length, 2);
-  assert.equal(db.thanhVien.length, 23);
+  assert.equal(db.thanhVien.length, 25);
   assert.ok(db.taiKhoan.length >= 5);
   for (const acc of db.taiKhoan) {
     assert.equal(acc.matKhauHash, '');
@@ -127,7 +127,7 @@ test('GET /api/backup/export enforces tai-khoan RBAC and returns complete backup
   assert.equal(body.data.schemaVersion, 'giaphaviet-v1');
   assert.ok(body.data.exportedAt);
   assert.equal(body.data.database.cayGiaPha.length, 2);
-  assert.equal(body.data.database.thanhVien.length, 23);
+  assert.equal(body.data.database.thanhVien.length, 25);
   for (const acc of body.data.database.taiKhoan) {
     assert.equal(acc.matKhauHash, '');
   }

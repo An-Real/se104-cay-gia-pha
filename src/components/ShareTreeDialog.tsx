@@ -14,22 +14,23 @@ import { useGenealogy } from '../store/GenealogyContext';
 import type { CayGiaPha, ChiaSeCay, QuyenChiaSe } from '../types/models';
 import { showToast } from '../utils/feedback';
 import { pathOfScreen } from '../utils/screens';
-import { ROLE_OPTIONS } from '../utils/treeRoles';
+import { DEFAULT_ROLE, ROLE_OPTIONS } from '../utils/treeRoles';
 import { collectErrors, requireText, type FieldErrors } from '../utils/validate';
 import { DeleteButton, FeedbackDialog, ModalDialog } from './ui/Dialog';
 import { Field, HeritageForm } from './ui/Field';
 import { FeedbackBanner, FieldGroup, StatusBadge } from './ui/Primitives';
 import { CloseButton, PrimaryButton, SecondaryButton } from './ui/actions';
 
-/** Chủ cây mời người khác, đổi quyền, và bật hoặc tắt công khai (YC10). */
+/** Chủ cây hoặc quản trị viên cây mời người khác, đổi quyền, và bật hoặc tắt công khai (YC10). */
 export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }> = ({
   tree,
   onClose,
 }) => {
-  const { db, refreshDatabase } = useGenealogy();
+  const { db, currentUser, refreshDatabase } = useGenealogy();
+  const myName = currentUser?.tenDangNhap;
   const [shares, setShares] = useState<ChiaSeCay[] | null>(null);
   const [username, setUsername] = useState('');
-  const [quyen, setQuyen] = useState<QuyenChiaSe>('Xem');
+  const [quyen, setQuyen] = useState<QuyenChiaSe>(DEFAULT_ROLE);
   const [memberId, setMemberId] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -40,9 +41,11 @@ export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }>
 
   const loadShares = useCallback(async () => {
     const res = await listSharesApi(treeId);
-    if (res.ok && res.data) setShares(res.data);
-    else setFailure(res.message);
-  }, [treeId]);
+    if (res.ok && res.data) {
+      // Dòng của chính mình nằm ở mục "Bạn là ai trong cây"
+      setShares(res.data.filter((share) => share.tenDangNhap !== myName));
+    } else setFailure(res.message);
+  }, [treeId, myName]);
   useEffect(() => void loadShares(), [loadShares]);
 
   const memberOptions = db.thanhVien
@@ -88,7 +91,7 @@ export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }>
         return;
       }
       setUsername('');
-      setQuyen('Xem');
+      setQuyen(DEFAULT_ROLE);
       setMemberId('');
       unsaved.settle();
       setSuccess(`${res.message} Người đó bấm Đồng ý thì mới thấy cây.`);
@@ -228,7 +231,7 @@ export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }>
                     onChange={(e) =>
                       void changeShare(share, { quyen: e.target.value as QuyenChiaSe })
                     }
-                    className="heritage-input !w-64"
+                    className="heritage-input !w-72"
                   >
                     {ROLE_OPTIONS.map(([value, label]) => (
                       <option key={value} value={value}>
@@ -253,7 +256,7 @@ export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }>
           )}
         </FieldGroup>
 
-        <FieldGroup title="Cây của bạn" className="mt-3 space-y-4">
+        <FieldGroup title="Cây này" className="mt-3 space-y-4">
           <Field label="Bạn là ai trong cây">
             <select
               value={tree.toiLa ?? ''}

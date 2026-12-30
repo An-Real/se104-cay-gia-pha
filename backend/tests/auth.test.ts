@@ -284,7 +284,7 @@ test('Dynamic RBAC enforces role matrix updates and custom roles immediately', a
   // Có chức năng nhưng còn phải được chủ cây chia sẻ thì mới xem được cây
   await ctx.prisma.chiaSeCay.create({
     data: {
-      maCayGiaPha: 'CGP01', tenDangNhap: 'thuky_test', quyen: 'Xem',
+      maCayGiaPha: 'CGP01', tenDangNhap: 'thuky_test', quyen: 'Thành viên cây',
       trangThai: 'Đã đồng ý', ngayMoi: '2026-12-26',
     },
   });

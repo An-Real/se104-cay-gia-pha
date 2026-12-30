@@ -16,7 +16,6 @@ import { useGenealogy } from '../store/GenealogyContext';
 import type { CayGiaPha, LoaiCayType, LoiMoi } from '../types/models';
 import { downloadJson, formatDateVN, todayIso } from '../utils/format';
 import { collectErrors, requireText, type FieldErrors } from '../utils/validate';
-import { myRoleName, ROLE_NAMES } from '../utils/treeRoles';
 import { useUnsaved } from '../hooks/useUnsaved';
 import { usePaged } from '../hooks/usePaged';
 import { createTreeApi, deleteTreeApi, exportTreeApi, updateTreeApi } from '../services/treeApi';
@@ -339,7 +338,9 @@ export const MultiTreePage: React.FC = () => {
   const sharedTrees = db.cayGiaPha.filter(
     (tree) => !tree.laChuSoHuu && tree.quyen !== 'Công khai'
   );
-  const sharingTree = myTrees.find((tree) => tree.maCayGiaPha === sharingId);
+  const sharingTree = db.cayGiaPha.find(
+    (tree) => tree.thuocQuanLy && tree.maCayGiaPha === sharingId
+  );
 
   const openTree = (tree: CayGiaPha) => {
     setActiveTreeId(tree.maCayGiaPha);
@@ -377,7 +378,7 @@ export const MultiTreePage: React.FC = () => {
                       </StatusBadge>
                     )}
                   </div>
-                  {tree.laChuSoHuu && (
+                  {tree.thuocQuanLy && (
                     <MoreMenu
                       label={`Việc khác với cây ${tree.tenCayGiaPha}`}
                       items={[
@@ -387,12 +388,17 @@ export const MultiTreePage: React.FC = () => {
                           icon: Download,
                           onSelect: () => void handleExport(tree),
                         },
-                        {
-                          label: 'Xóa cây',
-                          icon: Trash2,
-                          danger: true,
-                          onSelect: () => setDeleting(tree),
-                        },
+                        // Chỉ chủ cây xóa được cây
+                        ...(tree.laChuSoHuu
+                          ? [
+                              {
+                                label: 'Xóa cây',
+                                icon: Trash2,
+                                danger: true,
+                                onSelect: () => setDeleting(tree),
+                              },
+                            ]
+                          : []),
                       ]}
                     />
                   )}
@@ -404,7 +410,7 @@ export const MultiTreePage: React.FC = () => {
 
                 {!tree.laChuSoHuu && (
                   <p className="mt-1 text-sm text-muted">
-                    Chủ cây: {tree.tenChuCay}. Vai của bạn: {myRoleName(tree)}.
+                    Chủ cây: {tree.tenChuCay}. Vai của bạn: {tree.quyen}.
                   </p>
                 )}
 
@@ -425,7 +431,7 @@ export const MultiTreePage: React.FC = () => {
                   {tree.roiDuoc && !tree.laChuSoHuu && (
                     <LeaveButton tree={tree} onConfirm={() => void handleLeave(tree)} />
                   )}
-                  {tree.laChuSoHuu && (
+                  {tree.thuocQuanLy && (
                     <SecondaryButton
                       compact
                       icon={<UserPlus className="h-4 w-4" />}
@@ -479,8 +485,7 @@ export const MultiTreePage: React.FC = () => {
                     {invitation.tenCayGiaPha}
                   </div>
                   <div className="mt-0.5 text-sm text-muted">
-                    {invitation.nguoiMoi} mời bạn. Vai trong cây:{' '}
-                    {ROLE_NAMES[invitation.quyen]}
+                    {invitation.nguoiMoi} mời bạn. Vai trong cây: {invitation.quyen}
                     {invitation.tenThanhVien && `. Bạn là ${invitation.tenThanhVien}`}
                   </div>
                 </div>
@@ -583,7 +588,7 @@ export const MultiTreePage: React.FC = () => {
       <ConfirmDialog
         open={deleting !== null}
         title={`Xóa cây ${deleting?.tenCayGiaPha ?? ''}?`}
-        message="Cây và danh mục riêng của cây bị xóa hẳn, không lấy lại được. Chỉ xóa được cây không còn thành viên, sự kiện và phiếu thu chi."
+        message="Cây và danh mục của cây bị xóa hẳn, không lấy lại được. Chỉ xóa được cây không còn thành viên, sự kiện và phiếu thu chi."
         confirm={
           <DangerButton
             icon={<Trash2 className="h-4 w-4" />}
@@ -628,7 +633,7 @@ export const MultiTreePage: React.FC = () => {
                 maxLength={100}
                 value={tenCay}
                 onChange={(e) => setTenCay(e.target.value)}
-                placeholder="Ví dụ: Lê Tộc – Chi Thanh Hóa"
+                placeholder="Ví dụ: Lê Tộc - Chi Thanh Hóa"
                 className="heritage-input"
               />
             </Field>

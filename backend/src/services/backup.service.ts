@@ -3,7 +3,7 @@ import path from 'node:path';
 import { Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
-import { TREE_CATALOGS } from '../utils/catalogs.js';
+import { splitSharedCatalogs, TREE_CATALOGS } from '../utils/catalogs.js';
 import { nextCode } from '../utils/codeGen.js';
 import { AppError } from '../utils/errors.js';
 import { isCondolenceReason, isRewardReason } from '../utils/fundReasons.js';
@@ -232,7 +232,7 @@ function appointOldTreasurers(snapshot: Snapshot): Snapshot {
     .map(({ maThanhVien, tenDangNhap, ngayTao }) => ({
       maCayGiaPha: treeOf.get(maThanhVien),
       tenDangNhap,
-      quyen: 'Thủ quỹ',
+      quyen: 'Thủ quỹ cây',
       trangThai: 'Đã đồng ý',
       maThanhVien,
       ngayMoi: ngayTao,
@@ -240,9 +240,19 @@ function appointOldTreasurers(snapshot: Snapshot): Snapshot {
   return { ...snapshot, chiaSeCay: [...snapshot.chiaSeCay, ...added] };
 }
 
-/** File tạo khi thủ quỹ còn là ô đánh dấu bên cạnh quyền, theo quy tắc của migration treasurer_role. */
-function treasurerFlagToRole(shares: Row[]): Row[] {
-  return shares.map((row) => (row?.laThuQuy === true ? { ...row, quyen: 'Thủ quỹ' } : row));
+/** Vai trong file cũ đổi sang vai hiện nay, theo quy tắc của migration treasurer_role và tree_roles. */
+const OLD_TREE_ROLES: Record<string, string> = {
+  Xem: 'Thành viên cây',
+  Sửa: 'Thành viên cây',
+  'Thủ quỹ': 'Thủ quỹ cây',
+};
+
+function renameTreeRoles(shares: Row[]): Row[] {
+  return shares.map((row) => {
+    if (!row || typeof row !== 'object') return row;
+    if (row.laThuQuy === true) return { ...row, quyen: 'Thủ quỹ cây' };
+    return { ...row, quyen: OLD_TREE_ROLES[String(row.quyen)] ?? row.quyen };
+  });
 }
 
 /** Chỉ giữ các cột có trong lược đồ và kiểm tra kiểu của từng cột. */
@@ -250,6 +260,7 @@ function parseSnapshot(payload: unknown): Snapshot {
   const file = payload as {
     schemaVersion?: unknown;
     hasTreasurers?: unknown;
+    hasOwnCatalogs?: unknown;
     database?: unknown;
   } | null;
   if (!file || typeof file !== 'object' || file.schemaVersion !== BACKUP_SCHEMA_VERSION) {
@@ -263,7 +274,7 @@ function parseSnapshot(payload: unknown): Snapshot {
     const rows = database[table] ?? (OPTIONAL_TABLES.has(table) ? [] : undefined);
     if (!Array.isArray(rows)) throw invalidBackup(`thiếu phần dữ liệu "${table}".`);
     const fields = modelByKey.get(table)!.fields.filter((field) => field.kind === 'scalar');
-    const source = table === 'chiaSeCay' ? treasurerFlagToRole(rows) : rows;
+    const source = table === 'chiaSeCay' ? renameTreeRoles(rows) : rows;
     snapshot[table] = source.map((row, index) => {
       if (!row || typeof row !== 'object') {
         throw invalidBackup(`phần "${table}", dòng ${index + 1} không đúng cấu trúc.`);
@@ -299,7 +310,8 @@ function parseSnapshot(payload: unknown): Snapshot {
   const named = renameOldRoles(
     treeCatalogsRecorded ? current : grantTreeCatalogs(splitOldCondolence(current))
   );
-  return file.hasTreasurers === true ? named : appointOldTreasurers(named);
+  const staffed = file.hasTreasurers === true ? named : appointOldTreasurers(named);
+  return file.hasOwnCatalogs === true ? staffed : splitSharedCatalogs(staffed);
 }
 
 async function readDatabase(): Promise<Snapshot> {
@@ -365,6 +377,8 @@ export async function createBackup(kind: BackupKind) {
     schemaVersion: BACKUP_SCHEMA_VERSION,
     // Cây có thể chưa giao cho ai làm thủ quỹ, nên ghi rõ là file đã có vai này
     hasTreasurers: true,
+    // Chủ cây có thể đã xóa bớt mục chép từ mẫu, nên ghi rõ là mỗi cây đã có bộ riêng
+    hasOwnCatalogs: true,
     database,
   });
   await fs.writeFile(`${target}.tmp`, content, { mode: 0o600 });
@@ -397,6 +411,8 @@ export async function getBackupForDownload(fileName: string) {
   const snapshot = parseSnapshot(file);
   return {
     ...file,
+    hasTreasurers: true,
+    hasOwnCatalogs: true,
     database: {
       ...snapshot,
       taiKhoan: snapshot.taiKhoan.map((row) => ({ ...row, matKhauHash: '' })),

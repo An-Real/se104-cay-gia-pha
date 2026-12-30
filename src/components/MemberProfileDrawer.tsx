@@ -140,8 +140,8 @@ const ProfilePanel: React.FC<ProfileProps> = ({ memberId, onClose, onOpenMember 
   const hidden = activeTree?.anThongTin && member.trangThai === 'Còn sống';
   const facts: Array<[string, string]> = [
     ['Ngày giờ sinh', hidden ? 'Chỉ người trong họ thấy' : formatDateTimeVN(member.ngayGioSinh)],
-    ['Quê quán', hometown ?? '—'],
-    ['Nghề nghiệp', occupation ?? '—'],
+    ['Quê quán', hometown ?? '-'],
+    ['Nghề nghiệp', occupation ?? '-'],
     ['Địa chỉ', hidden ? 'Chỉ người trong họ thấy' : member.diaChi || 'Chưa cập nhật'],
   ];
   const deathFacts: Array<[string, string]> = death
@@ -149,15 +149,15 @@ const ProfilePanel: React.FC<ProfileProps> = ({ memberId, onClose, onOpenMember 
         ['Ngày giờ mất', formatDateTimeVN(death.ngayGioMat)],
         [
           'Nguyên nhân',
-          db.nguyenNhanMat.find((n) => n.maNguyenNhan === death.maNguyenNhan)?.tenNguyenNhan ?? '—',
+          db.nguyenNhanMat.find((n) => n.maNguyenNhan === death.maNguyenNhan)?.tenNguyenNhan ?? '-',
         ],
         [
           'Nơi an táng',
-          db.diaDiemMaiTang.find((d) => d.maDiaDiem === death.maDiaDiem)?.tenDiaDiem ?? '—',
+          db.diaDiemMaiTang.find((d) => d.maDiaDiem === death.maDiaDiem)?.tenDiaDiem ?? '-',
         ],
         [
           'Ngày giỗ',
-          anniversary ? formatLunarShort(anniversary.ngayAmLich, anniversary.thangAmLich) : '—',
+          anniversary ? formatLunarShort(anniversary.ngayAmLich, anniversary.thangAmLich) : '-',
         ],
       ]
     : [];

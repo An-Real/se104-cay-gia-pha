@@ -1,8 +1,9 @@
 import { prisma } from '../db/prisma.js';
 import type { AuthContext } from '../middleware/auth.middleware.js';
-import { visibleIn } from '../utils/catalogs.js';
+import { sortByCode, visibleIn } from '../utils/catalogs.js';
 import { disbursementToJson, receiptToJson, WITH_RECORDER } from '../utils/money.js';
 import {
+  canEditSharedRules,
   canViewFund,
   describeTreeAccess,
   hidePrivateDetails,
@@ -16,10 +17,9 @@ import { listParams } from './params.service.js';
 import { listInvitations } from './share.service.js';
 
 /** Không truyền `treeIds` thì lấy toàn bộ (sao lưu); có thì chỉ lấy dữ liệu của các cây đó. */
-export async function getDatabaseSnapshot(treeIds?: string[]) {
+export async function getDatabaseSnapshot(treeIds?: string[], withTemplates = false) {
   const inTrees = treeIds && { maCayGiaPha: { in: treeIds } };
-  /** Mục chung và mục riêng của các cây đó. */
-  const catalogs = treeIds && visibleIn(treeIds);
+  const catalogs = treeIds && visibleIn(treeIds, withTemplates);
   const ofMembers = inTrees && { thanhVien: inTrees };
 
   const [
@@ -51,20 +51,20 @@ export async function getDatabaseSnapshot(treeIds?: string[]) {
     prisma.cayGiaPha.findMany({ where: inTrees, orderBy: { maCayGiaPha: 'asc' } }),
     prisma.thanhVien.findMany({ where: inTrees, orderBy: [{ maCayGiaPha: 'asc' }, { doi: 'asc' }, { maThanhVien: 'asc' }] }),
     prisma.loaiQuanHe.findMany({ orderBy: { maLoaiQuanHe: 'asc' } }),
-    prisma.queQuan.findMany({ where: catalogs, orderBy: { maQueQuan: 'asc' } }),
-    prisma.ngheNghiep.findMany({ where: catalogs, orderBy: { maNgheNghiep: 'asc' } }),
+    prisma.queQuan.findMany({ where: catalogs }),
+    prisma.ngheNghiep.findMany({ where: catalogs }),
     prisma.ghiNhanThanhTich.findMany({ where: ofMembers, orderBy: { ngayPhatSinh: 'desc' } }),
-    prisma.loaiThanhTich.findMany({ where: catalogs, orderBy: { maLoaiThanhTich: 'asc' } }),
+    prisma.loaiThanhTich.findMany({ where: catalogs }),
     prisma.ketThuc.findMany({ where: ofMembers, orderBy: { maKetThuc: 'asc' } }),
-    prisma.nguyenNhanMat.findMany({ where: catalogs, orderBy: { maNguyenNhan: 'asc' } }),
-    prisma.diaDiemMaiTang.findMany({ where: catalogs, orderBy: { maDiaDiem: 'asc' } }),
+    prisma.nguyenNhanMat.findMany({ where: catalogs }),
+    prisma.diaDiemMaiTang.findMany({ where: catalogs }),
     prisma.baoCaoTangGiam.findMany({ where: inTrees, orderBy: [{ maCayGiaPha: 'asc' }, { nam: 'asc' }] }),
     prisma.baoCaoThanhTich.findMany({ where: inTrees, orderBy: [{ maCayGiaPha: 'asc' }, { nam: 'asc' }, { maLoaiThanhTich: 'asc' }] }),
     prisma.suKien.findMany({ where: inTrees, orderBy: { maSuKien: 'asc' } }),
     prisma.mocTuoiMungTho.findMany({ where: catalogs, orderBy: { tuoiMungTho: 'asc' } }),
     prisma.phieuThuQuy.findMany({ where: inTrees, orderBy: { ngayThu: 'desc' }, include: WITH_RECORDER }),
     prisma.phieuChiQuy.findMany({ where: inTrees, orderBy: { ngayChi: 'desc' }, include: WITH_RECORDER }),
-    prisma.loaiThuChi.findMany({ where: catalogs, orderBy: { maLoaiThuChi: 'asc' } }),
+    prisma.loaiThuChi.findMany({ where: catalogs }),
     prisma.taiKhoan.findMany({
       orderBy: [{ ngayTao: 'desc' }, { tenDangNhap: 'asc' }],
       select: {
@@ -98,20 +98,20 @@ export async function getDatabaseSnapshot(treeIds?: string[]) {
     cayGiaPha,
     thanhVien,
     loaiQuanHe,
-    queQuan,
-    ngheNghiep,
+    queQuan: sortByCode(queQuan, 'maQueQuan'),
+    ngheNghiep: sortByCode(ngheNghiep, 'maNgheNghiep'),
     ghiNhanThanhTich,
-    loaiThanhTich,
+    loaiThanhTich: sortByCode(loaiThanhTich, 'maLoaiThanhTich'),
     ketThuc,
-    nguyenNhanMat,
-    diaDiemMaiTang,
+    nguyenNhanMat: sortByCode(nguyenNhanMat, 'maNguyenNhan'),
+    diaDiemMaiTang: sortByCode(diaDiemMaiTang, 'maDiaDiem'),
     baoCaoTangGiam,
     baoCaoThanhTich,
     suKien,
     mocTuoiMungTho,
     phieuThuQuy: phieuThuQuy.map(receiptToJson),
     phieuChiQuy: phieuChiQuy.map(disbursementToJson),
-    loaiThuChi,
+    loaiThuChi: sortByCode(loaiThuChi, 'maLoaiThuChi'),
     taiKhoan: taiKhoanRaw.map((row) => ({
       ...row,
       matKhauHash: '',
@@ -137,7 +137,7 @@ export async function getSnapshotFor(auth: AuthContext, openTreeId?: string) {
   const access = await listViewableTrees(auth, openTreeId);
 
   const [{ chiaSeCay: _shares, ...snapshot }, thamSo, owners, loiMoi] = await Promise.all([
-    getDatabaseSnapshot([...access.keys()]),
+    getDatabaseSnapshot([...access.keys()], canEditSharedRules(auth)),
     listParams(),
     prisma.cayGiaPha.findMany({
       where: { maCayGiaPha: { in: [...access.keys()] } },
@@ -203,6 +203,7 @@ export async function exportBackupSnapshot() {
     exportedAt: new Date().toISOString(),
     schemaVersion: BACKUP_SCHEMA_VERSION,
     hasTreasurers: true,
+    hasOwnCatalogs: true,
     database,
   };
 }

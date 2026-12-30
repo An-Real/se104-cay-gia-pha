@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   requireAuth,
   requirePermission,
+  requireTreeAccess,
   requireTreeOwner,
   requireTreeView,
   requireWritePermission,
@@ -68,7 +69,7 @@ treesRouter.put(
   requireAuth,
   requireWritePermission('da-pha-he'),
   treeScope,
-  requireTreeOwner,
+  requireTreeAccess,
   asyncHandler(async (req, res) => {
     const body = treeBodySchema.parse(req.body);
     const updated = await updateTree(res.locals.treeId, body);
@@ -111,7 +112,7 @@ treesRouter.get(
   requireAuth,
   requireWritePermission('da-pha-he'),
   treeScope,
-  requireTreeOwner,
+  requireTreeAccess,
   asyncHandler(async (_req, res) => {
     sendOk(
       res,

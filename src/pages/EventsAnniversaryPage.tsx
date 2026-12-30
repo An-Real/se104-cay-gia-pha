@@ -57,13 +57,16 @@ function timingOf(ev: ApiEventItem, shownDate: string): string {
   return ev.loaiSuKien === 'Mừng thọ' ? 'Đã tổ chức' : 'Đã qua';
 }
 
+/** Khoảng năm máy chủ nhận, trong đó đổi âm lịch còn đúng. */
+const MIN_YEAR = 1900;
+const MAX_YEAR = 2200;
+
 const eventId = (ev: ApiEventItem) => ev.maSuKien;
 
 export const EventsAnniversaryPage: React.FC = () => {
   const {
     activeTree,
     activeTreeId,
-    treeEvents,
     treeMembers,
     soNgayNhacGio: fallbackReminderDays,
     canWrite,
@@ -73,6 +76,9 @@ export const EventsAnniversaryPage: React.FC = () => {
   const editable = canWrite('su-kien');
   const currentYear = new Date().getFullYear();
   const [filterYear, setFilterYear] = useEntryState('su-kien-nam', currentYear);
+  /** Chữ đang gõ trong ô năm; bảng chỉ đổi khi chữ này là một năm hợp lệ. */
+  const [yearText, setYearText] = useState(String(filterYear));
+  const [yearLeft, setYearLeft] = useState(false);
   const [filterType, setFilterType] = useEntryState<'all' | LoaiSuKienType>('su-kien-loai', 'all');
   const [filterMonthAL, setFilterMonthAL] = useEntryState('su-kien-thang', 'all');
   const [onlyUpcoming, setOnlyUpcoming] = useEntryState('su-kien-sap-toi', false);
@@ -120,20 +126,20 @@ export const EventsAnniversaryPage: React.FC = () => {
     [treeMembers]
   );
 
-  // Danh sách năm gồm cả những năm đã có sự kiện, để không sự kiện nào bị khuất
-  const yearOptions = useMemo(() => {
-    const years = new Set([
-      currentYear - 1,
-      currentYear,
-      currentYear + 1,
-      currentYear + 2,
-      filterYear,
-    ]);
-    for (const ev of treeEvents) {
-      if (ev.loaiSuKien !== 'Giỗ') years.add(Number(ev.ngayDienRa.slice(0, 4)));
-    }
-    return [...years].sort((a, b) => a - b);
-  }, [treeEvents, currentYear, filterYear]);
+  const isValidYear = (text: string) => {
+    const year = Number(text);
+    return Number.isInteger(year) && year >= MIN_YEAR && year <= MAX_YEAR;
+  };
+  const typeYear = (text: string) => {
+    setYearText(text);
+    setYearLeft(false);
+    if (isValidYear(text)) setFilterYear(Number(text));
+  };
+  // Đang gõ dở (ví dụ "20") thì chưa báo lỗi, rời ô mới báo
+  const yearError =
+    !onlyUpcoming && !isValidYear(yearText) && (yearLeft || yearText.length >= 4)
+      ? `Nhập năm từ ${MIN_YEAR} đến ${MAX_YEAR}.`
+      : undefined;
 
   /** Ngày hiện trên bảng: chỉ xem giỗ sắp tới thì là lần giỗ tới, còn lại là ngày trong năm đang xem. */
   const shownDateOf = (ev: ApiEventItem) =>
@@ -261,7 +267,7 @@ export const EventsAnniversaryPage: React.FC = () => {
       const monthHides =
         filterMonthAL !== 'all' && Number(filterMonthAL) !== solarIsoToLunar(ngayDienRa)?.month;
       const upcomingHides = onlyUpcoming && !editingEvent;
-      if (yearHides) setFilterYear(savedYear);
+      if (yearHides) typeYear(String(savedYear));
       if (typeHides) setFilterType('all');
       if (monthHides) setFilterMonthAL('all');
       if (upcomingHides) setOnlyUpcoming(false);
@@ -318,7 +324,7 @@ export const EventsAnniversaryPage: React.FC = () => {
   return (
     <div>
       <PrintSheet
-        title="LỊCH GIỖ & SỰ KIỆN DÒNG HỌ"
+        title="LỊCH SỰ KIỆN DÒNG HỌ"
         subtitle={activeTree?.tenCayGiaPha}
         criteria={[
           [
@@ -368,7 +374,7 @@ export const EventsAnniversaryPage: React.FC = () => {
         </p>
       </PrintSheet>
       <PageHeader
-        title="Lịch giỗ và mừng thọ"
+        title="Lịch sự kiện"
         actions={
           <>
             {SHOW_LONGEVITY_SCAN && editable && (
@@ -479,42 +485,34 @@ export const EventsAnniversaryPage: React.FC = () => {
         )}
       </div>
 
-      {/* Events Table */}
       <HeritageCard
-        title={
-          onlyUpcoming
-            ? `Lễ giỗ trong ${reminderDays} ngày tới`
-            : `Lịch giỗ và sự kiện năm ${filterYear}`
-        }
-        badge={`${events.length} sự kiện`}
+        className="no-print mb-6"
+        title="Bộ lọc lịch sự kiện"
         headerRight={
           <ResetFilterButton
             onClick={() => {
-              setFilterYear(currentYear);
+              typeYear(String(currentYear));
               setFilterType('all');
               setFilterMonthAL('all');
               setOnlyUpcoming(false);
             }}
           />
         }
-        bodyClassName="p-0"
       >
-        <div className="no-print flex flex-wrap items-end gap-4 px-5 py-4">
-          <Field className="w-32" label="Năm xem lịch">
+        <div className="flex flex-wrap items-start gap-4">
+          <Field className="w-32" label="Năm xem lịch" error={yearError}>
             {/* Giỗ sắp tới tính từ hôm nay, có thể sang đầu năm sau, nên không xét năm đang chọn */}
-            <select
+            <input
+              type="number"
+              min={MIN_YEAR}
+              max={MAX_YEAR}
               disabled={onlyUpcoming}
-              value={onlyUpcoming ? '' : filterYear}
-              onChange={(e) => setFilterYear(Number(e.target.value))}
+              placeholder={onlyUpcoming ? 'Không xét' : undefined}
+              value={onlyUpcoming ? '' : yearText}
+              onChange={(e) => typeYear(e.target.value)}
+              onBlur={() => setYearLeft(true)}
               className="heritage-input"
-            >
-              {onlyUpcoming && <option value="">Không xét</option>}
-              {yearOptions.map((y) => (
-                <option key={y} value={y}>
-                  Năm {y}
-                </option>
-              ))}
-            </select>
+            />
           </Field>
 
           <Field className="w-48" label="Loại sự kiện">
@@ -545,7 +543,7 @@ export const EventsAnniversaryPage: React.FC = () => {
             </select>
           </Field>
 
-          <label className="flex cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-field px-3 py-2 text-sm font-medium text-strong">
+          <label className="mt-[1.6rem] flex min-h-[2.625rem] cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-field px-3 py-2 text-sm font-medium text-strong">
             <input
               type="checkbox"
               checked={onlyUpcoming}
@@ -556,6 +554,18 @@ export const EventsAnniversaryPage: React.FC = () => {
             <span>Giỗ trong {reminderDays} ngày tới</span>
           </label>
         </div>
+      </HeritageCard>
+
+      {/* Events Table */}
+      <HeritageCard
+        title={
+          onlyUpcoming
+            ? `Lễ giỗ trong ${reminderDays} ngày tới`
+            : `Lịch sự kiện năm ${filterYear}`
+        }
+        badge={`${events.length} sự kiện`}
+        bodyClassName="p-0"
+      >
         <div className={`table-scroll transition-opacity ${loading ? 'opacity-60' : ''}`}>
           <table className="archival-table">
             <thead>
@@ -573,7 +583,7 @@ export const EventsAnniversaryPage: React.FC = () => {
               {loading && events.length === 0 ? (
                 <tr>
                   <td colSpan={editable ? 7 : 6} className="cell-empty">
-                    Đang tải lịch giỗ và sự kiện dòng họ...
+                    Đang tải lịch sự kiện...
                   </td>
                 </tr>
               ) : events.length === 0 ? (
@@ -620,7 +630,7 @@ export const EventsAnniversaryPage: React.FC = () => {
                         <div className="mt-1 font-semibold text-strong">{ev.tenSuKien}</div>
                       </td>
                       <td className="cell-text">
-                        <div className="font-semibold text-strong">{mainPerson?.hoTen ?? '—'}</div>
+                        <div className="font-semibold text-strong">{mainPerson?.hoTen ?? '-'}</div>
                         <div className="text-sm text-muted">Đời {mainPerson?.doi ?? '?'}</div>
                       </td>
                       <td className="text-normal font-medium">
@@ -635,7 +645,7 @@ export const EventsAnniversaryPage: React.FC = () => {
                         </div>
                       </td>
                       <td className="text-normal">
-                        <div>{ev.diaDiem || '—'}</div>
+                        <div>{ev.diaDiem || '-'}</div>
                         <div className="mt-1">
                           <StatusBadge variant={isUrgent ? 'warning' : 'neutral'}>
                             {timingOf(ev, shownDate)}
@@ -711,7 +721,8 @@ export const EventsAnniversaryPage: React.FC = () => {
               >
                 <option value="Sự kiện vui">Sự kiện vui</option>
                 <option value="Mừng thọ">Mừng thọ</option>
-                <option value="Giỗ">Giỗ</option>
+                {/* Lễ giỗ tự tạo từ hồ sơ kết thúc nên không thêm tay, chỉ hiện khi sửa lễ giỗ có sẵn */}
+                {editingEvent?.loaiSuKien === 'Giỗ' && <option value="Giỗ">Giỗ</option>}
               </select>
             </Field>
           </div>
@@ -724,7 +735,7 @@ export const EventsAnniversaryPage: React.FC = () => {
                 onChange={(e) => setMaNhanVatChinh(e.target.value)}
                 className="heritage-input"
               >
-                <option value="">— Chọn thành viên —</option>
+                <option value="">Chọn thành viên</option>
                 {mainOptions.map((m) => (
                   <option key={m.maThanhVien} value={m.maThanhVien}>
                     {m.hoTen} (Đời {m.doi})
@@ -738,7 +749,7 @@ export const EventsAnniversaryPage: React.FC = () => {
                 onChange={(e) => setMaNguoiChuTri(e.target.value)}
                 className="heritage-input"
               >
-                <option value="">— Chọn thành viên —</option>
+                <option value="">Chọn thành viên</option>
                 {hostOptions.map((m) => (
                   <option key={m.maThanhVien} value={m.maThanhVien}>
                     {m.hoTen} (Đời {m.doi})

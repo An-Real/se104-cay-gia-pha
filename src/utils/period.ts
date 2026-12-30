@@ -67,7 +67,7 @@ export function yearGroups(fromYear: number, toYear: number) {
   for (let start = Math.floor(fromYear / size) * size; start <= toYear; start += size) {
     const [first, last] = [Math.max(start, fromYear), Math.min(start + size - 1, toYear)];
     groups.push({
-      label: first === last ? String(first) : `${first}–${last}`,
+      label: first === last ? String(first) : `${first}-${last}`,
       from: `${first}-01-01`,
       to: `${last}-12-31`,
     });
@@ -82,9 +82,9 @@ function daysLabel(from: string, to: string): string {
   const [first, last] = [formatDateVN(from), formatDateVN(to)];
   const [dayOnly, year] = [(date: string) => date.slice(0, 5), (date: string) => date.slice(6)];
   if (from === to) return dayOnly(first);
-  if (from.slice(0, 7) === to.slice(0, 7)) return `${first.slice(0, 2)}–${dayOnly(last)}`;
-  if (year(first) === year(last)) return `${dayOnly(first)}–${dayOnly(last)} ${year(last)}`;
-  return `${dayOnly(first)} ${year(first)}–${dayOnly(last)} ${year(last)}`;
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${first.slice(0, 2)}-${dayOnly(last)}`;
+  if (year(first) === year(last)) return `${dayOnly(first)}-${dayOnly(last)} ${year(last)}`;
+  return `${dayOnly(first)} ${year(first)}-${dayOnly(last)} ${year(last)}`;
 }
 
 /**

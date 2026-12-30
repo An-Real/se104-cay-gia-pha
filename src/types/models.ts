@@ -18,11 +18,11 @@ export interface CayGiaPha {
   /** Bật thì ai cũng xem được phả đồ; mặc định là riêng tư. */
   congKhai: boolean;
   // Quyền của người đang đăng nhập trên cây này, do máy chủ tính (BM10)
-  quyen?: 'Chủ sở hữu' | 'Được biên tập' | 'Thủ quỹ' | 'Chỉ xem' | 'Công khai';
+  quyen?: 'Chủ sở hữu' | QuyenChiaSe | 'Công khai';
   thuocQuanLy?: boolean;
   laChuSoHuu?: boolean;
   xemQuy?: boolean;
-  /** Lập, sửa, xóa được phiếu thu chi: chủ cây và thủ quỹ. */
+  /** Lập, sửa, xóa được phiếu thu chi: chủ cây, quản trị viên cây và thủ quỹ cây. */
   ghiQuy?: boolean;
   tenChuCay?: string;
   /** Mã thành viên của chính người đang đăng nhập trong cây này. */
@@ -33,7 +33,7 @@ export interface CayGiaPha {
   roiDuoc?: boolean;
 }
 
-export type QuyenChiaSe = 'Xem' | 'Sửa' | 'Thủ quỹ';
+export type QuyenChiaSe = 'Thành viên cây' | 'Thủ quỹ cây' | 'Quản trị viên cây';
 
 /** 24. CHIASECAY: một người trong danh sách chia sẻ của cây. */
 export interface ChiaSeCay {
@@ -86,14 +86,14 @@ export interface LoaiQuanHe {
 export interface QueQuan {
   maQueQuan: string;
   tenQueQuan: string;
-  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
+  maCayGiaPha: string | null; // NULL là dòng mẫu, có mã là mục của cây đó
 }
 
 // 5. NGHENGHIEP
 export interface NgheNghiep {
   maNgheNghiep: string;
   tenNgheNghiep: string;
-  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
+  maCayGiaPha: string | null; // NULL là dòng mẫu, có mã là mục của cây đó
 }
 
 // 6. GHINHANTHANHTICH
@@ -110,7 +110,7 @@ export interface LoaiThanhTich {
   maLoaiThanhTich: string;
   tenLoaiThanhTich: string;
   dinhMucKhenThuong: number; // VND (QĐ8)
-  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
+  maCayGiaPha: string | null; // NULL là dòng mẫu, có mã là mục của cây đó
 }
 
 // 8. KETTHUC
@@ -126,14 +126,14 @@ export interface KetThuc {
 export interface NguyenNhanMat {
   maNguyenNhan: string;
   tenNguyenNhan: string;
-  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
+  maCayGiaPha: string | null; // NULL là dòng mẫu, có mã là mục của cây đó
 }
 
 // 10. DIADIEMMAITANG
 export interface DiaDiemMaiTang {
   maDiaDiem: string;
   tenDiaDiem: string;
-  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
+  maCayGiaPha: string | null; // NULL là dòng mẫu, có mã là mục của cây đó
 }
 
 // 11. BAOCAOTANGGIAM
@@ -175,7 +175,7 @@ export interface MocTuoiMungTho {
   maMocTuoi: string;
   tuoiMungTho: number;
   danhHieuMungTho: string;
-  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
+  maCayGiaPha: string | null; // NULL là dòng mẫu, có mã là mục của cây đó
 }
 
 // 15. PHIEUTHUQUY
@@ -213,7 +213,7 @@ export interface LoaiThuChi {
   tenLoaiThuChi: string;
   phanLoai: PhanLoaiThuChi;
   dinhMucChi: number | null; // VND (QĐ8); null là không có định mức
-  maCayGiaPha: string | null; // NULL là mục chung, có mã là mục riêng của cây đó
+  maCayGiaPha: string | null; // NULL là dòng mẫu, có mã là mục của cây đó
 }
 
 // 18. TAIKHOAN

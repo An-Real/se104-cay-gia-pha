@@ -400,29 +400,6 @@ test('rejects invalid birth dates, birth order, marriage date, and catalogs', ()
     'INVALID_DATE'
   );
 
-  // Child event date before birth date rejected
-  assertAppError(
-    () =>
-      resolveAndValidateMemberCreation({
-        treeId: 'CGP01',
-        input: {
-          hoTen: 'Con Sai Ngày Phát Sinh',
-          gioiTinh: 'Nam',
-          ngayGioSinh: '2005-05-10T08:00',
-          ngayPhatSinh: '2005-05-01',
-          maQueQuan: 'QQ01',
-          maNgheNghiep: 'NN13',
-          maThanhVienCu: 'TV003',
-          maLoaiQuanHe: 'LQH01',
-        },
-        membersInTree: baseMembers,
-        catalogs,
-        now: NOW,
-      }),
-    400,
-    'INVALID_EVENT_DATE'
-  );
-
   // Marriage date before spouse birth date
   assertAppError(
     () =>
@@ -647,4 +624,47 @@ test('Đổi quy định tuổi không chặn việc sửa thông tin khác củ
     });
     assert.equal(saved.diaChi, 'Huế');
   }
+});
+
+const adoptedCatalogs: MemberCatalogs = {
+  ...catalogs,
+  loaiQuanHe: [...catalogs.loaiQuanHe, { maLoaiQuanHe: 'LQH03', tenLoaiQuanHe: 'Con nuôi' }],
+};
+const newMember = {
+  hoTen: 'Người Thử', gioiTinh: 'Nam' as const, ngayGioSinh: '2005-05-10T08:00',
+  maQueQuan: 'QQ01', maNgheNghiep: 'NN13', maThanhVienCu: 'TV003',
+};
+const createWith = (maLoaiQuanHe: string, ngayPhatSinh: string) =>
+  resolveAndValidateMemberCreation({
+    treeId: 'CGP01', input: { ...newMember, maLoaiQuanHe, ngayPhatSinh },
+    membersInTree: baseMembers, catalogs: adoptedCatalogs, now: NOW,
+  });
+
+test('Con ruột và Thủy tổ: ngày phát sinh luôn là ngày sinh, dù gửi lên ngày khác', () => {
+  for (const sent of ['2005-05-01', '2020-01-01', '2099-01-01', '']) {
+    assert.equal(createWith('LQH01', sent).ngayPhatSinh, '2005-05-10');
+  }
+  const founder = resolveAndValidateMemberCreation({
+    treeId: 'CGP99',
+    input: { ...newMember, maThanhVienCu: null, ngayPhatSinh: '2020-01-01' },
+    membersInTree: [], catalogs, now: NOW,
+  });
+  assert.equal(founder.ngayPhatSinh, '2005-05-10');
+});
+
+test('Sửa hồ sơ con: ngày phát sinh chạy theo ngày sinh, hồ sơ cũ lệch ngày vẫn lưu được', () => {
+  const child = baseMembers.find((m) => m.maThanhVien === 'TV003')!;
+  const update = (input: object, existing = child) =>
+    resolveAndValidateMemberUpdate({ existing, input, membersInTree: baseMembers, catalogs, now: NOW });
+  assert.equal(update({ ngayGioSinh: '1976-01-02T08:00' }).ngayPhatSinh, '1976-01-02');
+  assert.equal(
+    update({ hoTen: 'Tên Mới' }, { ...child, ngayPhatSinh: '1990-01-01' }).ngayPhatSinh,
+    child.ngayGioSinh.slice(0, 10)
+  );
+});
+
+test('Con nuôi và Vợ/Chồng: ngày phát sinh do người dùng nhập', () => {
+  assert.equal(createWith('LQH03', '2010-06-01').ngayPhatSinh, '2010-06-01');
+  assertAppError(() => createWith('LQH03', '2005-05-01'), 400, 'INVALID_EVENT_DATE');
+  assert.throws(() => createWith('LQH02', '2099-01-01'), /Ngày kết hôn không được lớn hơn/);
 });

@@ -1,5 +1,5 @@
 import { prisma } from '../db/prisma.js';
-import { usableIn } from '../utils/catalogs.js';
+import { sortByCode, usableIn } from '../utils/catalogs.js';
 import { getVietnamTodayIso } from '../utils/codeGen.js';
 import { AppError, fieldError } from '../utils/errors.js';
 import { spouseRelationIds } from '../utils/relations.js';
@@ -70,10 +70,11 @@ export async function getDemographicsReport(treeId: string, fromYear: number, to
 
 export async function getAchievementsReport(treeId: string, fromYear: number, toYear: number) {
   await requireTree(treeId);
-  const [types, achievements] = await Promise.all([
-    prisma.loaiThanhTich.findMany({ where: usableIn(treeId), orderBy: { maLoaiThanhTich: 'asc' } }),
+  const [typeRows, achievements] = await Promise.all([
+    prisma.loaiThanhTich.findMany({ where: usableIn(treeId) }),
     prisma.ghiNhanThanhTich.findMany({ where: { thanhVien: { maCayGiaPha: treeId } }, select: { ngayPhatSinh: true, maLoaiThanhTich: true } }),
   ]);
+  const types = sortByCode(typeRows, 'maLoaiThanhTich');
   const counts = new Map<string, number>();
   for (const achievement of achievements) {
     const year = Number(achievement.ngayPhatSinh.slice(0, 4));

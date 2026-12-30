@@ -7,8 +7,7 @@ import { TREE_CATALOGS } from '../src/utils/catalogs.js';
 import {
   createIsolatedTestServer,
   loginForToken,
-  type TestServerContext,
-} from './helpers/testDb.js';
+  type TestServerContext, foreignCatalogRefs, own } from './helpers/testDb.js';
 
 const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'qlcgp-integrity-'));
 process.env.BACKUP_DIR = backupDir;
@@ -48,7 +47,7 @@ after(async () => {
 });
 
 test('F12: mã mới nối tiếp kiểu mã đang dùng và không trùng khi lập đồng thời', async () => {
-  const receipt = { memberId: 'TV015', reasonId: 'LTC01', date: today, amount: 1000 };
+  const receipt = { memberId: 'TV015', reasonId: own('LTC01'), date: today, amount: 1000 };
   const created = await Promise.all(
     Array.from({ length: 5 }, () => call('POST', `${TREE}/fund/receipts`, receipt))
   );
@@ -60,15 +59,15 @@ test('F12: mã mới nối tiếp kiểu mã đang dùng và không trùng khi l
     assert.equal((await call('DELETE', `${TREE}/fund/receipts/${data.maPhieuThu}`)).status, 200);
   }
 
-  const achievement = { maThanhVien: 'TV015', maLoaiThanhTich: 'LTT01', ngayPhatSinh: '2024-01-01' };
+  const achievement = { maThanhVien: 'TV015', maLoaiThanhTich: own('LTT01'), ngayPhatSinh: '2024-01-01' };
   const recorded = await call('POST', `${TREE}/achievements`, achievement);
   assert.equal(recorded.data.maGhiNhan, 'TT009');
   assert.equal((await call('DELETE', `${TREE}/achievements/TT009`)).status, 200);
 
   const type = { tenLoaiThanhTich: 'Vận động viên', dinhMucKhenThuong: 300_000 };
   const added = await call('POST', '/settings/catalogs/loaiThanhTich', type);
-  assert.equal(added.data.maLoaiThanhTich, 'LTT11');
-  assert.equal((await call('DELETE', '/settings/catalogs/loaiThanhTich/LTT11')).status, 200);
+  assert.equal(added.data.maLoaiThanhTich, 'LTT31');
+  assert.equal((await call('DELETE', '/settings/catalogs/loaiThanhTich/LTT31')).status, 200);
 });
 
 test('F03: tham số có ngày áp dụng, giá trị trước đó, người sửa; giới hạn dùng chung; không xóa được', async () => {
@@ -97,7 +96,7 @@ test('F03: tham số có ngày áp dụng, giá trị trước đó, người s�
 
 test('F05: tuổi tối thiểu làm cha mẹ lấy từ bảng tham số', async () => {
   const child = {
-    hoTen: 'Con Thử', gioiTinh: 'Nam', maQueQuan: 'QQ01', maNgheNghiep: 'NN01', maLoaiQuanHe: 'LQH01',
+    hoTen: 'Con Thử', gioiTinh: 'Nam', maQueQuan: own('QQ01'), maNgheNghiep: own('NN01'), maLoaiQuanHe: 'LQH01',
   };
   const birth = (day: string) => ({ ngayGioSinh: `${day}T08:00`, ngayPhatSinh: day });
   const add = (body: object) => call('POST', `${TREE}/members`, { ...child, ...body });
@@ -141,7 +140,7 @@ test('F29: mật khẩu chỉ có khoảng trắng bị chặn khi tạo tài kh
 
 test('F06: ngày mất không mâu thuẫn dữ liệu sau đó; sửa và xóa hồ sơ kết thúc kéo theo lễ giỗ', async () => {
   const death = {
-    maThanhVien: 'TV012', ngayGioMat: '2012-01-01T00:00', maNguyenNhan: 'NNM01', maDiaDiem: 'DD01', maNguoiChuTri: 'TV009',
+    maThanhVien: 'TV012', ngayGioMat: '2012-01-01T00:00', maNguyenNhan: own('NNM01'), maDiaDiem: own('DD01'), maNguoiChuTri: 'TV009',
   };
   const blocked = await call('POST', `${TREE}/deaths`, death);
   assertFieldError(blocked, 400, 'ngayGioMat', /Nguyễn Bảo Châu.*(thành tích|phiếu)/);
@@ -152,16 +151,16 @@ test('F06: ngày mất không mâu thuẫn dữ liệu sau đó; sửa và xóa 
   const url = `${TREE}/deaths/${maKetThuc}`;
   assert.equal((await call('PUT', url, death, member)).status, 403);
 
-  const updated = await call('PUT', url, { ...death, ngayGioMat: '2026-06-01T08:00', maDiaDiem: 'DD02' });
+  const updated = await call('PUT', url, { ...death, ngayGioMat: '2026-06-01T08:00', maDiaDiem: own('DD02') });
   assert.equal(updated.status, 200, updated.message);
-  assert.equal(updated.data.death.maDiaDiem, 'DD02');
+  assert.equal(updated.data.death.maDiaDiem, own('DD02'));
   assert.equal(updated.data.event.maSuKien, created.data.event.maSuKien);
   assert.notDeepEqual(
     [updated.data.event.ngayAmLich, updated.data.event.thangAmLich],
     [created.data.event.ngayAmLich, created.data.event.thangAmLich]
   );
 
-  const late = { maThanhVien: 'TV012', maLoaiThanhTich: 'LTT01', ngayPhatSinh: '2026-06-02' };
+  const late = { maThanhVien: 'TV012', maLoaiThanhTich: own('LTT01'), ngayPhatSinh: '2026-06-02' };
   assertFieldError(await call('POST', `${TREE}/achievements`, late), 400, 'ngayPhatSinh', /mất/);
 
   const removed = await call('DELETE', url);
@@ -176,22 +175,22 @@ test('F07: mỗi thành tích chỉ được thưởng một lần, thành tích
   assert.deepEqual(seeded.map((r) => [r.maPhieuChi, r.maGhiNhan]), [['PC001', 'TT002'], ['PC002', 'TT003'], ['PC004', 'TT007']]);
 
   const url = `${TREE}/fund/disbursements`;
-  const reward = { memberId: 'TV015', reasonId: 'LTC04', date: today, amount: 100_000 };
+  const reward = { memberId: 'TV015', reasonId: own('LTC04'), date: today, amount: 100_000 };
   assertFieldError(await call('POST', url, { ...reward, achievementId: 'TT002' }), 409, 'achievementId', /PC001/);
   assertFieldError(await call('POST', url, { ...reward, achievementId: 'TT003' }), 400, 'achievementId', /không phải của người nhận/);
 
   const both = await Promise.all([1, 2].map(() => call('POST', url, { ...reward, achievementId: 'TT001' })));
   assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
   const paid = both.find((r) => r.status === 201)!;
-  assert.equal(paid.data.maPhieuChi, 'PC005');
+  assert.equal(paid.data.maPhieuChi, 'PC006');
 
   const blocked = await call('DELETE', `${TREE}/achievements/TT001`);
   assert.equal(blocked.status, 409);
-  assert.match(blocked.message, /PC005/);
-  const moved = { maThanhVien: 'TV016', maLoaiThanhTich: 'LTT02', ngayPhatSinh: '2022-04-15' };
+  assert.match(blocked.message, /PC006/);
+  const moved = { maThanhVien: 'TV016', maLoaiThanhTich: own('LTT02'), ngayPhatSinh: '2022-04-15' };
   assert.equal((await call('PUT', `${TREE}/achievements/TT001`, moved)).status, 409);
 
-  assert.equal((await call('DELETE', `${url}/PC005`)).status, 200);
+  assert.equal((await call('DELETE', `${url}/PC006`)).status, 200);
   await assert.rejects(
     ctx.prisma.phieuChiQuy.update({ where: { maPhieuChi: 'PC003' }, data: { maGhiNhan: 'TT002' } }),
     /Unique constraint/
@@ -201,11 +200,11 @@ test('F07: mỗi thành tích chỉ được thưởng một lần, thành tích
 test('F21: ngày phiếu không trước ngày sinh; sổ quỹ không âm ở bất kỳ ngày nào', async () => {
   const receipts = `${TREE}/fund/receipts`;
   const disbursements = `${TREE}/fund/disbursements`;
-  const base = { memberId: 'TV009', reasonId: 'LTC01', amount: 1000 };
+  const base = { memberId: 'TV009', reasonId: own('LTC01'), amount: 1000 };
   assertFieldError(await call('POST', receipts, { ...base, date: '1800-01-01' }), 400, 'date', /ngày sinh/);
   assertFieldError(await call('POST', receipts, { ...base, date: '2025-02-31' }), 400, 'date', /lịch/);
 
-  const spend = { memberId: 'TV009', reasonId: 'LTC06' };
+  const spend = { memberId: 'TV009', reasonId: own('LTC06') };
   // Trước khoản thu đầu tiên (05/02/2025) quỹ chưa có tiền
   assertFieldError(await call('POST', disbursements, { ...spend, date: '2025-01-01', amount: 1000 }), 409, 'amount', /còn chi được 0/);
   // Ngày 10/02/2025 quỹ còn 13 triệu, dù hiện nay còn nhiều hơn
@@ -239,7 +238,7 @@ test('F19: khoảng năm báo cáo rộng ra số liệu, sai thì nêu rõ ô v
 });
 
 test('F25: đổi tên khoản chi có định mức không được làm mất định mức', async () => {
-  const url = '/settings/catalogs/loaiThuChi/LTC04';
+  const url = `${TREE}/catalogs/loaiThuChi/${own('LTC04')}`;
   assertFieldError(await call('PUT', url, { tenLoaiThuChi: 'Chi khác', phanLoai: 'Chi' }), 409, 'tenLoaiThuChi', /khen thưởng/);
 });
 
@@ -270,16 +269,30 @@ test('Khôi phục được bản sao lưu tạo trước khi có ngày áp dụ
     .filter((row: any) => !row.tenThamSo.startsWith('Tuoi'))
     .map(({ tenThamSo, giaTri, moTa }: any) => ({ tenThamSo, giaTri, moTa }));
   for (const row of old.database.phieuChiQuy) delete row.maGhiNhan;
+  // Danh mục chưa có mục riêng của từng cây, nhóm Thành viên chưa mở được màn Danh mục
+  // Mọi cây dùng chung một bộ
+  delete old.hasOwnCatalogs;
+  const templateOf = new Map<string, string>();
+  for (const templateId of TREE_CATALOGS.flatMap((table) =>
+    old.database[table].filter((row: any) => !row.maCayGiaPha).map((row: any) => Object.values(row)[0])
+  )) {
+    for (const treeNumber of [1, 2]) templateOf.set(own(templateId, treeNumber), templateId);
+  }
+  for (const table of TREE_CATALOGS) {
+    old.database[table] = old.database[table]
+      .filter((row: any) => !row.maCayGiaPha)
+      .map(({ maCayGiaPha: _tree, ...row }: any) => row);
+  }
+  const usedBy = ['thanhVien', 'ghiNhanThanhTich', 'ketThuc', 'baoCaoThanhTich', 'suKien', 'phieuThuQuy', 'phieuChiQuy'];
+  for (const row of usedBy.flatMap((table) => old.database[table])) {
+    for (const [column, value] of Object.entries(row)) row[column] = templateOf.get(value as string) ?? value;
+  }
   // Lúc đó phúng viếng và thăm hỏi còn chung một khoản chi
   old.database.loaiThuChi = old.database.loaiThuChi
     .filter((row: any) => row.maLoaiThuChi !== 'LTC07')
     .map(({ dinhMucChi: _quota, ...row }: any) =>
       row.maLoaiThuChi === 'LTC05' ? { ...row, tenLoaiThuChi: 'Phúng viếng & thăm hỏi hiếu hỷ' } : row
     );
-  // Danh mục chưa có mục riêng của từng cây, nhóm Thành viên chưa mở được màn Danh mục
-  for (const table of TREE_CATALOGS) {
-    for (const row of old.database[table]) delete row.maCayGiaPha;
-  }
   const memberGrant = { maNhomQuyen: 'NQ_MEMBER', maChucNang: 'quy-dinh' };
   old.database.phanQuyen = old.database.phanQuyen.filter(
     (row: any) => row.maNhomQuyen !== 'NQ_MEMBER' || row.maChucNang !== 'quy-dinh'
@@ -316,7 +329,9 @@ test('Khôi phục được bản sao lưu tạo trước khi có ngày áp dụ
   assert.equal(relinked.maGhiNhan, 'TT002');
   // Định mức phúng viếng còn nằm trong tham số thì chuyển sang khoản chi phúng viếng
   const quotas = async () =>
-    (await ctx.prisma.loaiThuChi.findMany({ where: { dinhMucChi: { not: null } } })).map(
+    (await ctx.prisma.loaiThuChi.findMany({
+      where: { dinhMucChi: { not: null }, maCayGiaPha: null },
+    })).map(
       (row) => [row.maLoaiThuChi, row.dinhMucChi]
     );
   assert.deepEqual(await quotas(), [['LTC05', 1_500_000], ['LTC07', 1_500_000]]);
@@ -329,6 +344,9 @@ test('Khôi phục được bản sao lưu tạo trước khi có ngày áp dụ
     moved.map((row) => row.loaiThuChi.tenLoaiThuChi),
     ['Thăm hỏi, hiếu hỷ', 'Phúng viếng', 'Thăm hỏi, hiếu hỷ']
   );
+  // Mỗi cây được chép một bộ riêng, hồ sơ và phiếu trỏ về bộ của cây mình
+  assert.ok(moved.every((row) => row.loaiThuChi.maCayGiaPha === 'CGP01'));
+  assert.equal(await foreignCatalogRefs(ctx.prisma), 0);
   assert.equal(await ctx.prisma.thamSo.count({ where: { tenThamSo: 'DinhMucPhungVieng' } }), 0);
   const params = (await call('GET', '/settings/params')).data;
   assert.deepEqual(
