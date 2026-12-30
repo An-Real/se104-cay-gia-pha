@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-const QUYEN = ['Xem', 'Sửa', 'Thủ quỹ'] as const;
-const quyen = z.enum(QUYEN, { errorMap: () => ({ message: 'Hãy chọn một trong các quyền Xem, Sửa, Thủ quỹ.' }) });
+const QUYEN = ['Thành viên cây', 'Thủ quỹ cây', 'Quản trị viên cây'] as const;
+const quyen = z.enum(QUYEN, { errorMap: () => ({ message: 'Hãy chọn vai Thành viên cây, Thủ quỹ cây hoặc Quản trị viên cây.' }) });
 
 /** Bỏ trống nghĩa là người này không thuộc dòng họ. */
 const memberId = z
@@ -25,11 +25,12 @@ export const shareUpdateSchema = z.object({
   maThanhVien: memberId.optional(),
 });
 
-export const ownerMemberSchema = z.object({ maThanhVien: memberId });
+export const myMemberSchema = z.object({ maThanhVien: memberId });
 
 export const publicSearchSchema = z.object({
   q: z.string().trim().max(100, 'Từ khóa tối đa 100 ký tự.').default(''),
 });
 
+export type ShareRole = (typeof QUYEN)[number];
 export type ShareInput = z.infer<typeof shareInputSchema>;
 export type ShareUpdate = z.infer<typeof shareUpdateSchema>;

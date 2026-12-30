@@ -18,11 +18,11 @@ export interface CayGiaPha {
   /** Bật thì ai cũng xem được phả đồ; mặc định là riêng tư. */
   congKhai: boolean;
   // Quyền của người đang đăng nhập trên cây này, do máy chủ tính (BM10)
-  quyen?: 'Chủ sở hữu' | 'Được biên tập' | 'Thủ quỹ' | 'Chỉ xem' | 'Công khai';
+  quyen?: 'Chủ sở hữu' | QuyenChiaSe | 'Công khai';
   thuocQuanLy?: boolean;
   laChuSoHuu?: boolean;
   xemQuy?: boolean;
-  /** Lập, sửa, xóa được phiếu thu chi: chủ cây và thủ quỹ. */
+  /** Lập, sửa, xóa được phiếu thu chi: chủ cây, quản trị viên cây và thủ quỹ cây. */
   ghiQuy?: boolean;
   tenChuCay?: string;
   /** Mã thành viên của chính người đang đăng nhập trong cây này. */
@@ -33,7 +33,7 @@ export interface CayGiaPha {
   roiDuoc?: boolean;
 }
 
-export type QuyenChiaSe = 'Xem' | 'Sửa' | 'Thủ quỹ';
+export type QuyenChiaSe = 'Thành viên cây' | 'Thủ quỹ cây' | 'Quản trị viên cây';
 
 /** 24. CHIASECAY: một người trong danh sách chia sẻ của cây. */
 export interface ChiaSeCay {

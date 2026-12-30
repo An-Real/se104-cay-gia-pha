@@ -2,12 +2,12 @@ import { Router } from 'express';
 import {
   requireAuth,
   requirePermission,
-  requireTreeOwner,
+  requireTreeAccess,
   requireWritePermission,
 } from '../middleware/auth.middleware.js';
 import { treeScope } from '../middleware/treeScope.js';
 import {
-  ownerMemberSchema,
+  myMemberSchema,
   publicSearchSchema,
   shareInputSchema,
   shareUpdateSchema,
@@ -16,14 +16,14 @@ import * as shareService from '../services/share.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendOk } from '../utils/response.js';
 
-/** YC10: mời người khác cùng xem hoặc sửa một cây. */
+/** YC10: mời người khác cùng xem hoặc quản lý một cây. Chủ cây không nằm trong danh sách nên không ai gỡ được. */
 export const sharesRouter = Router();
 
-const ownerOnly = [
+const manageShares = [
   requireAuth,
   requireWritePermission('da-pha-he'),
   treeScope,
-  requireTreeOwner,
+  requireTreeAccess,
 ];
 
 sharesRouter.get(
@@ -38,7 +38,7 @@ sharesRouter.get(
 
 sharesRouter.get(
   '/trees/:treeId/shares',
-  ...ownerOnly,
+  ...manageShares,
   asyncHandler(async (_req, res) => {
     sendOk(res, 'Danh sách chia sẻ của cây', await shareService.listShares(res.locals.tree));
   })
@@ -46,11 +46,12 @@ sharesRouter.get(
 
 sharesRouter.post(
   '/trees/:treeId/shares',
-  ...ownerOnly,
+  ...manageShares,
   asyncHandler(async (req, res) => {
     const invited = await shareService.inviteToTree(
       res.locals.tree,
-      shareInputSchema.parse(req.body)
+      shareInputSchema.parse(req.body),
+      req.auth!.tenDangNhap
     );
     sendOk(res, `Đã gửi lời mời tới ${invited.hoTenHienThi} (${invited.tenDangNhap}).`, invited, 201);
   })
@@ -58,13 +59,14 @@ sharesRouter.post(
 
 sharesRouter.put(
   '/trees/:treeId/shares/:username',
-  ...ownerOnly,
+  ...manageShares,
   asyncHandler(async (req, res) => {
     const username = String(req.params.username);
     const updated = await shareService.updateShare(
       res.locals.tree,
       username,
-      shareUpdateSchema.parse(req.body)
+      shareUpdateSchema.parse(req.body),
+      req.auth!.tenDangNhap
     );
     sendOk(res, `Đã cập nhật quyền của "${username}".`, updated);
   })
@@ -72,20 +74,20 @@ sharesRouter.put(
 
 sharesRouter.delete(
   '/trees/:treeId/shares/:username',
-  ...ownerOnly,
+  ...manageShares,
   asyncHandler(async (req, res) => {
     const username = String(req.params.username);
-    await shareService.removeShare(res.locals.tree, username);
+    await shareService.removeShare(res.locals.tree, username, req.auth!.tenDangNhap);
     sendOk(res, `"${username}" không còn xem được cây này qua lời mời nữa.`);
   })
 );
 
 sharesRouter.put(
   '/trees/:treeId/me',
-  ...ownerOnly,
+  ...manageShares,
   asyncHandler(async (req, res) => {
-    const { maThanhVien } = ownerMemberSchema.parse(req.body);
-    await shareService.setOwnerMember(res.locals.tree, maThanhVien);
+    const { maThanhVien } = myMemberSchema.parse(req.body);
+    await shareService.setMyMember(res.locals.tree, req.auth!.tenDangNhap, maThanhVien);
     sendOk(res, maThanhVien ? 'Đã lưu bạn là ai trong cây này.' : 'Đã bỏ liên kết của bạn với cây.');
   })
 );

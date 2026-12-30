@@ -1,5 +1,6 @@
 import type { AuthContext } from '../middleware/auth.middleware.js';
 import { prisma } from '../db/prisma.js';
+import type { ShareRole } from '../schemas/share.schema.js';
 
 /** Chức năng chỉ dùng để nhập liệu, không cấp cho nhóm Khách. */
 export const INPUT_FUNCTIONS = new Set([
@@ -51,7 +52,7 @@ export const canEditSharedRules = (auth: Pick<AuthContext, 'maNhomQuyen' | 'perm
   auth.maNhomQuyen === 'NQ_ADMIN' && canWriteFunction(auth, 'quy-dinh');
 
 /** BM10: quyền của người đang đăng nhập trên một cây. */
-export type TreeRole = 'Chủ sở hữu' | 'Được biên tập' | 'Thủ quỹ' | 'Chỉ xem' | 'Công khai';
+export type TreeRole = 'Chủ sở hữu' | ShareRole | 'Công khai';
 
 export interface TreeAccess {
   quyen: TreeRole;
@@ -61,24 +62,24 @@ export interface TreeAccess {
   quaLoiMoi?: boolean;
 }
 
-/** Lập, sửa, xóa phiếu thu chi: chủ cây và thủ quỹ. */
-export const canEditFund = (access?: TreeAccess) =>
-  access?.quyen === 'Chủ sở hữu' || access?.quyen === 'Thủ quỹ';
-
-/** Nhập và sửa hồ sơ. Thủ quỹ cũng làm được, và thêm việc ghi sổ quỹ. */
+/** Sửa hồ sơ, danh mục riêng, thông tin cây, mời và phân quyền: chủ cây và quản trị viên cây. */
 export const canEditTree = (access?: TreeAccess) =>
-  canEditFund(access) || access?.quyen === 'Được biên tập';
+  access?.quyen === 'Chủ sở hữu' || access?.quyen === 'Quản trị viên cây';
 
-/** Sổ quỹ dành cho người trong họ (đã gắn với một thành viên) và người được sửa cây. */
+/** Lập, sửa, xóa phiếu thu chi: người sửa được cây và thủ quỹ cây. */
+export const canEditFund = (access?: TreeAccess) =>
+  canEditTree(access) || access?.quyen === 'Thủ quỹ cây';
+
+/** Sổ quỹ dành cho người ghi sổ và người trong họ (đã gắn với một thành viên). */
 export const canViewFund = (access?: TreeAccess) =>
-  canEditTree(access) || Boolean(access?.maThanhVien);
+  canEditFund(access) || Boolean(access?.maThanhVien);
 
 /** Người lạ xem cây công khai: không thấy quỹ, sự kiện, báo cáo và thông tin riêng của người còn sống. */
 export const isPublicOnly = (access?: TreeAccess) => access?.quyen === 'Công khai';
 
 /**
- * Ẩn thông tin riêng của người còn sống: với người lạ, và với người được mời chỉ xem mà không gắn
- * với ai trong cây. Người trong họ và người được sửa cây vẫn thấy đủ.
+ * Ẩn thông tin riêng của người còn sống: với người lạ, và với thành viên, thủ quỹ không gắn với ai
+ * trong cây. Người trong họ và người được sửa cây vẫn thấy đủ.
  */
 export const hidesLivingDetails = (access?: TreeAccess) =>
   !canEditTree(access) && !access?.maThanhVien;
@@ -106,22 +107,12 @@ export async function listTreeAccess(auth: AuthContext): Promise<Map<string, Tre
 
   const access = new Map<string, TreeAccess>();
   if (linked) {
-    const readOnly = auth.maNhomQuyen === 'NQ_MEMBER' || auth.maNhomQuyen === 'NQ_GUEST';
-    access.set(linked.maCayGiaPha, {
-      quyen: readOnly ? 'Chỉ xem' : 'Được biên tập',
-      maThanhVien: auth.maThanhVien,
-    });
+    access.set(linked.maCayGiaPha, { quyen: 'Thành viên cây', maThanhVien: auth.maThanhVien });
   }
   for (const share of shares) {
-    const current = access.get(share.maCayGiaPha);
     access.set(share.maCayGiaPha, {
-      quyen:
-        share.quyen === 'Thủ quỹ'
-          ? 'Thủ quỹ'
-          : share.quyen === 'Sửa' || canEditTree(current)
-            ? 'Được biên tập'
-            : 'Chỉ xem',
-      maThanhVien: share.maThanhVien ?? current?.maThanhVien ?? null,
+      quyen: share.quyen as ShareRole,
+      maThanhVien: share.maThanhVien ?? access.get(share.maCayGiaPha)?.maThanhVien ?? null,
       quaLoiMoi: true,
     });
   }

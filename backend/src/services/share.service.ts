@@ -56,7 +56,7 @@ async function assertMemberOfTree(maThanhVien: string, tenDangNhap: string, tree
   await assertMemberFree(maThanhVien, tenDangNhap);
 }
 
-export function inviteToTree(tree: TreeRef, input: ShareInput) {
+export function inviteToTree(tree: TreeRef, input: ShareInput, actor: string) {
   return writeLock(async () => {
     const wanted = input.tenDangNhap.toLowerCase();
     const accounts = await prisma.taiKhoan.findMany({
@@ -74,12 +74,15 @@ export function inviteToTree(tree: TreeRef, input: ShareInput) {
       );
     }
     const { tenDangNhap } = account;
-    if (tenDangNhap === tree.nguoiTao) {
+    if (tenDangNhap === actor) {
       throw fieldError('tenDangNhap', 'Đây là tài khoản của chính bạn.');
+    }
+    if (tenDangNhap === tree.nguoiTao) {
+      throw fieldError('tenDangNhap', 'Đây là chủ cây, không cần mời.');
     }
     const key = { maCayGiaPha: tree.maCayGiaPha, tenDangNhap };
     if (await prisma.chiaSeCay.findUnique({ where: { maCayGiaPha_tenDangNhap: key } })) {
-      throw fieldError('tenDangNhap', `Bạn đã mời "${tenDangNhap}" rồi.`, 'ALREADY_INVITED', 409);
+      throw fieldError('tenDangNhap', `"${tenDangNhap}" đã có trong danh sách của cây này.`, 'ALREADY_INVITED', 409);
     }
     const maThanhVien = input.maThanhVien ?? null;
     if (maThanhVien) await assertMemberOfTree(maThanhVien, tenDangNhap, tree.maCayGiaPha);
@@ -103,8 +106,21 @@ async function findShare(tree: TreeRef, tenDangNhap: string) {
   return share;
 }
 
-export function updateShare(tree: TreeRef, tenDangNhap: string, input: ShareUpdate) {
+/** Quản trị viên cây không tự hạ vai hay tự gỡ mình ở đây, tránh bấm nhầm rồi mất quyền; muốn thôi thì rời cây. */
+function assertNotSelf(tenDangNhap: string, actor: string) {
+  if (tenDangNhap === actor) {
+    throw new AppError('Bạn không tự đổi vai của mình được. Muốn thôi quản trị, hãy bấm Rời cây.', 400);
+  }
+}
+
+export function updateShare(
+  tree: TreeRef,
+  tenDangNhap: string,
+  input: ShareUpdate,
+  actor: string
+) {
   return writeLock(async () => {
+    if (input.quyen) assertNotSelf(tenDangNhap, actor);
     await findShare(tree, tenDangNhap);
     if (input.maThanhVien) {
       await assertMemberOfTree(input.maThanhVien, tenDangNhap, tree.maCayGiaPha);
@@ -116,28 +132,30 @@ export function updateShare(tree: TreeRef, tenDangNhap: string, input: ShareUpda
   });
 }
 
-export async function removeShare(tree: TreeRef, tenDangNhap: string) {
+export async function removeShare(tree: TreeRef, tenDangNhap: string, actor: string) {
+  assertNotSelf(tenDangNhap, actor);
   await findShare(tree, tenDangNhap);
   await prisma.chiaSeCay.delete({
     where: { maCayGiaPha_tenDangNhap: { maCayGiaPha: tree.maCayGiaPha, tenDangNhap } },
   });
 }
 
-/** Chủ cây tự chọn mình là ai trong cây; phiếu quỹ sẽ ghi tên này. */
-export function setOwnerMember(tree: TreeRef, maThanhVien: string | null) {
+/** Chủ cây, quản trị viên cây tự chọn mình là ai trong cây; phiếu quỹ sẽ ghi tên này. */
+export function setMyMember(tree: TreeRef, tenDangNhap: string, maThanhVien: string | null) {
+  if (tenDangNhap !== tree.nguoiTao) return updateShare(tree, tenDangNhap, { maThanhVien }, tenDangNhap);
   return writeLock(async () => {
-    const key = { maCayGiaPha: tree.maCayGiaPha, tenDangNhap: tree.nguoiTao };
+    const key = { maCayGiaPha: tree.maCayGiaPha, tenDangNhap };
     if (!maThanhVien) {
       await prisma.chiaSeCay.deleteMany({ where: key });
       return;
     }
-    await assertMemberOfTree(maThanhVien, tree.nguoiTao, tree.maCayGiaPha);
+    await assertMemberOfTree(maThanhVien, tenDangNhap, tree.maCayGiaPha);
     await prisma.chiaSeCay.upsert({
       where: { maCayGiaPha_tenDangNhap: key },
       create: {
         ...key,
         maThanhVien,
-        quyen: 'Sửa',
+        quyen: 'Quản trị viên cây',
         trangThai: 'Đã đồng ý',
         ngayMoi: getVietnamTodayIso(),
       },

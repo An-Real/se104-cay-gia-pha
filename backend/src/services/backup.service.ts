@@ -232,7 +232,7 @@ function appointOldTreasurers(snapshot: Snapshot): Snapshot {
     .map(({ maThanhVien, tenDangNhap, ngayTao }) => ({
       maCayGiaPha: treeOf.get(maThanhVien),
       tenDangNhap,
-      quyen: 'Thủ quỹ',
+      quyen: 'Thủ quỹ cây',
       trangThai: 'Đã đồng ý',
       maThanhVien,
       ngayMoi: ngayTao,
@@ -240,9 +240,19 @@ function appointOldTreasurers(snapshot: Snapshot): Snapshot {
   return { ...snapshot, chiaSeCay: [...snapshot.chiaSeCay, ...added] };
 }
 
-/** File tạo khi thủ quỹ còn là ô đánh dấu bên cạnh quyền, theo quy tắc của migration treasurer_role. */
-function treasurerFlagToRole(shares: Row[]): Row[] {
-  return shares.map((row) => (row?.laThuQuy === true ? { ...row, quyen: 'Thủ quỹ' } : row));
+/** Vai trong file cũ đổi sang vai hiện nay, theo quy tắc của migration treasurer_role và tree_roles. */
+const OLD_TREE_ROLES: Record<string, string> = {
+  Xem: 'Thành viên cây',
+  Sửa: 'Thành viên cây',
+  'Thủ quỹ': 'Thủ quỹ cây',
+};
+
+function renameTreeRoles(shares: Row[]): Row[] {
+  return shares.map((row) => {
+    if (!row || typeof row !== 'object') return row;
+    if (row.laThuQuy === true) return { ...row, quyen: 'Thủ quỹ cây' };
+    return { ...row, quyen: OLD_TREE_ROLES[String(row.quyen)] ?? row.quyen };
+  });
 }
 
 /** Chỉ giữ các cột có trong lược đồ và kiểm tra kiểu của từng cột. */
@@ -263,7 +273,7 @@ function parseSnapshot(payload: unknown): Snapshot {
     const rows = database[table] ?? (OPTIONAL_TABLES.has(table) ? [] : undefined);
     if (!Array.isArray(rows)) throw invalidBackup(`thiếu phần dữ liệu "${table}".`);
     const fields = modelByKey.get(table)!.fields.filter((field) => field.kind === 'scalar');
-    const source = table === 'chiaSeCay' ? treasurerFlagToRole(rows) : rows;
+    const source = table === 'chiaSeCay' ? renameTreeRoles(rows) : rows;
     snapshot[table] = source.map((row, index) => {
       if (!row || typeof row !== 'object') {
         throw invalidBackup(`phần "${table}", dòng ${index + 1} không đúng cấu trúc.`);

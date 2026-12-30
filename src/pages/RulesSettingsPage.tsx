@@ -348,7 +348,7 @@ export const RulesSettingsPage: React.FC = () => {
   const { db, activeTree, canWrite, canEditSharedRules, refreshSettings, replaceSettingsLocal } =
     useGenealogy();
   const treeId = activeTree?.maCayGiaPha ?? null;
-  const ownsTree = Boolean(activeTree?.laChuSoHuu) && canWrite('quy-dinh');
+  const managesTree = Boolean(activeTree?.thuocQuanLy) && canWrite('quy-dinh');
   const catalogs = canEditSharedRules ? CATALOGS : CATALOGS.filter((c) => hasTreeItems(c.key));
 
   const [activeKey, setActiveKey] = useEntryState<CatalogKey>('danh-muc-dang-mo', 'loaiThanhTich');
@@ -356,9 +356,9 @@ export const RulesSettingsPage: React.FC = () => {
   const { extra } = catalog;
 
   const treeItems = hasTreeItems(activeKey);
-  const canEditOwn = ownsTree && treeItems;
+  const canEditOwn = managesTree && treeItems;
   const canAdd = canEditSharedRules || canEditOwn;
-  /** Quản trị đồng thời là chủ cây thì chọn mục mới dùng cho mọi cây hay chỉ cây này. */
+  /** Quản trị hệ thống đồng thời quản lý cây thì chọn mục mới dùng cho mọi cây hay chỉ cây này. */
   const [chosenScope, setChosenScope] = useState<ItemScope>('chung');
   const scope: ItemScope = !canEditSharedRules ? 'rieng' : canEditOwn ? chosenScope : 'chung';
 
@@ -530,7 +530,7 @@ export const RulesSettingsPage: React.FC = () => {
 
         <HeritageCard
           title="Danh mục"
-          help="Mục dùng cho mọi cây do quản trị viên sửa. Mục riêng do chủ cây sửa và chỉ cây đó thấy. Mục đã được hồ sơ, thành tích hoặc phiếu thu chi sử dụng thì không xóa được, nhưng vẫn đổi được tên."
+          help="Mục dùng cho mọi cây do quản trị viên sửa. Mục riêng do chủ cây và quản trị viên cây sửa và chỉ cây đó thấy. Mục đã được hồ sơ, thành tích hoặc phiếu thu chi sử dụng thì không xóa được, nhưng vẫn đổi được tên."
         >
           <div className="mb-4 flex flex-wrap gap-2">
             {catalogs.map((tab) => (
@@ -637,7 +637,7 @@ export const RulesSettingsPage: React.FC = () => {
           ) : (
             <p className="mb-4 text-sm text-muted">
               {activeTree
-                ? `Chỉ chủ cây “${activeTree.tenCayGiaPha}” thêm được mục riêng.`
+                ? `Chỉ chủ cây và quản trị viên cây “${activeTree.tenCayGiaPha}” thêm được mục riêng.`
                 : 'Tạo cây gia phả rồi mới thêm được mục riêng.'}
             </p>
           )}

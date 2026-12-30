@@ -322,13 +322,13 @@ export const openApiSpec = {
       parameters: [{ name: 'treeId', in: 'path', required: true, schema: { type: 'string' } }],
       get: {
         tags: ['Trees (MH12)'],
-        summary: 'Danh sách người được mời (chỉ chủ cây)',
+        summary: 'Danh sách người được mời (chủ cây, quản trị viên cây)',
         security: [{ bearerAuth: [] }],
-        responses: { '200': { description: 'Danh sách chia sẻ' }, '403': { description: 'Không phải chủ cây' } },
+        responses: { '200': { description: 'Danh sách chia sẻ' }, '403': { description: 'Không phải chủ cây hay quản trị viên cây' } },
       },
       post: {
         tags: ['Trees (MH12)'],
-        summary: 'Mời một tài khoản làm người xem, người sửa hồ sơ hoặc thủ quỹ (chỉ chủ cây)',
+        summary: 'Mời một tài khoản làm thành viên cây, thủ quỹ cây hoặc quản trị viên cây (chủ cây, quản trị viên cây)',
         security: [{ bearerAuth: [] }],
         responses: {
           '201': { description: 'Đã gửi lời mời' },
@@ -344,13 +344,13 @@ export const openApiSpec = {
       ],
       put: {
         tags: ['Trees (MH12)'],
-        summary: 'Đổi quyền hoặc thành viên gắn với người được mời (chỉ chủ cây)',
+        summary: 'Đổi quyền hoặc thành viên gắn với người được mời (chủ cây, quản trị viên cây)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Đã cập nhật' } },
       },
       delete: {
         tags: ['Trees (MH12)'],
-        summary: 'Thu hồi lời mời hoặc quyền xem (chỉ chủ cây)',
+        summary: 'Thu hồi lời mời hoặc quyền xem (chủ cây, quản trị viên cây)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Đã thu hồi' } },
       },
@@ -596,7 +596,7 @@ export const openApiSpec = {
     '/trees/{treeId}/catalogs/{catalog}': {
       post: {
         tags: ['Settings (MH08)'],
-        summary: 'Thêm mục riêng của cây (chỉ chủ cây)',
+        summary: 'Thêm mục riêng của cây (chủ cây, quản trị viên cây)',
         security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'treeId', in: 'path', required: true, schema: { type: 'string' } },
@@ -613,13 +613,13 @@ export const openApiSpec = {
       ],
       put: {
         tags: ['Settings (MH08)'],
-        summary: 'Sửa mục riêng của cây (chỉ chủ cây)',
+        summary: 'Sửa mục riêng của cây (chủ cây, quản trị viên cây)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Cập nhật thành công' } },
       },
       delete: {
         tags: ['Settings (MH08)'],
-        summary: 'Xóa mục riêng của cây (chỉ chủ cây)',
+        summary: 'Xóa mục riêng của cây (chủ cây, quản trị viên cây)',
         security: [{ bearerAuth: [] }],
         responses: { '200': { description: 'Xóa thành công' } },
       },

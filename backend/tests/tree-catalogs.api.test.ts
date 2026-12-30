@@ -92,7 +92,7 @@ test('Chủ cây thêm được mục riêng ở cả 7 danh mục; cây khác k
   }
 });
 
-test('Chủ cây không đụng được mục chung, tham số và loại quan hệ; người được mời Sửa cũng không sửa danh mục', async () => {
+test('Chủ cây không đụng được mục chung, tham số và loại quan hệ; thủ quỹ cũng vậy, quản trị viên cây sửa được mục riêng', async () => {
   const name = { tenQueQuan: 'Đổi tên' };
   for (const [method, url] of [
     ['PUT', catalogUrl(leTree, 'queQuan', 'QQ01')], ['DELETE', catalogUrl(leTree, 'queQuan', 'QQ01')],
@@ -105,9 +105,14 @@ test('Chủ cây không đụng được mục chung, tham số và loại quan 
   assert.equal((await call('PUT', '/settings/params', le, { SoNgayNhacGioTruoc: 9 })).status, 403);
   assert.equal((await call('POST', catalogUrl('CGP99', 'queQuan'), le, name)).status, 404);
 
-  await call('POST', `/trees/${leTree}/shares`, le, { tenDangNhap: 'chu_vu', quyen: 'Sửa' });
+  await call('POST', `/trees/${leTree}/shares`, le, { tenDangNhap: 'chu_vu', quyen: 'Thủ quỹ cây' });
   await call('POST', `/invitations/${leTree}/accept`, vu);
   assert.equal((await call('POST', catalogUrl(leTree, 'queQuan'), vu, name)).status, 403);
+  await call('PUT', `/trees/${leTree}/shares/chu_vu`, le, { quyen: 'Quản trị viên cây' });
+  assert.equal((await call('PUT', catalogUrl(leTree, 'queQuan', 'QQ01'), vu, name)).status, 403);
+  const added = await call('POST', catalogUrl(leTree, 'queQuan'), vu, name);
+  assert.equal(added.status, 201);
+  assert.equal((await call('DELETE', catalogUrl(leTree, 'queQuan', added.data.maQueQuan), vu)).status, 200);
   await call('DELETE', `/trees/${leTree}/shares/chu_vu`, le);
 });
 

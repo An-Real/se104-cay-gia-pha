@@ -2,7 +2,7 @@ import { Router, type Request } from 'express';
 import {
   requireAuth,
   requireSharedRules,
-  requireTreeOwner,
+  requireTreeAccess,
   requireWritePermission,
 } from '../middleware/auth.middleware.js';
 import { treeScope } from '../middleware/treeScope.js';
@@ -91,8 +91,8 @@ settingsRouter.delete(
   })
 );
 
-// Mục riêng của một cây: chỉ chủ cây thêm, sửa, xóa
-const treeCatalogWrite = [requireAuth, requireWritePermission('quy-dinh'), treeScope, requireTreeOwner];
+// Mục riêng của một cây: chủ cây và quản trị viên cây thêm, sửa, xóa
+const treeCatalogWrite = [requireAuth, requireWritePermission('quy-dinh'), treeScope, requireTreeAccess];
 
 settingsRouter.post(
   '/trees/:treeId/catalogs/:catalog',

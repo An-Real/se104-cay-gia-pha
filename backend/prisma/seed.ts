@@ -379,14 +379,14 @@ async function main() {
     data: {
       maCayGiaPha: 'CGP01',
       tenDangNhap: 'thuquy_lan',
-      quyen: 'Thủ quỹ',
+      quyen: 'Thủ quỹ cây',
       trangThai: 'Đã đồng ý',
       maThanhVien: 'TV010',
       ngayMoi: '2024-03-01',
     },
   });
   await prisma.chiaSeCay.create({
-    data: { maCayGiaPha: 'CGP02', tenDangNhap: 'thanhvien_hung', quyen: 'Xem', ngayMoi: '2026-12-26' },
+    data: { maCayGiaPha: 'CGP02', tenDangNhap: 'thanhvien_hung', quyen: 'Thành viên cây', ngayMoi: '2026-12-26' },
   });
 
   // 6. GHINHANTHANHTICH

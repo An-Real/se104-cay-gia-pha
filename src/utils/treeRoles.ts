@@ -1,21 +1,11 @@
-import type { CayGiaPha, QuyenChiaSe } from '../types/models';
+import type { QuyenChiaSe } from '../types/models';
 
-/** Tên các vai trong một cây. Khác với nhóm quyền của hệ thống (Quản trị viên, Thành viên hệ thống, Khách). */
-export const ROLE_NAMES: Record<QuyenChiaSe, string> = {
-  Xem: 'Khách',
-  Sửa: 'Thành viên',
-  'Thủ quỹ': 'Thủ quỹ',
-};
+/** Vai mặc định khi mời: ít quyền nhất. */
+export const DEFAULT_ROLE: QuyenChiaSe = 'Thành viên cây';
 
-/** Các vai để chọn khi mời, kèm việc được làm vì tên vai trùng với tên nhóm quyền. */
+/** Các vai trong một cây, kèm việc được làm. Khác với nhóm quyền của hệ thống (Quản trị viên, Thành viên hệ thống, Khách). */
 export const ROLE_OPTIONS: Array<[QuyenChiaSe, string]> = [
-  ['Xem', `${ROLE_NAMES.Xem} (chỉ xem)`],
-  ['Sửa', `${ROLE_NAMES.Sửa} (sửa hồ sơ)`],
-  ['Thủ quỹ', `${ROLE_NAMES['Thủ quỹ']} (sửa hồ sơ, lập phiếu)`],
+  [DEFAULT_ROLE, 'Thành viên cây (chỉ xem)'],
+  ['Thủ quỹ cây', 'Thủ quỹ cây (xem, ghi thu chi)'],
+  ['Quản trị viên cây', 'Quản trị viên cây (sửa, phân quyền)'],
 ];
-
-/** Vai của người đang đăng nhập trên một cây được mời vào. */
-export const myRoleName = (tree: Pick<CayGiaPha, 'quyen'>) =>
-  tree.quyen === 'Thủ quỹ'
-    ? ROLE_NAMES['Thủ quỹ']
-    : ROLE_NAMES[tree.quyen === 'Được biên tập' ? 'Sửa' : 'Xem'];

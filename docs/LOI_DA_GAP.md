@@ -211,8 +211,11 @@ Người sửa hồ sơ cũng lập được phiếu quỹ, gặp sau đợt 9: 
 
 Ngày phát sinh quan hệ nhập lệch được, gặp sau đợt 9: hồ sơ con cho sửa ngày phát sinh khác ngày sinh, sửa ngày sinh thì ngày phát sinh đứng yên; ô này lại điền sẵn hôm nay nên quên sửa khi thêm vợ/chồng thì báo cáo năm đếm nhầm cặp cưới vào năm nay. Đã cho con ruột và Thủy tổ luôn lấy ngày sinh, khóa ô và máy chủ tự tính; vợ/chồng thì ô tên là "Ngày kết hôn", để trống bắt nhập; con nuôi vẫn nhập tay.
 
+Vai trong cây khó hiểu và trùng tên với nhóm quyền của hệ thống, gặp sau đợt 9: "Khách", "Thành viên" vừa là vai trong cây vừa là nhóm tài khoản, thủ quỹ lại sửa được cả hồ sơ, và chủ cây vắng thì không ai quản lý được cây. Đã đổi thành ba vai Thành viên cây (chỉ xem), Thủ quỹ cây (xem, ghi thu chi), Quản trị viên cây (như chủ cây, trừ xóa cây và gỡ chủ cây).
+
 ## 12. Lưu ý khi nâng cấp
 
+- Migration `tree_roles` đổi giá trị cột `quyen` của CHIASECAY: Xem và Sửa thành Thành viên cây, Thủ quỹ thành Thủ quỹ cây. Người từng có quyền Sửa, và thủ quỹ, không còn sửa được hồ sơ cho tới khi chủ cây nâng lên Quản trị viên cây ở hộp Chia sẻ. File sao lưu cũ khi khôi phục cũng được đổi như vậy.
 - Migration `treasurer_role` đổi thủ quỹ từ ô đánh dấu thành một vai riêng (cột `quyen` = "Thủ quỹ", bỏ cột `laThuQuy`): thủ quỹ sửa được hồ sơ như Thành viên, thêm việc ghi sổ quỹ, và không cần gắn với ai trong cây. Phiếu thu chi thêm cột `nguoiLap` là tài khoản lập phiếu; phiếu cũ vẫn hiện tên thủ quỹ đã ghi. Tài khoản đã lập phiếu thì không xóa được, chỉ khóa.
 - Migration `tree_treasurer` thêm cột `laThuQuy` vào CHIASECAY. Người được mời quyền Sửa không còn lập được phiếu quỹ cho tới khi chủ cây tích Thủ quỹ ở hộp Chia sẻ. Tài khoản quản trị gắn thẳng vào cây và từng lập phiếu ở đó thì thành thủ quỹ; file sao lưu cũ khi khôi phục cũng theo quy tắc này.
 - Migration `role_names` đổi tên hiển thị ba nhóm quyền thành Quản trị viên, Thành viên hệ thống, Khách. Mã nhóm và quyền giữ nguyên. File sao lưu cũ khi khôi phục cũng được đổi tên như vậy.

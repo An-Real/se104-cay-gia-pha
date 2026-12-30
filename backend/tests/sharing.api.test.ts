@@ -97,16 +97,16 @@ test('Cây mới là riêng tư: người lạ, khách và cả quản trị vi�
   }
 });
 
-test('Mời, chờ đồng ý, rồi cả hai thấy cùng một cây; quyền Xem không sửa được, quyền Sửa thì được', async () => {
+test('Mời, chờ đồng ý, rồi cả hai thấy cùng một cây; thành viên không sửa được, quản trị viên cây thì được', async () => {
   const shares = `/trees/${treeId}/shares`;
-  const invite = await call('POST', shares, mai, { tenDangNhap: 'NAM_TRAN', quyen: 'Xem' });
+  const invite = await call('POST', shares, mai, { tenDangNhap: 'NAM_TRAN', quyen: 'Thành viên cây' });
   assert.equal(invite.status, 201);
-  assert.equal((await call('POST', shares, mai, { tenDangNhap: 'nam_tran', quyen: 'Xem' })).status, 409);
-  assert.equal((await call('POST', shares, mai, { tenDangNhap: 'mai_nguyen', quyen: 'Xem' })).status, 400);
+  assert.equal((await call('POST', shares, mai, { tenDangNhap: 'nam_tran', quyen: 'Thành viên cây' })).status, 409);
+  assert.equal((await call('POST', shares, mai, { tenDangNhap: 'mai_nguyen', quyen: 'Thành viên cây' })).status, 400);
   for (const tenDangNhap of ['khong_co_ai', 'khach_xem', 'baoquoc_locked']) {
-    assert.equal((await call('POST', shares, mai, { tenDangNhap, quyen: 'Xem' })).status, 404, tenDangNhap);
+    assert.equal((await call('POST', shares, mai, { tenDangNhap, quyen: 'Thành viên cây' })).status, 404, tenDangNhap);
   }
-  assert.equal((await call('POST', shares, nam, { tenDangNhap: 'admin', quyen: 'Sửa' })).status, 403);
+  assert.equal((await call('POST', shares, nam, { tenDangNhap: 'admin', quyen: 'Quản trị viên cây' })).status, 403);
 
   assert.equal((await call('GET', `/trees/${treeId}/graph`, nam)).status, 403);
   const pending = await boot(nam);
@@ -117,7 +117,7 @@ test('Mời, chờ đồng ý, rồi cả hai thấy cùng một cây; quyền X
   assert.equal((await call('POST', `/invitations/${treeId}/accept`, nam)).status, 200);
   const accepted = await boot(nam);
   assert.deepEqual(accepted.loiMoi, []);
-  assert.equal(accepted.database.cayGiaPha[0].quyen, 'Chỉ xem');
+  assert.equal(accepted.database.cayGiaPha[0].quyen, 'Thành viên cây');
   // Người ngoài họ chỉ xem: không thấy địa chỉ, ngày sinh, tuổi của người còn sống
   assert.equal(accepted.database.cayGiaPha[0].anThongTin, true);
   const leak = /Số 1 đường riêng tư|1950-01-02|Mừng thọ/;
@@ -148,8 +148,8 @@ test('Mời, chờ đồng ý, rồi cả hai thấy cùng một cây; quyền X
   assert.equal(await candidates(nam), 1);
   assert.equal((await edit()).status, 403);
   await call('PUT', `${shares}/nam_tran`, mai, { maThanhVien: null });
-  assert.equal((await call('PUT', `${shares}/nam_tran`, nam, { quyen: 'Sửa' })).status, 403);
-  assert.equal((await call('PUT', `${shares}/nam_tran`, mai, { quyen: 'Sửa' })).status, 200);
+  assert.equal((await call('PUT', `${shares}/nam_tran`, nam, { quyen: 'Quản trị viên cây' })).status, 403);
+  assert.equal((await call('PUT', `${shares}/nam_tran`, mai, { quyen: 'Quản trị viên cây' })).status, 200);
   assert.equal((await edit()).status, 200);
   assert.equal((await boot(mai)).database.thanhVien[0].diaChi, 'Nam vừa sửa');
 
@@ -160,7 +160,7 @@ test('Mời, chờ đồng ý, rồi cả hai thấy cùng một cây; quyền X
 });
 
 test('Từ chối và tự rời cây đều gỡ quyền xem; chủ cây không tự rời cây của mình', async () => {
-  const invite = () => call('POST', `/trees/${treeId}/shares`, mai, { tenDangNhap: 'nam_tran', quyen: 'Xem' });
+  const invite = () => call('POST', `/trees/${treeId}/shares`, mai, { tenDangNhap: 'nam_tran', quyen: 'Thành viên cây' });
   await invite();
   assert.equal((await call('DELETE', `/invitations/${treeId}`, nam)).status, 200);
   assert.equal((await call('POST', `/invitations/${treeId}/accept`, nam)).status, 404);
@@ -182,7 +182,7 @@ test('Chủ cây lập phiếu quỹ được ngay, chọn mình là ai thì phi
   assert.equal(created.status, 201, created.message);
   assert.equal(created.data.maThuQuy, livingId);
 
-  const taken = { tenDangNhap: 'nam_tran', quyen: 'Xem', maThanhVien: livingId };
+  const taken = { tenDangNhap: 'nam_tran', quyen: 'Thành viên cây', maThanhVien: livingId };
   assert.equal((await call('POST', `/trees/${treeId}/shares`, mai, taken)).status, 409);
   assert.deepEqual((await call('GET', `/trees/${treeId}/shares`, mai)).data, []);
 });
