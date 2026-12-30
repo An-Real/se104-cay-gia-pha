@@ -215,6 +215,8 @@ Vai trong cây khó hiểu và trùng tên với nhóm quyền của hệ thốn
 
 Danh mục vừa chung vừa riêng khó hiểu, gặp sau đợt 9: bảng trộn mục "Mọi cây" với "Riêng cây này", chủ cây thấy mục chung sai mà không sửa được, còn quản trị sửa một mục chung là đổi ở mọi họ. Đã cho mỗi cây một bộ riêng đầy đủ, chép từ bộ mẫu khi tạo cây; quản trị thêm được một mục cho mọi cây đang có mà không ghi đè cây đã có. Màn hình tách thành hai tab Danh mục và Quy định.
 
+Form Thêm sự kiện vẫn cho chọn loại Giỗ, gặp sau đợt 9: người mất nào cũng đã có lễ giỗ tự tạo từ hồ sơ kết thúc, nên chọn Giỗ thì luôn bị báo "đã có lễ giỗ". Đã bỏ Giỗ khỏi form khi thêm mới; sửa lễ giỗ có sẵn và bộ lọc loại Giỗ giữ nguyên.
+
 ## 12. Lưu ý khi nâng cấp
 
 - Migration `own_tree_catalogs` chép bộ mẫu cho từng cây đang có rồi đổi mã danh mục trong hồ sơ, thành tích, sự kiện, phiếu và báo cáo sang mục của chính cây đó. Cây đã có mục trùng tên (mốc mừng thọ thì trùng tuổi) thì giữ mục của cây. Số tiền, ngày, mã hồ sơ và mã phiếu giữ nguyên. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.

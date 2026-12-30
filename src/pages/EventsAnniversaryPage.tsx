@@ -717,7 +717,8 @@ export const EventsAnniversaryPage: React.FC = () => {
               >
                 <option value="Sự kiện vui">Sự kiện vui</option>
                 <option value="Mừng thọ">Mừng thọ</option>
-                <option value="Giỗ">Giỗ</option>
+                {/* Lễ giỗ tự tạo từ hồ sơ kết thúc nên không thêm tay, chỉ hiện khi sửa lễ giỗ có sẵn */}
+                {editingEvent?.loaiSuKien === 'Giỗ' && <option value="Giỗ">Giỗ</option>}
               </select>
             </Field>
           </div>
