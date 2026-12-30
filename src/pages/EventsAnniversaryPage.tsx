@@ -479,14 +479,9 @@ export const EventsAnniversaryPage: React.FC = () => {
         )}
       </div>
 
-      {/* Events Table */}
       <HeritageCard
-        title={
-          onlyUpcoming
-            ? `Lễ giỗ trong ${reminderDays} ngày tới`
-            : `Lịch giỗ và sự kiện năm ${filterYear}`
-        }
-        badge={`${events.length} sự kiện`}
+        className="no-print mb-6"
+        title="Bộ lọc lịch sự kiện"
         headerRight={
           <ResetFilterButton
             onClick={() => {
@@ -497,9 +492,8 @@ export const EventsAnniversaryPage: React.FC = () => {
             }}
           />
         }
-        bodyClassName="p-0"
       >
-        <div className="no-print flex flex-wrap items-end gap-4 px-5 py-4">
+        <div className="flex flex-wrap items-end gap-4">
           <Field className="w-32" label="Năm xem lịch">
             {/* Giỗ sắp tới tính từ hôm nay, có thể sang đầu năm sau, nên không xét năm đang chọn */}
             <select
@@ -556,6 +550,18 @@ export const EventsAnniversaryPage: React.FC = () => {
             <span>Giỗ trong {reminderDays} ngày tới</span>
           </label>
         </div>
+      </HeritageCard>
+
+      {/* Events Table */}
+      <HeritageCard
+        title={
+          onlyUpcoming
+            ? `Lễ giỗ trong ${reminderDays} ngày tới`
+            : `Lịch giỗ và sự kiện năm ${filterYear}`
+        }
+        badge={`${events.length} sự kiện`}
+        bodyClassName="p-0"
+      >
         <div className={`table-scroll transition-opacity ${loading ? 'opacity-60' : ''}`}>
           <table className="archival-table">
             <thead>

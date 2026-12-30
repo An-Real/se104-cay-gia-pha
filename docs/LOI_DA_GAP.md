@@ -207,6 +207,8 @@ Lỗi không xóa được loại thành tích đã hết dùng, gặp sau đợ
 
 Người sửa hồ sơ cũng lập được phiếu quỹ, gặp sau đợt 9: báo cáo ghi thủ quỹ lập phiếu nhưng ai có quyền Sửa cũng lập, sửa, xóa phiếu được. Đã tách vai thủ quỹ cho từng cây; ngoài chủ cây chỉ thủ quỹ ghi được sổ quỹ.
 
+Đổi lại bố cục sau đợt 9: bộ lọc của màn Tra cứu thành viên và màn Lịch giỗ được đưa về khung riêng phía trên bảng ("Bộ lọc tra cứu", "Bộ lọc lịch sự kiện") theo góp ý khi dùng thử. Nút "Lọc thêm" và sắp xếp bằng tiêu đề cột giữ nguyên.
+
 ## 12. Lưu ý khi nâng cấp
 
 - Migration `treasurer_role` đổi thủ quỹ từ ô đánh dấu thành một vai riêng (cột `quyen` = "Thủ quỹ", bỏ cột `laThuQuy`): thủ quỹ sửa được hồ sơ như Thành viên, thêm việc ghi sổ quỹ, và không cần gắn với ai trong cây. Phiếu thu chi thêm cột `nguoiLap` là tài khoản lập phiếu; phiếu cũ vẫn hiện tên thủ quỹ đã ghi. Tài khoản đã lập phiếu thì không xóa được, chỉ khóa.
