@@ -131,7 +131,7 @@ export const KinshipLookupPage: React.FC = () => {
             >
               {treeMembers.map((m) => (
                 <option key={m.maThanhVien} value={m.maThanhVien}>
-                  {m.maThanhVien} – {m.hoTen} (Đời {m.doi})
+                  {m.maThanhVien} - {m.hoTen} (Đời {m.doi})
                 </option>
               ))}
             </select>
@@ -160,7 +160,7 @@ export const KinshipLookupPage: React.FC = () => {
             >
               {treeMembers.map((m) => (
                 <option key={m.maThanhVien} value={m.maThanhVien}>
-                  {m.maThanhVien} – {m.hoTen} (Đời {m.doi})
+                  {m.maThanhVien} - {m.hoTen} (Đời {m.doi})
                 </option>
               ))}
             </select>
@@ -251,7 +251,7 @@ export const KinshipLookupPage: React.FC = () => {
               <div className="rounded-control border border-line bg-well p-4">
                 <div className="text-sm text-muted">Đời của tổ tiên chung</div>
                 <div className="mt-1.5 text-base font-bold text-strong">
-                  {result.lcaGeneration ? `Đời ${result.lcaGeneration}` : '—'}
+                  {result.lcaGeneration ? `Đời ${result.lcaGeneration}` : '-'}
                 </div>
               </div>
 

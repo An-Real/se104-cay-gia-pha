@@ -52,7 +52,7 @@ const takesQuota = (phanLoai: string, tenLoaiThuChi: string) =>
   phanLoai === 'Chi' && !isRewardReason({ phanLoai, tenLoaiThuChi });
 
 function formatQuota(row: CatalogRow): string {
-  if (row.phanLoai !== 'Chi') return '—';
+  if (row.phanLoai !== 'Chi') return '-';
   if (!takesQuota('Chi', String(row.tenLoaiThuChi))) return 'Theo loại thành tích';
   return row.dinhMucChi === null ? 'Không giới hạn' : formatVND(Number(row.dinhMucChi));
 }
@@ -331,7 +331,7 @@ const ParamsForm: React.FC<{
               className="max-md:col-span-2 md:[&_.heritage-label]:sr-only"
               label={`Giá trị mới (${param.donVi})`}
               error={errors[param.tenThamSo]}
-              hint={`${param.toiThieu} – ${formatParam(param, param.toiDa)}`}
+              hint={`${param.toiThieu} - ${formatParam(param, param.toiDa)}`}
               inputProps={{ 'aria-label': `${param.nhan}: giá trị mới` }}
               money={param.donVi === 'đ'}
               range={{ min: param.toiThieu, max: param.toiDa }}
@@ -667,7 +667,7 @@ export const RulesSettingsPage: React.FC = () => {
                             onChange={(e) => setDraft((d) => ({ ...d, extra: e.target.value }))}
                             className="heritage-input"
                           >
-                            <option value="">— Chọn —</option>
+                            <option value="">Chọn</option>
                             <option value="Thu">Thu</option>
                             <option value="Chi">Chi</option>
                           </select>

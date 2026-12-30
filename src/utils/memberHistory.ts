@@ -31,7 +31,7 @@ export function buildMemberProfile(
   const id = member.maThanhVien;
   const relatives = db.thanhVien.filter((m) => m.maCayGiaPha === member.maCayGiaPha);
   const byId = new Map(relatives.map((m) => [m.maThanhVien, m]));
-  const nameOf = (memberId: string) => byId.get(memberId)?.hoTen ?? '—';
+  const nameOf = (memberId: string) => byId.get(memberId)?.hoTen ?? '-';
   const spouseRelations = new Set(
     db.loaiQuanHe.filter(isSpouseRelation).map((r) => r.maLoaiQuanHe)
   );
@@ -56,7 +56,7 @@ export function buildMemberProfile(
       title: 'Ra đời',
       details: [
         ['Ngày giờ sinh', formatDateTimeVN(member.ngayGioSinh)],
-        ['Quê quán', db.queQuan.find((q) => q.maQueQuan === member.maQueQuan)?.tenQueQuan ?? '—'],
+        ['Quê quán', db.queQuan.find((q) => q.maQueQuan === member.maQueQuan)?.tenQueQuan ?? '-'],
       ],
     },
     ...marriages.map(({ date, spouse }) => ({
@@ -88,7 +88,7 @@ export function buildMemberProfile(
     history.push({
       key: a.maGhiNhan,
       date: a.ngayPhatSinh,
-      title: `Thành tích ${a.maGhiNhan}: ${type?.tenLoaiThanhTich ?? '—'}`,
+      title: `Thành tích ${a.maGhiNhan}: ${type?.tenLoaiThanhTich ?? '-'}`,
       details: [
         ['Ngày phát sinh', formatDateVN(a.ngayPhatSinh)],
         ['Nội dung', a.noiDungThanhTich || 'Không ghi'],
@@ -117,8 +117,8 @@ export function buildMemberProfile(
         ],
         ['Nhân vật chính', nameOf(e.maNhanVatChinh)],
         ['Người chủ trì', nameOf(e.maNguoiChuTri)],
-        ['Địa điểm', e.diaDiem || '—'],
-        ['Ghi chú', e.ghiChu || '—'],
+        ['Địa điểm', e.diaDiem || '-'],
+        ['Ghi chú', e.ghiChu || '-'],
       ],
     });
   }
@@ -133,11 +133,11 @@ export function buildMemberProfile(
         ['Ngày giờ mất', formatDateTimeVN(death.ngayGioMat)],
         [
           'Nguyên nhân',
-          db.nguyenNhanMat.find((n) => n.maNguyenNhan === death.maNguyenNhan)?.tenNguyenNhan ?? '—',
+          db.nguyenNhanMat.find((n) => n.maNguyenNhan === death.maNguyenNhan)?.tenNguyenNhan ?? '-',
         ],
         [
           'Nơi an táng',
-          db.diaDiemMaiTang.find((d) => d.maDiaDiem === death.maDiaDiem)?.tenDiaDiem ?? '—',
+          db.diaDiemMaiTang.find((d) => d.maDiaDiem === death.maDiaDiem)?.tenDiaDiem ?? '-',
         ],
       ],
     });
@@ -146,7 +146,7 @@ export function buildMemberProfile(
   const receipts = includeFund ? db.phieuThuQuy.filter((row) => row.maThanhVienDong === id) : [];
   const expenses = includeFund ? db.phieuChiQuy.filter((row) => row.maThanhVienNhan === id) : [];
   const reasonOf = (code: string) =>
-    db.loaiThuChi.find((l) => l.maLoaiThuChi === code)?.tenLoaiThuChi ?? '—';
+    db.loaiThuChi.find((l) => l.maLoaiThuChi === code)?.tenLoaiThuChi ?? '-';
   const achievementNameOf = (code: string) => {
     const record = db.ghiNhanThanhTich.find((t) => t.maGhiNhan === code);
     return (
@@ -164,7 +164,7 @@ export function buildMemberProfile(
         ['Nội dung thu', reasonOf(row.maLoaiThuChi)],
         ['Số tiền', formatVND(row.soTienThu)],
         ['Thủ quỹ', row.tenThuQuy],
-        ['Ghi chú', row.ghiChu || '—'],
+        ['Ghi chú', row.ghiChu || '-'],
       ],
     });
   }
@@ -179,7 +179,7 @@ export function buildMemberProfile(
         ['Số tiền', formatVND(row.soTienChi)],
         ...(row.maGhiNhan ? ([['Theo thành tích', achievementNameOf(row.maGhiNhan)]] as HistoryEntry['details']) : []),
         ['Thủ quỹ', row.tenThuQuy],
-        ['Ghi chú', row.ghiChu || '—'],
+        ['Ghi chú', row.ghiChu || '-'],
       ],
     });
   }

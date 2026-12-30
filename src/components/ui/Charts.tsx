@@ -22,12 +22,12 @@ const ChartFrame: React.FC<{
   </figure>
 );
 
-/** Các phần của nhãn "1970–1974" được phép nằm trên hai dòng. */
-const labelParts = (label: string) => label.split(/(?<=–)/);
+/** Các phần của nhãn "1970-1974" được phép nằm trên hai dòng. */
+const labelParts = (label: string) => label.split(/(?<=-)/);
 
 /** Số ký tự của phần dài nhất không xuống dòng được. */
 const longestWord = (texts: string[]) =>
-  Math.max(0, ...texts.flatMap((text) => text.split(/\s|(?<=–)/)).map((word) => word.length));
+  Math.max(0, ...texts.flatMap((text) => text.split(/\s|(?<=-)/)).map((word) => word.length));
 
 /**
  * Biểu đồ cột theo thời gian. `color` là số thứ tự màu dãy trong index.css, giữ cố định cho mỗi loại số liệu.

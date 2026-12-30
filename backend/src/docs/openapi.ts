@@ -1,10 +1,10 @@
 export const openApiSpec = {
   openapi: '3.0.3',
   info: {
-    title: 'Gia Phả Việt API — SE104.R11 Nhóm 16 (UIT)',
+    title: 'Gia Phả Việt API - SE104.R11 Nhóm 16 (UIT)',
     version: '1.0.0',
     description:
-      'REST API cho Hệ thống Quản lý Cây Gia Phả với lược đồ CSDL 24 bảng chuẩn Chương 4 báo cáo SE104, tích hợp xác thực JWT & phân quyền động RBAC (MH01–MH13).',
+      'REST API cho Hệ thống Quản lý Cây Gia Phả với lược đồ CSDL 24 bảng chuẩn Chương 4 báo cáo SE104, tích hợp xác thực JWT & phân quyền động RBAC (MH01-MH13).',
   },
   servers: [{ url: 'http://localhost:4000/api', description: 'Local development server' }],
   paths: {

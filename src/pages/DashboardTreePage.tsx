@@ -93,7 +93,7 @@ const ArchivalPlaque: React.FC<{
     const deceased = member.trangThai === 'Đã mất';
     // Người ngoài họ không được biết năm sinh của người còn sống
     const lifespan = birthYear
-      ? `${birthYear} – ${deceased ? deathYear || 'đã mất' : 'nay'}`
+      ? `${birthYear} - ${deceased ? deathYear || 'đã mất' : 'nay'}`
       : member.trangThai;
 
     const marked = isCurrentMatch || isSelected || isInLineage || isHighlighted;
@@ -736,9 +736,9 @@ export const DashboardTreePage: React.FC = () => {
     (m: ThanhVien) => {
       const birth = getYearFromIso(m.ngayGioSinh);
       if (!birth) return m.trangThai;
-      if (m.trangThai !== 'Đã mất') return `${birth} – nay`;
+      if (m.trangThai !== 'Đã mất') return `${birth} - nay`;
       const death = deathByMemberId.get(m.maThanhVien);
-      return `${birth} – ${(death && getYearFromIso(death.ngayGioMat)) || 'đã mất'}`;
+      return `${birth} - ${(death && getYearFromIso(death.ngayGioMat)) || 'đã mất'}`;
     },
     [deathByMemberId]
   );
@@ -963,14 +963,14 @@ export const DashboardTreePage: React.FC = () => {
         className="no-print grid grid-cols-2 divide-x divide-line overflow-hidden border-b border-line bg-panel max-sm:[&>*:nth-child(n+3)]:border-t sm:flex sm:flex-wrap sm:[&>*:first-child]:pl-7 sm:[&>*]:-mb-px sm:[&>*]:grow sm:[&>*]:whitespace-nowrap sm:[&>*]:border-b"
       >
         <Stat
-          value={graphLoading || graphError ? '—' : effectiveStats.total}
+          value={graphLoading || graphError ? '-' : effectiveStats.total}
           label={
             graphLoading || graphError
               ? 'thành viên'
               : `thành viên, ${effectiveStats.deceased} đã mất`
           }
         />
-        <Stat value={graphLoading || graphError ? '—' : effectiveStats.generations} label="đời" />
+        <Stat value={graphLoading || graphError ? '-' : effectiveStats.generations} label="đời" />
         {showFund && (
           <Stat
             value={formatVND(fundSummary.balance)}

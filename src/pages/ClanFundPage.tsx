@@ -549,7 +549,7 @@ export const ClanFundPage: React.FC = () => {
         ]),
         ...periodTotals.map(([label, amount]) => ['', '', '', '', label, amount, '']),
       ],
-      ['Sổ quỹ thu – chi dòng họ', activeTree?.tenCayGiaPha ?? '', criteria]
+      ['Sổ quỹ thu chi dòng họ', activeTree?.tenCayGiaPha ?? '', criteria]
     );
 
   return (
@@ -595,7 +595,7 @@ export const ClanFundPage: React.FC = () => {
         </PrintSheet>
       ) : (
         <PrintSheet
-          title="SỔ QUỸ THU – CHI DÒNG HỌ"
+          title="SỔ QUỸ THU CHI DÒNG HỌ"
           subtitle={activeTree?.tenCayGiaPha}
           criteria={[criteria]}
         >
@@ -760,7 +760,7 @@ export const ClanFundPage: React.FC = () => {
                   >
                     <option value="">
                       {recipients.length > 0
-                        ? '— Chọn thành viên —'
+                        ? 'Chọn thành viên'
                         : isCondolence
                           ? 'Cây chưa có ai đã mất'
                           : 'Cây chưa có thành viên'}
@@ -783,7 +783,7 @@ export const ClanFundPage: React.FC = () => {
                     onChange={(e) => handleReasonChange(e.target.value)}
                     className="heritage-input"
                   >
-                    <option value="">— Chọn —</option>
+                    <option value="">Chọn</option>
                     {(isThu ? thuReasons : chiReasons).map((l) => (
                       <option key={l.maLoaiThuChi} value={l.maLoaiThuChi}>
                         {l.tenLoaiThuChi}
@@ -829,7 +829,7 @@ export const ClanFundPage: React.FC = () => {
                       className="heritage-input"
                     >
                       <option value="">
-                        {maThanhVienGD ? '— Chọn thành tích —' : 'Hãy chọn người nhận trước'}
+                        {maThanhVienGD ? 'Chọn thành tích' : 'Hãy chọn người nhận trước'}
                       </option>
                       {memberAchievements.map((a) => (
                         <option
@@ -993,7 +993,7 @@ export const ClanFundPage: React.FC = () => {
                             </td>
                             <td className="cell-text">
                               <div className="font-semibold text-strong">
-                                {reason?.tenLoaiThuChi ?? '—'}
+                                {reason?.tenLoaiThuChi ?? '-'}
                               </div>
                               {row.achievementId && (
                                 <div className="mt-0.5">{achievementNameOf(row.achievementId)}</div>

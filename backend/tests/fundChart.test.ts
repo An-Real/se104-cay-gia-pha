@@ -19,13 +19,13 @@ const flowOf = (period: Period) => cashFlow(LEDGER, timeGroups(period, FIRST, TO
 
 test('Khoảng ngày trong một tháng: chỉ vẽ các tuần đã chọn, tồn quỹ đúng tới ngày cuối', () => {
   assert.deepEqual(flowOf(range('2025-02-01', '2025-02-07')), [
-    { label: '01–07/02', thu: 5_000_000, chi: 0, balance: 15_000_000 },
+    { label: '01-07/02', thu: 5_000_000, chi: 0, balance: 15_000_000 },
   ]);
   assert.deepEqual(
     flowOf(range('2025-02-05', '2025-02-10')).map((g) => [g.label, g.balance]),
     [
-      ['05–07/02', 15_000_000],
-      ['08–10/02', 13_000_000],
+      ['05-07/02', 15_000_000],
+      ['08-10/02', 13_000_000],
     ]
   );
   assert.deepEqual(
@@ -38,21 +38,21 @@ test('Cột hai đầu của kỳ dài hơn cũng bị cắt đúng ngày đã c
   assert.deepEqual(
     flowOf(range('2025-02-10', '2025-05-30')).map((g) => [g.label, g.chi, g.balance]),
     [
-      ['10–28/02', 2_000_000, 13_750_000],
+      ['10-28/02', 2_000_000, 13_750_000],
       ['T3', 0, 13_750_000],
       ['T4', 0, 13_750_000],
-      ['01–30/05', 0, 13_750_000],
+      ['01-30/05', 0, 13_750_000],
     ]
   );
   const quarters = flowOf(range('2024-11-25', '2026-02-15'));
-  assert.equal(quarters[0].label, '25/11–31/12 2024');
-  assert.equal(quarters.at(-1)!.label, '01/01–15/02 2026');
+  assert.equal(quarters[0].label, '25/11-31/12 2024');
+  assert.equal(quarters.at(-1)!.label, '01/01-15/02 2026');
 });
 
 test('Kỳ tròn tháng, quý, năm giữ nhãn ngắn', () => {
   assert.deepEqual(
     flowOf(periodAround('month', '2025-02-10')).map((g) => g.label),
-    ['01–07/02', '08–14/02', '15–21/02', '22–28/02']
+    ['01-07/02', '08-14/02', '15-21/02', '22-28/02']
   );
   assert.deepEqual(
     flowOf(periodAround('quarter', '2025-02-10')).map((g) => g.label),

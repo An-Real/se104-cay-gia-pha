@@ -259,7 +259,7 @@ export function analyzeKinship<T extends KinshipMember>(
       lcaGeneration: null,
       generationGap: 0,
       relationBranch: 'Vợ/Chồng',
-      relationSummary: 'Quan hệ hôn nhân trực tiếp (Vợ – Chồng)',
+      relationSummary: 'Quan hệ hôn nhân trực tiếp (Vợ - Chồng)',
       aCallsB,
       bCallsA,
       pathAtoLCA: [memberA],
@@ -545,7 +545,7 @@ export function analyzeKinship<T extends KinshipMember>(
         ? `Huyết thống trực hệ: ${memberB.hoTen} là bề trên trực tiếp cách ${gap} đời của ${memberA.hoTen}`
         : `Huyết thống trực hệ: ${memberA.hoTen} là bề trên trực tiếp cách ${gap} đời của ${memberB.hoTen}`;
   } else if (isDirectLine && isSpouseInvolved) {
-    relationSummary = `Quan hệ thông gia / dâu – rể trực hệ cách ${gap} đời`;
+    relationSummary = `Quan hệ thông gia / dâu - rể trực hệ cách ${gap} đời`;
   } else if (gap === 0 && distA === 1 && distB === 1 && !isSpouseInvolved) {
     relationSummary = `Anh chị em ruột (cùng cha/mẹ: ${bestLca.hoTen})`;
   } else if (gap === 0) {

@@ -73,7 +73,7 @@ membersRouter.post(
     const created = await createMemberInTree(treeId, body);
     sendOk(
       res,
-      `Đã tiếp nhận ${created.hoTen} (${created.maThanhVien} – Đời ${created.doi}) vào phả hệ.`,
+      `Đã tiếp nhận ${created.hoTen} (${created.maThanhVien} - Đời ${created.doi}) vào phả hệ.`,
       created,
       201
     );
@@ -91,7 +91,7 @@ membersRouter.put(
     const updated = await updateMemberById(memberId, body);
     sendOk(
       res,
-      `Đã cập nhật hồ sơ thành viên ${updated.hoTen} (${updated.maThanhVien} – Đời ${updated.doi}).`,
+      `Đã cập nhật hồ sơ thành viên ${updated.hoTen} (${updated.maThanhVien} - Đời ${updated.doi}).`,
       updated
     );
   })

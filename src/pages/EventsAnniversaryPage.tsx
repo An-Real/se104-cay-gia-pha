@@ -626,7 +626,7 @@ export const EventsAnniversaryPage: React.FC = () => {
                         <div className="mt-1 font-semibold text-strong">{ev.tenSuKien}</div>
                       </td>
                       <td className="cell-text">
-                        <div className="font-semibold text-strong">{mainPerson?.hoTen ?? '—'}</div>
+                        <div className="font-semibold text-strong">{mainPerson?.hoTen ?? '-'}</div>
                         <div className="text-sm text-muted">Đời {mainPerson?.doi ?? '?'}</div>
                       </td>
                       <td className="text-normal font-medium">
@@ -641,7 +641,7 @@ export const EventsAnniversaryPage: React.FC = () => {
                         </div>
                       </td>
                       <td className="text-normal">
-                        <div>{ev.diaDiem || '—'}</div>
+                        <div>{ev.diaDiem || '-'}</div>
                         <div className="mt-1">
                           <StatusBadge variant={isUrgent ? 'warning' : 'neutral'}>
                             {timingOf(ev, shownDate)}
@@ -731,7 +731,7 @@ export const EventsAnniversaryPage: React.FC = () => {
                 onChange={(e) => setMaNhanVatChinh(e.target.value)}
                 className="heritage-input"
               >
-                <option value="">— Chọn thành viên —</option>
+                <option value="">Chọn thành viên</option>
                 {mainOptions.map((m) => (
                   <option key={m.maThanhVien} value={m.maThanhVien}>
                     {m.hoTen} (Đời {m.doi})
@@ -745,7 +745,7 @@ export const EventsAnniversaryPage: React.FC = () => {
                 onChange={(e) => setMaNguoiChuTri(e.target.value)}
                 className="heritage-input"
               >
-                <option value="">— Chọn thành viên —</option>
+                <option value="">Chọn thành viên</option>
                 {hostOptions.map((m) => (
                   <option key={m.maThanhVien} value={m.maThanhVien}>
                     {m.hoTen} (Đời {m.doi})

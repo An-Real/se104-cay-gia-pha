@@ -25,7 +25,7 @@ export const foldText = (text: string) =>
     .trim();
 
 export function formatDateVN(iso: string | null | undefined): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const datePart = iso.slice(0, 10);
   const [y, m, d] = datePart.split('-');
   if (!y || !m || !d) return iso;
@@ -33,7 +33,7 @@ export function formatDateVN(iso: string | null | undefined): string {
 }
 
 export function formatDateTimeVN(iso: string | null | undefined): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const [datePart, timePart] = iso.split('T');
   const dStr = formatDateVN(datePart);
   if (!timePart) return dStr;

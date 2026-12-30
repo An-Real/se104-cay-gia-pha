@@ -219,7 +219,7 @@ export const MemberSearchPage: React.FC = () => {
     }
     if (filterParams.trangThai) parts.push(`Trạng thái ${filterParams.trangThai}`);
     if (filterParams.namSinhTu !== undefined || filterParams.namSinhDen !== undefined) {
-      parts.push(`Năm sinh ${filterParams.namSinhTu ?? '…'} – ${filterParams.namSinhDen ?? '…'}`);
+      parts.push(`Năm sinh ${filterParams.namSinhTu ?? '…'} - ${filterParams.namSinhDen ?? '…'}`);
     }
     return parts.length ? parts.join('; ') : 'Tất cả thành viên';
   }, [filterParams, db.queQuan, db.ngheNghiep]);

@@ -91,7 +91,7 @@ async function main() {
       { maLoaiThanhTich: 'LTT06', tenLoaiThanhTich: 'Học vị Thạc sĩ', dinhMucKhenThuong: 3000000 },
       { maLoaiThanhTich: 'LTT07', tenLoaiThanhTich: 'Học vị Tiến sĩ', dinhMucKhenThuong: 5000000 },
       { maLoaiThanhTich: 'LTT08', tenLoaiThanhTich: 'Bằng khen Lao động giỏi / Chiến sĩ thi đua', dinhMucKhenThuong: 1500000 },
-      { maLoaiThanhTich: 'LTT09', tenLoaiThanhTich: 'Giải thưởng Văn hóa – Nghệ thuật – Thể thao', dinhMucKhenThuong: 1000000 },
+      { maLoaiThanhTich: 'LTT09', tenLoaiThanhTich: 'Giải thưởng Văn hóa - Nghệ thuật - Thể thao', dinhMucKhenThuong: 1000000 },
       { maLoaiThanhTich: 'LTT10', tenLoaiThanhTich: 'Đóng góp xuất sắc cho dòng họ & cộng đồng', dinhMucKhenThuong: 2000000 },
     ],
   });
@@ -152,7 +152,7 @@ async function main() {
       {
         maNhomQuyen: 'NQ_ADMIN',
         tenNhomQuyen: 'Quản trị viên',
-        moTa: 'Trưởng tộc / Quản trị viên: Toàn quyền quản lý phả hệ, thành viên, quỹ, sự kiện, thiết lập danh mục và phân quyền – sao lưu dữ liệu.',
+        moTa: 'Trưởng tộc / Quản trị viên: Toàn quyền quản lý phả hệ, thành viên, quỹ, sự kiện, thiết lập danh mục và phân quyền - sao lưu dữ liệu.',
       },
       {
         maNhomQuyen: 'NQ_MEMBER',
@@ -312,17 +312,17 @@ async function main() {
     data: [
       {
         maCayGiaPha: 'CGP01',
-        tenCayGiaPha: 'Nguyễn Tộc – Chi Đông Ngạc',
+        tenCayGiaPha: 'Nguyễn Tộc - Chi Đông Ngạc',
         loaiCay: 'Họ Nội',
         nguoiTao: 'admin',
         ngayTao: '2024-02-15',
         congKhai: true,
         moTaLoiBat:
-          'Dòng họ Nguyễn chi Đông Ngạc (Bắc Từ Liêm, Hà Nội) truyền đời hiếu học, lấy chữ Nhân – Hiếu – Nghĩa làm gốc. Con cháu từ đời Thủy tổ Nguyễn Văn Tổ lập nghiệp từ đầu thế kỷ XX, nay tỏa đi khắp mọi miền đất nước nhưng vẫn giữ nếp giỗ tổ và quỹ khuyến học hằng năm.',
+          'Dòng họ Nguyễn chi Đông Ngạc (Bắc Từ Liêm, Hà Nội) truyền đời hiếu học, lấy chữ Nhân - Hiếu - Nghĩa làm gốc. Con cháu từ đời Thủy tổ Nguyễn Văn Tổ lập nghiệp từ đầu thế kỷ XX, nay tỏa đi khắp mọi miền đất nước nhưng vẫn giữ nếp giỗ tổ và quỹ khuyến học hằng năm.',
       },
       {
         maCayGiaPha: 'CGP02',
-        tenCayGiaPha: 'Đinh Tộc – Chi Nam Định',
+        tenCayGiaPha: 'Đinh Tộc - Chi Nam Định',
         loaiCay: 'Họ Nội',
         nguoiTao: 'dinh_nam',
         ngayTao: '2025-01-20',
@@ -407,12 +407,12 @@ async function main() {
   // 6. GHINHANTHANHTICH
   const achievements = [
     { maGhiNhan: 'TT001', maThanhVien: 'TV015', maLoaiThanhTich: 'LTT02', ngayPhatSinh: '2022-04-15', noiDungThanhTich: 'Giải Nhì Học sinh Giỏi môn Tin học cấp Thành phố' },
-    { maGhiNhan: 'TT002', maThanhVien: 'TV015', maLoaiThanhTich: 'LTT04', ngayPhatSinh: '2022-09-10', noiDungThanhTich: 'Trúng tuyển ngành Kỹ thuật Phần mềm – Trường ĐH Bách Khoa TP.HCM' },
+    { maGhiNhan: 'TT002', maThanhVien: 'TV015', maLoaiThanhTich: 'LTT04', ngayPhatSinh: '2022-09-10', noiDungThanhTich: 'Trúng tuyển ngành Kỹ thuật Phần mềm - Trường ĐH Bách Khoa TP.HCM' },
     { maGhiNhan: 'TT003', maThanhVien: 'TV016', maLoaiThanhTich: 'LTT02', ngayPhatSinh: '2024-05-20', noiDungThanhTich: 'Giải Nhất Học sinh Giỏi môn Ngữ văn cấp Thành phố' },
     { maGhiNhan: 'TT004', maThanhVien: 'TV011', maLoaiThanhTich: 'LTT06', ngayPhatSinh: '2023-11-18', noiDungThanhTich: 'Bảo vệ xuất sắc luận văn Thạc sĩ Y học tại ĐH Y Hà Nội' },
     { maGhiNhan: 'TT005', maThanhVien: 'TV012', maLoaiThanhTich: 'LTT08', ngayPhatSinh: '2024-12-22', noiDungThanhTich: 'Chiến sĩ thi đua cơ sở và Bằng khen Doanh nhân tiêu biểu' },
     { maGhiNhan: 'TT006', maThanhVien: 'TV017', maLoaiThanhTich: 'LTT01', ngayPhatSinh: '2025-05-28', noiDungThanhTich: 'Giải Nhì Toán học cấp Quận Tây Hồ' },
-    { maGhiNhan: 'TT007', maThanhVien: 'TV016', maLoaiThanhTich: 'LTT04', ngayPhatSinh: '2026-08-25', noiDungThanhTich: 'Đỗ Thủ khoa ngành Ngôn ngữ Anh – ĐH KHXH&NV' },
+    { maGhiNhan: 'TT007', maThanhVien: 'TV016', maLoaiThanhTich: 'LTT04', ngayPhatSinh: '2026-08-25', noiDungThanhTich: 'Đỗ Thủ khoa ngành Ngôn ngữ Anh - ĐH KHXH&NV' },
     { maGhiNhan: 'TT008', maThanhVien: 'TV023', maLoaiThanhTich: 'LTT06', ngayPhatSinh: '2024-06-15', noiDungThanhTich: 'Thạc sĩ Khoa học Máy tính loại Giỏi' },
   ];
   await prisma.ghiNhanThanhTich.createMany({ data: achievements.map(ownIds) });
@@ -463,8 +463,8 @@ async function main() {
         maSuKien: 'SK005', maCayGiaPha: 'CGP01', maNhanVatChinh: 'TV009', maNguoiChuTri: 'TV012',
         maKetThuc: null, maMocTuoi: null, tenSuKien: 'Lễ Trao học bổng Khuyến học & Họp mặt Họ Nguyễn', loaiSuKien: 'Sự kiện vui',
         ngayDienRa: '2026-09-02', ngayAmLich: 21, thangAmLich: 7,
-        diaDiem: 'Nhà thờ Họ Nguyễn – Đông Ngạc',
-        ghiChu: 'Tuyên dương các cháu đỗ Đại học và đạt Học sinh Giỏi năm học 2025–2026',
+        diaDiem: 'Nhà thờ Họ Nguyễn - Đông Ngạc',
+        ghiChu: 'Tuyên dương các cháu đỗ Đại học và đạt Học sinh Giỏi năm học 2025-2026',
       },
       {
         maSuKien: 'SK006', maCayGiaPha: 'CGP02', maNhanVatChinh: 'TV019', maNguoiChuTri: 'TV021',

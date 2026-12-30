@@ -98,8 +98,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   useEffect(() => {
     const activeFn = db.chucNang.find((c) => c.maChucNang === activeScreen);
     document.title = activeFn
-      ? `${activeFn.tenManHinhTuongUng} — Gia Phả Việt`
-      : 'Gia Phả Việt — Hệ Thống Quản Lý Cây Gia Phả Dòng Họ';
+      ? `${activeFn.tenManHinhTuongUng} | Gia Phả Việt`
+      : 'Gia Phả Việt | Hệ Thống Quản Lý Cây Gia Phả Dòng Họ';
   }, [activeScreen, db.chucNang]);
 
   // Vào màn hình nhập liệu, tra cứu thì con trỏ nằm sẵn ở ô đầu tiên

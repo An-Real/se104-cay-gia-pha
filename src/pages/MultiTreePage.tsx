@@ -633,7 +633,7 @@ export const MultiTreePage: React.FC = () => {
                 maxLength={100}
                 value={tenCay}
                 onChange={(e) => setTenCay(e.target.value)}
-                placeholder="Ví dụ: Lê Tộc – Chi Thanh Hóa"
+                placeholder="Ví dụ: Lê Tộc - Chi Thanh Hóa"
                 className="heritage-input"
               />
             </Field>

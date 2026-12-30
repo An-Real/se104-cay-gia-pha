@@ -210,7 +210,7 @@ export function solarIsoToLunar(isoDate: string): LunarDate | null {
 }
 
 export function formatLunarShort(day: number | null, month: number | null): string {
-  if (!day || !month) return '—';
+  if (!day || !month) return '-';
   return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')} ÂL`;
 }
 

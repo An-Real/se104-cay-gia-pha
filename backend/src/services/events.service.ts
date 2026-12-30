@@ -337,7 +337,7 @@ async function createMissingLongevityEvents(
       maNguoiChuTri: childHostId,
       maKetThuc: null,
       maMocTuoi: hit.maMocTuoi,
-      tenSuKien: `Lễ Mừng ${hit.danhHieuMungTho} (${age} tuổi) – ${m.hoTen}`,
+      tenSuKien: `Lễ Mừng ${hit.danhHieuMungTho} (${age} tuổi) - ${m.hoTen}`,
       loaiSuKien: 'Mừng thọ',
       ngayDienRa: mung4TetSolar,
       ngayAmLich: 4,

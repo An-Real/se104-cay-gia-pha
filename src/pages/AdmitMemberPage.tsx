@@ -529,7 +529,7 @@ export const AdmitMemberPage: React.FC = () => {
     () =>
       availableAnchors.map((m) => (
         <option key={m.maThanhVien} value={m.maThanhVien}>
-          {m.maThanhVien} – {m.hoTen} (Đời {m.doi})
+          {m.maThanhVien} - {m.hoTen} (Đời {m.doi})
         </option>
       )),
     [availableAnchors]
@@ -659,7 +659,7 @@ export const AdmitMemberPage: React.FC = () => {
                     <option value="">Thủy tổ, không cần chọn</option>
                   ) : (
                     <>
-                      <option value="">— Chọn thành viên cũ —</option>
+                      <option value="">Chọn thành viên cũ</option>
                       {anchorOptions}
                     </>
                   )}
@@ -699,7 +699,7 @@ export const AdmitMemberPage: React.FC = () => {
                   disabled={!isChildRelation || anchorDisabled}
                   className="heritage-input"
                 >
-                  <option value="">— Chưa ghi nhận —</option>
+                  <option value="">Chưa ghi nhận</option>
                   {recordedSpousesOfOld.map((sp) => (
                     <option key={sp.maThanhVien} value={sp.maThanhVien}>
                       {sp.hoTen} ({sp.gioiTinh === 'Nữ' ? 'Mẹ' : 'Cha'})
@@ -908,7 +908,7 @@ export const AdmitMemberPage: React.FC = () => {
                 const rel = db.loaiQuanHe.find((r) => r.maLoaiQuanHe === m.maLoaiQuanHe);
                 const qq = db.queQuan.find((q) => q.maQueQuan === m.maQueQuan);
                 const parentLabel =
-                  chaM || meM ? `${chaM?.hoTen ?? '—'} / ${meM?.hoTen ?? '—'}` : '—';
+                  chaM || meM ? `${chaM?.hoTen ?? '-'} / ${meM?.hoTen ?? '-'}` : '-';
                 return (
                   <tr key={m.maThanhVien}>
                     <td className="font-semibold text-muted">{m.maThanhVien}</td>
@@ -922,7 +922,7 @@ export const AdmitMemberPage: React.FC = () => {
                       {oldM ? `${rel?.tenLoaiQuanHe ?? ''} của ${oldM.hoTen}` : 'Thủy tổ Đời 1'}
                     </td>
                     <td className="cell-text text-normal">{parentLabel}</td>
-                    <td className="text-normal">{qq?.tenQueQuan ?? '—'}</td>
+                    <td className="text-normal">{qq?.tenQueQuan ?? '-'}</td>
                     <td>
                       <StatusBadge variant={m.trangThai === 'Còn sống' ? 'success' : 'neutral'}>
                         {m.trangThai}

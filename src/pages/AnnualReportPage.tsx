@@ -257,8 +257,8 @@ export const AnnualReportPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-1.5 md:ml-auto md:mt-[1.6rem]">
             {[
               { label: '5 năm gần đây', f: currentYear - 4, t: currentYear },
-              { label: `2015–${currentYear}`, f: 2015, t: currentYear },
-              { label: `1970–${currentYear}`, f: 1970, t: currentYear },
+              { label: `2015-${currentYear}`, f: 2015, t: currentYear },
+              { label: `1970-${currentYear}`, f: 1970, t: currentYear },
             ].map((preset) => (
               <SecondaryButton
                 key={preset.label}
@@ -275,7 +275,7 @@ export const AnnualReportPage: React.FC = () => {
           <div className="flex w-full flex-wrap gap-x-4">
             <RequiredNote className="!mt-0" />
             <p className="field-hint !mt-0">
-              {MIN_YEAR} – {currentYear}, tối đa {MAX_YEARS} năm
+              {MIN_YEAR} - {currentYear}, tối đa {MAX_YEARS} năm
             </p>
           </div>
         </HeritageForm>
@@ -284,7 +284,7 @@ export const AnnualReportPage: React.FC = () => {
       {ready && (
         <HeritageCard
           className="mb-6"
-          title={`Tổng hợp ${appliedRange.from}–${appliedRange.to}`}
+          title={`Tổng hợp ${appliedRange.from}-${appliedRange.to}`}
           bodyClassName=""
         >
           <dl className="grid grid-cols-2 divide-line border-b border-line md:grid-cols-4 md:divide-x">
@@ -315,7 +315,7 @@ export const AnnualReportPage: React.FC = () => {
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <HeritageCard
             className="xl:col-span-7"
-            title={`Tăng giảm thành viên ${appliedRange.from}–${appliedRange.to}`}
+            title={`Tăng giảm thành viên ${appliedRange.from}-${appliedRange.to}`}
             bodyClassName="p-0"
           >
             <div className="max-h-[420px] overflow-auto">
@@ -356,7 +356,7 @@ export const AnnualReportPage: React.FC = () => {
 
           <HeritageCard
             className="xl:col-span-5"
-            title={`Thành tích thành viên ${appliedRange.from}–${appliedRange.to}`}
+            title={`Thành tích thành viên ${appliedRange.from}-${appliedRange.to}`}
             badge={`Tổng: ${totalAchievements}`}
             bodyClassName="p-0"
           >
@@ -373,7 +373,7 @@ export const AnnualReportPage: React.FC = () => {
                   {bm52Rows.length === 0 ? (
                     <tr>
                       <td colSpan={3} className="cell-empty">
-                        Không có thành tích nào phát sinh trong giai đoạn {appliedRange.from} –{' '}
+                        Không có thành tích nào phát sinh trong giai đoạn {appliedRange.from} -{' '}
                         {appliedRange.to}.
                       </td>
                     </tr>
