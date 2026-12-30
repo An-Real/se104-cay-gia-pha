@@ -294,7 +294,17 @@ async function main() {
         trangThai: 'Khóa',
         hoTenHienThi: 'Nguyễn Quốc Bảo',
       },
-      // Chủ một cây riêng, không dính gì tới cây của bốn tài khoản trên
+      // Nút "Vào xem với tư cách khách" ở màn đăng nhập dùng tài khoản này
+      {
+        tenDangNhap: 'khach_xem',
+        matKhauHash: demoPasswordHash,
+        maThanhVien: null,
+        maNhomQuyen: 'NQ_GUEST',
+        ngayTao: '2025-01-10',
+        trangThai: 'Kích hoạt',
+        hoTenHienThi: 'Khách tra cứu công khai',
+      },
+      // Chủ một cây riêng, không dính gì tới cây của các tài khoản trên
       {
         tenDangNhap: 'dinh_nam',
         matKhauHash: demoPasswordHash,

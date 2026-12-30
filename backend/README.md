@@ -70,5 +70,6 @@ Mọi endpoint đều trả về JSON thống nhất:
 - `admin` (`NQ_ADMIN`) — Nguyễn Minh An, chủ cây Nguyễn Tộc
 - `thuquy_lan` (`NQ_MEMBER`) — Trần Thị Ngọc Lan, Thủ quỹ cây của cây Nguyễn Tộc
 - `thanhvien_hung` (`NQ_MEMBER`) — Nguyễn Gia Hưng, Thành viên cây của cây Nguyễn Tộc
+- `khach_xem` (`NQ_GUEST`) — Khách tra cứu công khai, nút vào xem với tư cách khách dùng tài khoản này
 - `baoquoc_locked` (`NQ_MEMBER`, trạng thái `Khóa`) — Dùng kiểm thử khóa tài khoản
 - `dinh_nam` (`NQ_MEMBER`) — Đinh Hoàng Nam, chủ cây Đinh Tộc riêng, không thuộc cây Nguyễn Tộc
