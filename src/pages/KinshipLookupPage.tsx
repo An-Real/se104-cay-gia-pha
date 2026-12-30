@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeftRight, ArrowRight, Crown, GitCompareArrows, UserPlus } from 'lucide-react';
 import { useGenealogy } from '../store/GenealogyContext';
 import type { KinshipResult } from '../utils/kinship';
@@ -88,17 +88,6 @@ export const KinshipLookupPage: React.FC = () => {
     setMemberBId(memberAId);
   };
 
-  const samplePairs = useMemo(() => {
-    const presets = [
-      { a: 'TV015', b: 'TV012', label: 'Chú, cháu' },
-      { a: 'TV015', b: 'TV003', label: 'Ông nội, cháu' },
-      { a: 'TV015', b: 'TV014', label: 'Họ ngoại' },
-      { a: 'TV010', b: 'TV003', label: 'Con dâu, cha chồng' },
-    ];
-    const idSet = new Set(treeMembers.map((m) => m.maThanhVien));
-    return presets.filter((p) => idSet.has(p.a) && idSet.has(p.b));
-  }, [treeMembers]);
-
   return (
     <div>
       <PageHeader
@@ -185,24 +174,6 @@ export const KinshipLookupPage: React.FC = () => {
         </div>
 
         {enoughMembers && <RequiredNote />}
-
-        {samplePairs.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3.5">
-            <span className="inline-flex items-center text-sm text-muted">Ví dụ:</span>
-            {samplePairs.map((sp) => (
-              <SecondaryButton
-                key={sp.label}
-                compact
-                onClick={() => {
-                  setMemberAId(sp.a);
-                  setMemberBId(sp.b);
-                }}
-              >
-                {sp.label}
-              </SecondaryButton>
-            ))}
-          </div>
-        )}
       </HeritageCard>
 
       {error && (
