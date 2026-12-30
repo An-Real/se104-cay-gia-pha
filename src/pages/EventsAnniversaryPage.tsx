@@ -57,13 +57,16 @@ function timingOf(ev: ApiEventItem, shownDate: string): string {
   return ev.loaiSuKien === 'Mừng thọ' ? 'Đã tổ chức' : 'Đã qua';
 }
 
+/** Khoảng năm máy chủ nhận, trong đó đổi âm lịch còn đúng. */
+const MIN_YEAR = 1900;
+const MAX_YEAR = 2200;
+
 const eventId = (ev: ApiEventItem) => ev.maSuKien;
 
 export const EventsAnniversaryPage: React.FC = () => {
   const {
     activeTree,
     activeTreeId,
-    treeEvents,
     treeMembers,
     soNgayNhacGio: fallbackReminderDays,
     canWrite,
@@ -73,6 +76,9 @@ export const EventsAnniversaryPage: React.FC = () => {
   const editable = canWrite('su-kien');
   const currentYear = new Date().getFullYear();
   const [filterYear, setFilterYear] = useEntryState('su-kien-nam', currentYear);
+  /** Chữ đang gõ trong ô năm; bảng chỉ đổi khi chữ này là một năm hợp lệ. */
+  const [yearText, setYearText] = useState(String(filterYear));
+  const [yearLeft, setYearLeft] = useState(false);
   const [filterType, setFilterType] = useEntryState<'all' | LoaiSuKienType>('su-kien-loai', 'all');
   const [filterMonthAL, setFilterMonthAL] = useEntryState('su-kien-thang', 'all');
   const [onlyUpcoming, setOnlyUpcoming] = useEntryState('su-kien-sap-toi', false);
@@ -120,20 +126,20 @@ export const EventsAnniversaryPage: React.FC = () => {
     [treeMembers]
   );
 
-  // Danh sách năm gồm cả những năm đã có sự kiện, để không sự kiện nào bị khuất
-  const yearOptions = useMemo(() => {
-    const years = new Set([
-      currentYear - 1,
-      currentYear,
-      currentYear + 1,
-      currentYear + 2,
-      filterYear,
-    ]);
-    for (const ev of treeEvents) {
-      if (ev.loaiSuKien !== 'Giỗ') years.add(Number(ev.ngayDienRa.slice(0, 4)));
-    }
-    return [...years].sort((a, b) => a - b);
-  }, [treeEvents, currentYear, filterYear]);
+  const isValidYear = (text: string) => {
+    const year = Number(text);
+    return Number.isInteger(year) && year >= MIN_YEAR && year <= MAX_YEAR;
+  };
+  const typeYear = (text: string) => {
+    setYearText(text);
+    setYearLeft(false);
+    if (isValidYear(text)) setFilterYear(Number(text));
+  };
+  // Đang gõ dở (ví dụ "20") thì chưa báo lỗi, rời ô mới báo
+  const yearError =
+    !onlyUpcoming && !isValidYear(yearText) && (yearLeft || yearText.length >= 4)
+      ? `Nhập năm từ ${MIN_YEAR} đến ${MAX_YEAR}.`
+      : undefined;
 
   /** Ngày hiện trên bảng: chỉ xem giỗ sắp tới thì là lần giỗ tới, còn lại là ngày trong năm đang xem. */
   const shownDateOf = (ev: ApiEventItem) =>
@@ -261,7 +267,7 @@ export const EventsAnniversaryPage: React.FC = () => {
       const monthHides =
         filterMonthAL !== 'all' && Number(filterMonthAL) !== solarIsoToLunar(ngayDienRa)?.month;
       const upcomingHides = onlyUpcoming && !editingEvent;
-      if (yearHides) setFilterYear(savedYear);
+      if (yearHides) typeYear(String(savedYear));
       if (typeHides) setFilterType('all');
       if (monthHides) setFilterMonthAL('all');
       if (upcomingHides) setOnlyUpcoming(false);
@@ -485,7 +491,7 @@ export const EventsAnniversaryPage: React.FC = () => {
         headerRight={
           <ResetFilterButton
             onClick={() => {
-              setFilterYear(currentYear);
+              typeYear(String(currentYear));
               setFilterType('all');
               setFilterMonthAL('all');
               setOnlyUpcoming(false);
@@ -493,22 +499,20 @@ export const EventsAnniversaryPage: React.FC = () => {
           />
         }
       >
-        <div className="flex flex-wrap items-end gap-4">
-          <Field className="w-32" label="Năm xem lịch">
+        <div className="flex flex-wrap items-start gap-4">
+          <Field className="w-32" label="Năm xem lịch" error={yearError}>
             {/* Giỗ sắp tới tính từ hôm nay, có thể sang đầu năm sau, nên không xét năm đang chọn */}
-            <select
+            <input
+              type="number"
+              min={MIN_YEAR}
+              max={MAX_YEAR}
               disabled={onlyUpcoming}
-              value={onlyUpcoming ? '' : filterYear}
-              onChange={(e) => setFilterYear(Number(e.target.value))}
+              placeholder={onlyUpcoming ? 'Không xét' : undefined}
+              value={onlyUpcoming ? '' : yearText}
+              onChange={(e) => typeYear(e.target.value)}
+              onBlur={() => setYearLeft(true)}
               className="heritage-input"
-            >
-              {onlyUpcoming && <option value="">Không xét</option>}
-              {yearOptions.map((y) => (
-                <option key={y} value={y}>
-                  Năm {y}
-                </option>
-              ))}
-            </select>
+            />
           </Field>
 
           <Field className="w-48" label="Loại sự kiện">
@@ -539,7 +543,7 @@ export const EventsAnniversaryPage: React.FC = () => {
             </select>
           </Field>
 
-          <label className="flex cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-field px-3 py-2 text-sm font-medium text-strong">
+          <label className="mt-[1.6rem] flex min-h-[2.625rem] cursor-pointer items-center gap-2 rounded-control border border-line-strong bg-field px-3 py-2 text-sm font-medium text-strong">
             <input
               type="checkbox"
               checked={onlyUpcoming}
