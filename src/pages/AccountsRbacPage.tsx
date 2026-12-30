@@ -45,6 +45,9 @@ const GUEST_BLOCKED = new Set<ScreenId>([
   'tai-khoan',
 ]);
 
+/** Tạm ẩn khối sao lưu và khôi phục; máy chủ vẫn tự sao lưu mỗi ngày. Đổi thành true để hiện lại. */
+const SHOW_BACKUP: boolean = false;
+
 const accountId = (tk: ApiAccount) => tk.tenDangNhap;
 
 export const AccountsRbacPage: React.FC = () => {
@@ -291,7 +294,7 @@ export const AccountsRbacPage: React.FC = () => {
   return (
     <div>
       <PageHeader
-        title="Tài khoản, phân quyền và sao lưu"
+        title={SHOW_BACKUP ? 'Tài khoản, phân quyền và sao lưu' : 'Tài khoản và phân quyền'}
         actions={<AddButton onClick={openCreateModal}>Thêm tài khoản</AddButton>}
       />
 
@@ -439,7 +442,7 @@ export const AccountsRbacPage: React.FC = () => {
       {/* Permission Matrix + Backup & Restore */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <HeritageCard
-          className="xl:col-span-8"
+          className={SHOW_BACKUP ? 'xl:col-span-8' : 'xl:col-span-12'}
           title="Phân quyền chức năng"
           help="Đánh dấu để cho phép, bỏ đánh dấu để chặn từng màn hình; thay đổi được lưu ngay."
           bodyClassName="p-0"
@@ -503,7 +506,7 @@ export const AccountsRbacPage: React.FC = () => {
           </div>
         </HeritageCard>
 
-        <BackupPanel onRestored={() => void loadData()} />
+        {SHOW_BACKUP && <BackupPanel onRestored={() => void loadData()} />}
       </div>
 
       {/* Create / Edit Account Modal Dialog */}
