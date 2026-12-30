@@ -253,9 +253,13 @@ test('YC9: con của bà cô bên nội là Chú, không phải Cậu', async ()
   assert.equal(res.data.aCallsB, 'Chú');
 });
 
-test('YC11: tài khoản Thành viên phải liên kết, quyền nhập liệu có hiệu lực, Khách chỉ xem', async () => {
+test('YC11: tài khoản Thành viên không cần liên kết, sửa không mất liên kết, quyền nhập liệu có hiệu lực, Khách chỉ xem', async () => {
   const unlinked = await call('POST', '/accounts', admin, { tenDangNhap: 'chua_lien_ket', matKhau: 'secret123', maNhomQuyen: 'NQ_MEMBER' });
-  assert.equal(unlinked.status, 400);
+  assert.equal(unlinked.status, 201);
+  assert.equal(unlinked.data.maThanhVien, null);
+  const edited = await call('PUT', '/accounts/thanhvien_hung', admin, { maNhomQuyen: 'NQ_MEMBER', hoTenHienThi: 'Nguyễn Gia Hưng' });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.data.maThanhVien, 'TV015');
 
   const current: string[] = (await call('GET', '/roles/NQ_MEMBER/permissions', admin)).data.permissions;
   const achievement = { maThanhVien: 'TV015', maLoaiThanhTich: 'LTT01', ngayPhatSinh: '2024-05-05' };

@@ -101,7 +101,7 @@ export function listAccountsApi(params?: {
 export function createAccountApi(input: {
   tenDangNhap: string;
   matKhau: string;
-  maThanhVien: string | null;
+  maThanhVien?: string | null;
   maNhomQuyen: string;
   trangThai: TrangThaiTaiKhoan;
   hoTenHienThi?: string;

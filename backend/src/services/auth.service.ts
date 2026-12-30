@@ -277,16 +277,6 @@ export async function getAccountByUsername(username: string) {
   return sanitizeAccount(account);
 }
 
-function assertMemberLinked(maNhomQuyen: string, maThanhVien: string | null) {
-  if (maNhomQuyen === 'NQ_MEMBER' && !maThanhVien) {
-    throw fieldError(
-      'maThanhVien',
-      'Tài khoản nhóm Thành viên hệ thống phải liên kết với một thành viên trong phả hệ.',
-      'MEMBER_LINK_REQUIRED'
-    );
-  }
-}
-
 function assertGuestReadOnly(maNhomQuyen: string, permissions: string[]) {
   if (maNhomQuyen === 'NQ_GUEST' && permissions.some((code) => INPUT_FUNCTIONS.has(code))) {
     throw new AppError(
@@ -368,7 +358,6 @@ export async function createAccount(input: {
 
   let linkedMemberName: string | undefined;
   const maThanhVien = input.maThanhVien ?? null;
-  assertMemberLinked(input.maNhomQuyen, maThanhVien);
   if (maThanhVien) linkedMemberName = await assertLinkable(maThanhVien, cleanUser, actor);
 
   const matKhauHash = await bcrypt.hash(input.matKhau, 10);
@@ -429,15 +418,6 @@ export async function updateAccount(
     if (!role) {
       throw new AppError(`Nhóm quyền "${input.maNhomQuyen}" không tồn tại.`, 400);
     }
-  }
-
-  // Tài khoản tự đăng ký vốn chưa gắn với ai, nên không bắt gắn khi chỉ sửa thông tin khác
-  const selfRegistered = existing.maNhomQuyen === 'NQ_MEMBER' && !existing.maThanhVien;
-  if (!selfRegistered && (input.maNhomQuyen !== undefined || input.maThanhVien !== undefined)) {
-    assertMemberLinked(
-      input.maNhomQuyen ?? existing.maNhomQuyen,
-      input.maThanhVien === undefined ? existing.maThanhVien : input.maThanhVien
-    );
   }
 
   let linkedMemberName: string | undefined;
