@@ -1,7 +1,7 @@
 import { prisma } from '../db/prisma.js';
 import { AppError, fieldError } from '../utils/errors.js';
 import type { AuthContext } from '../middleware/auth.middleware.js';
-import { foldName, isTreeCatalog, ownerOf, sortByCode, TREE_CATALOGS } from '../utils/catalogs.js';
+import { foldName, isSameName, isTreeCatalog, ownerOf, sortByCode, TREE_CATALOGS } from '../utils/catalogs.js';
 import { nextCode } from '../utils/codeGen.js';
 import { isCondolenceReason, isRewardReason } from '../utils/fundReasons.js';
 import { writeLock } from '../utils/lock.js';
@@ -188,9 +188,14 @@ async function writeCatalogItem(
 
   const others = all.filter((row) => row !== existing && ownerOf(row) === treeId);
   const renamed = !existing || foldName(existing[config.name]) !== foldName(name);
-  const sameName = others.find((row) => foldName(row[config.name]) === foldName(name));
+  const sameName = others.find((row) => isSameName(row[config.name], name));
   if (renamed && sameName) {
-    throw fieldError(config.name, `"${name}" đã có trong danh mục.`, 'CATALOG_DUPLICATE', 409);
+    const taken = String(sameName[config.name]);
+    const message =
+      foldName(taken) === foldName(name)
+        ? `"${name}" đã có trong danh mục.`
+        : `"${name}" trùng với "${taken}" đã có trong danh mục.`;
+    throw fieldError(config.name, message, 'CATALOG_DUPLICATE', 409);
   }
   const sameAge =
     catalog === 'mocTuoiMungTho' && existing?.tuoiMungTho !== data.tuoiMungTho
@@ -253,7 +258,7 @@ export function addTemplateToAllTrees(catalog: string, payload: unknown) {
       all
         .filter(
           (row) =>
-            foldName(row[config.name]) === foldName(template[config.name]) ||
+            isSameName(row[config.name], template[config.name]) ||
             (catalog === 'mocTuoiMungTho' && row.tuoiMungTho === template.tuoiMungTho)
         )
         .map(ownerOf)

@@ -322,7 +322,7 @@ export const LoginPage: React.FC = () => {
 
               {/* Tài khoản có sẵn trong dữ liệu mẫu */}
               <div className="mt-5 border-t pt-4 border-line">
-                <div className="mb-2.5 text-sm text-muted">Tài khoản dùng thử</div>
+                <div className="mb-2.5 text-sm text-muted">Tài khoản demo</div>
                 <div className="grid grid-cols-2 gap-2">
                   {DEMO_ROLES.map((acc) => {
                     const selected = username === acc.user;
