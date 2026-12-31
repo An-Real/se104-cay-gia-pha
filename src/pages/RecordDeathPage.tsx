@@ -394,7 +394,7 @@ export const RecordDeathPage: React.FC = () => {
         headerRight={<ResetFilterButton onClick={resetFilters} />}
       >
         <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap">
-          <Field label="Họ tên hoặc mã" className="col-span-2 sm:w-60">
+          <Field label="Họ tên hoặc mã" className="col-span-2 sm:w-52">
             <input
               type="search"
               value={listQuery}
@@ -417,7 +417,7 @@ export const RecordDeathPage: React.FC = () => {
               ))}
             </select>
           </Field>
-          <Field label="Nguyên nhân" className="min-w-0 sm:w-52">
+          <Field label="Nguyên nhân" className="min-w-0 sm:w-44">
             <select
               className="heritage-input"
               value={filterCause}
@@ -431,7 +431,7 @@ export const RecordDeathPage: React.FC = () => {
               ))}
             </select>
           </Field>
-          <Field label="Địa điểm mai táng" className="min-w-0 sm:w-60">
+          <Field label="Địa điểm mai táng" className="min-w-0 sm:w-48">
             <select
               className="heritage-input"
               value={filterPlace}
@@ -446,7 +446,7 @@ export const RecordDeathPage: React.FC = () => {
             </select>
           </Field>
           {showFund && (
-            <Field label="Phúng viếng" className="min-w-0 sm:w-36">
+            <Field label="Phúng viếng" className="min-w-0 sm:w-32">
               <select
                 className="heritage-input"
                 value={filterPaid}
