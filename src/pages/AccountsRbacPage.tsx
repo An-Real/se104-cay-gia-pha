@@ -328,11 +328,13 @@ export const AccountsRbacPage: React.FC = () => {
               className="heritage-input"
             >
               <option value="all">Tất cả</option>
-              {roleOptions.map((n) => (
-                <option key={n.maNhomQuyen} value={n.maNhomQuyen}>
-                  {n.tenNhomQuyen}
-                </option>
-              ))}
+              {roleOptions
+                .filter((n) => n.maNhomQuyen !== 'NQ_GUEST')
+                .map((n) => (
+                  <option key={n.maNhomQuyen} value={n.maNhomQuyen}>
+                    {n.tenNhomQuyen}
+                  </option>
+                ))}
             </select>
           </Field>
           <Field label="Trạng thái" className="min-w-0 sm:w-44">
