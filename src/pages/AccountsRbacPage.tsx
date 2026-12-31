@@ -54,14 +54,31 @@ export const AccountsRbacPage: React.FC = () => {
 
   const [accounts, setAccounts] = useState<ApiAccount[]>([]);
   const [listQuery, setListQuery] = useEntryState('tai-khoan-tim', '');
+  const [filterNhomQuyen, setFilterNhomQuyen] = useEntryState('tai-khoan-nhom-quyen', 'all');
+  const [filterTrangThai, setFilterTrangThai] = useEntryState('tai-khoan-trang-thai', 'all');
+  const filtering =
+    Boolean(listQuery.trim()) || filterNhomQuyen !== 'all' || filterTrangThai !== 'all';
   const matchedAccounts = useMemo(() => {
     const query = foldText(listQuery);
-    if (!query) return accounts;
-    return accounts.filter((tk) =>
-      [tk.tenDangNhap, tk.hoTenHienThi].some((text) => foldText(text ?? '').includes(query))
+    return accounts.filter(
+      (tk) =>
+        (!query ||
+          [tk.tenDangNhap, tk.hoTenHienThi].some((text) => foldText(text ?? '').includes(query))) &&
+        (filterNhomQuyen === 'all' || tk.maNhomQuyen === filterNhomQuyen) &&
+        (filterTrangThai === 'all' || tk.trangThai === filterTrangThai)
     );
-  }, [accounts, listQuery]);
-  const paged = usePaged('tai-khoan', matchedAccounts, accountId, listQuery);
+  }, [accounts, listQuery, filterNhomQuyen, filterTrangThai]);
+  const resetFilters = () => {
+    setListQuery('');
+    setFilterNhomQuyen('all');
+    setFilterTrangThai('all');
+  };
+  const paged = usePaged(
+    'tai-khoan',
+    matchedAccounts,
+    accountId,
+    `${listQuery}|${filterNhomQuyen}|${filterTrangThai}`
+  );
   const [roles, setRoles] = useState<RoleWithPermissions[]>([]);
   const [functionsList, setFunctionsList] = useState<ChucNang[]>([]);
   const [loading, setLoading] = useState(true);
@@ -180,8 +197,8 @@ export const AccountsRbacPage: React.FC = () => {
       setModalOpen(false);
       setFeedback({ type: 'success', message: res.message });
       await loadData();
-      // Ô tìm đang che mất tài khoản vừa thêm thì bỏ tìm để thấy ngay
-      if (!isEdit) setListQuery('');
+      // Bộ lọc đang che mất tài khoản vừa thêm thì bỏ lọc để thấy ngay
+      if (!isEdit) resetFilters();
       paged.reveal(res.data?.tenDangNhap ?? tenDangNhap);
       void refreshDatabase();
     } finally {
@@ -292,24 +309,51 @@ export const AccountsRbacPage: React.FC = () => {
       <HeritageCard
         className="no-print mb-6"
         title="Bộ lọc tài khoản"
-        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
+        headerRight={<ResetFilterButton onClick={resetFilters} />}
       >
-        <Field label="Tên đăng nhập hoặc tên hiển thị" className="w-full sm:w-72">
-          <input
-            type="search"
-            value={listQuery}
-            onChange={(e) => setListQuery(e.target.value)}
-            placeholder="Ví dụ: khanh linh"
-            className="heritage-input"
-          />
-        </Field>
+        <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap">
+          <Field label="Tên đăng nhập hoặc tên hiển thị" className="col-span-2 sm:w-72">
+            <input
+              type="search"
+              value={listQuery}
+              onChange={(e) => setListQuery(e.target.value)}
+              placeholder="Ví dụ: khanh linh"
+              className="heritage-input"
+            />
+          </Field>
+          <Field label="Nhóm quyền" className="min-w-0 sm:w-52">
+            <select
+              value={filterNhomQuyen}
+              onChange={(e) => setFilterNhomQuyen(e.target.value)}
+              className="heritage-input"
+            >
+              <option value="all">Tất cả</option>
+              {roleOptions.map((n) => (
+                <option key={n.maNhomQuyen} value={n.maNhomQuyen}>
+                  {n.tenNhomQuyen}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Trạng thái" className="min-w-0 sm:w-44">
+            <select
+              value={filterTrangThai}
+              onChange={(e) => setFilterTrangThai(e.target.value)}
+              className="heritage-input"
+            >
+              <option value="all">Tất cả</option>
+              <option value="Kích hoạt">Kích hoạt</option>
+              <option value="Khóa">Khóa</option>
+            </select>
+          </Field>
+        </div>
       </HeritageCard>
 
       <HeritageCard
         className="mb-6"
         title="Danh sách tài khoản"
         badge={
-          listQuery.trim()
+          filtering
             ? `${matchedAccounts.length}/${accounts.length} tài khoản`
             : `${accounts.length} tài khoản`
         }
@@ -337,7 +381,7 @@ export const AccountsRbacPage: React.FC = () => {
                 <tr>
                   <td colSpan={5} className="cell-empty">
                     {accounts.length > 0
-                      ? 'Không có tài khoản nào khớp với tên đang tìm.'
+                      ? 'Không có tài khoản nào khớp với bộ lọc đang chọn.'
                       : loadError
                         ? 'Chưa tải được danh sách tài khoản.'
                         : 'Chưa có tài khoản nào.'}
