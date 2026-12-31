@@ -113,9 +113,9 @@ test('settings and fund writes require role, preserve references, and track the 
     assert.equal(renamed.status, 200);
     const params = await ctx.prisma.thamSo.findMany();
     const days = params.find(row => row.tenThamSo === 'SoNgayNhacGioTruoc')!.giaTri;
-    const amount = params.find(row => row.tenThamSo === 'SoCayGiaPhaToiDa')!.giaTri;
-    assert.equal((await json('/settings/params', 'PUT', { SoNgayNhacGioTruoc: days, SoCayGiaPhaToiDa: amount }, adminToken)).status, 200);
-    assert.equal((await json('/settings/params', 'PUT', { SoNgayNhacGioTruoc: -1, SoCayGiaPhaToiDa: amount }, adminToken)).status, 400);
+    const amount = params.find(row => row.tenThamSo === 'TuoiKetHonToiThieu')!.giaTri;
+    assert.equal((await json('/settings/params', 'PUT', { SoNgayNhacGioTruoc: days, TuoiKetHonToiThieu: amount }, adminToken)).status, 200);
+    assert.equal((await json('/settings/params', 'PUT', { SoNgayNhacGioTruoc: -1, TuoiKetHonToiThieu: amount }, adminToken)).status, 400);
     const reasons = await ctx.prisma.loaiThuChi.findMany();
     const receiptReason = reasons.find(r => r.phanLoai === 'Thu' && r.maCayGiaPha === 'CGP01')!;
     const expenseReason = reasons.find(r => r.maLoaiThuChi === own('LTC06'))!;

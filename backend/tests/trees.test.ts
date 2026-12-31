@@ -24,7 +24,7 @@ async function api<T = any>(path: string, init?: RequestInit, token: string | nu
   return { status: res.status, body: (await res.json()) as ApiBody<T> };
 }
 
-const validTree = { tenCayGiaPha: 'Cây thử nghiệm', loaiCay: 'Chi nhánh', moTaLoiBat: 'Dùng cho test tự động' };
+const validTree = { tenCayGiaPha: 'Cây thử nghiệm', moTaLoiBat: 'Dùng cho test tự động' };
 
 before(async () => {
   ctx = await createIsolatedTestServer('trees');
@@ -68,7 +68,6 @@ test('Cách ly dữ liệu: số liệu từng cây cộng lại bằng toàn DB
 test('Cây không tồn tại -> 404; dữ liệu sai -> 400', async () => {
   assert.equal((await api('/api/trees/CGP99')).status, 404);
   assert.equal((await api('/api/trees', { method: 'POST', body: JSON.stringify({ ...validTree, tenCayGiaPha: '   ' }) })).status, 400);
-  assert.equal((await api('/api/trees', { method: 'POST', body: JSON.stringify({ ...validTree, loaiCay: 'Không có' }) })).status, 400);
 });
 
 test('Vòng đời cây: tạo -> xem -> sửa -> tổng quan -> xuất -> xóa', async () => {

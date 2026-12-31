@@ -212,11 +212,6 @@ async function main() {
         moTa: 'Số ngày cảnh báo nhắc giỗ âm lịch trước khi đến ngày cúng (mặc định 7 ngày)',
       },
       {
-        tenThamSo: 'SoCayGiaPhaToiDa',
-        giaTri: 20,
-        moTa: 'Số cây gia phả tối đa mỗi tài khoản được tạo',
-      },
-      {
         tenThamSo: 'TuoiLamChaMeToiThieu',
         giaTri: 16,
         moTa: 'Tuổi tối thiểu của cha, mẹ khi sinh con',
@@ -323,7 +318,6 @@ async function main() {
       {
         maCayGiaPha: 'CGP01',
         tenCayGiaPha: 'Nguyễn Tộc - Chi Đông Ngạc',
-        loaiCay: 'Họ Nội',
         nguoiTao: 'admin',
         ngayTao: '2024-02-15',
         congKhai: true,
@@ -333,7 +327,6 @@ async function main() {
       {
         maCayGiaPha: 'CGP02',
         tenCayGiaPha: 'Đinh Tộc - Chi Nam Định',
-        loaiCay: 'Họ Nội',
         nguoiTao: 'dinh_nam',
         ngayTao: '2025-01-20',
         moTaLoiBat: 'Chi họ Đinh ở Nam Định, nhiều đời làm nghề dạy học và nghề y.',

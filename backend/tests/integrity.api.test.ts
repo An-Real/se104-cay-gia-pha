@@ -89,7 +89,7 @@ test('F03: tham số có ngày áp dụng, giá trị trước đó, người s�
     [14, original.giaTri, today, 'admin']
   );
   // Tham số không đổi giá trị thì giữ nguyên ngày áp dụng
-  assert.equal((await paramOf('SoCayGiaPhaToiDa')).ngayApDung, '2025-01-01');
+  assert.equal((await paramOf('TuoiKetHonToiThieu')).ngayApDung, '2025-01-01');
   assert.equal((await call('DELETE', '/settings/params')).status, 404);
   await call('PUT', '/settings/params', { SoNgayNhacGioTruoc: original.giaTri });
 });
@@ -123,7 +123,7 @@ test('F11: họ tên không nhận số, ký hiệu, thẻ; vẫn nhận tên c�
   for (const name of ['Nguyễn Thị Ánh', "H'Hen Niê", 'Tôn-Nữ', 'Nguyễn Bảo Châu']) {
     assert.equal((await save(name)).status, 200, name);
   }
-  const tree = await call('POST', '/trees', { tenCayGiaPha: '###', loaiCay: 'Họ Nội' });
+  const tree = await call('POST', '/trees', { tenCayGiaPha: '###' });
   assertFieldError(tree, 400, 'tenCayGiaPha', /chữ cái/);
   const account = { tenDangNhap: 'thu_ten', matKhau: 'secret12', maNhomQuyen: 'NQ_GUEST', hoTenHienThi: '@@@' };
   assertFieldError(await call('POST', '/accounts', account), 400, 'hoTenHienThi', /chữ cái/);
@@ -312,6 +312,9 @@ test('Khôi phục được bản sao lưu tạo trước khi có ngày áp dụ
     { ...voucher, maPhieuChi: 'PC903', maThanhVienNhan: 'TV005', ngayChi: '2018-01-10' }
   );
   old.database.thamSo.push({ tenThamSo: 'DinhMucPhungVieng', giaTri: 1_500_000, moTa: '' });
+  // File cũ còn loại cây và giới hạn số cây: hai mục này đã bỏ nên khôi phục thì bỏ qua
+  for (const row of old.database.cayGiaPha) row.loaiCay = 'Họ Nội';
+  old.database.thamSo.push({ tenThamSo: 'SoCayGiaPhaToiDa', giaTri: 5, moTa: '' });
 
   assert.equal((await call('POST', '/backup/restore', old)).status, 200);
   assert.equal(await ctx.prisma.phanQuyen.count({ where: memberGrant }), 1);
@@ -348,12 +351,12 @@ test('Khôi phục được bản sao lưu tạo trước khi có ngày áp dụ
   assert.ok(moved.every((row) => row.loaiThuChi.maCayGiaPha === 'CGP01'));
   assert.equal(await foreignCatalogRefs(ctx.prisma), 0);
   assert.equal(await ctx.prisma.thamSo.count({ where: { tenThamSo: 'DinhMucPhungVieng' } }), 0);
+  assert.equal(await ctx.prisma.thamSo.count({ where: { tenThamSo: 'SoCayGiaPhaToiDa' } }), 0);
   const params = (await call('GET', '/settings/params')).data;
   assert.deepEqual(
     params.map((row: any) => [row.tenThamSo, row.giaTri, row.ngayApDung]),
     [
       ['SoNgayNhacGioTruoc', 7, '2025-01-01'],
-      ['SoCayGiaPhaToiDa', 20, '2025-01-01'],
       ['TuoiLamChaMeToiThieu', 16, '2025-01-01'],
       ['TuoiKetHonToiThieu', 16, '2025-01-01'],
     ]

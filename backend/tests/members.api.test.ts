@@ -285,7 +285,6 @@ async function withDisposablePerfTree<T>(
       data: {
         maCayGiaPha: options.treeId,
         tenCayGiaPha: `Cây kiểm thử hiệu năng ${options.totalNodes} thành viên`,
-        loaiCay: 'Chi nhánh',
         nguoiTao: 'admin',
         ngayTao: '2026-01-01',
         moTaLoiBat: '',
@@ -406,7 +405,6 @@ test('perf fixture cleanup does not delete pre-existing tree or members on ID co
       data: {
         maCayGiaPha: existingTreeId,
         tenCayGiaPha: 'Cây đã tồn tại trước đó',
-        loaiCay: 'Họ Nội',
         nguoiTao: 'admin',
         ngayTao: '2025-01-01',
         moTaLoiBat: '',

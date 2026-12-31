@@ -7,7 +7,6 @@ import { writeLock } from '../utils/lock.js';
 /** Khi CSDL chưa có dòng tham số (bản sao lưu cũ) thì dùng giá trị mặc định ở đây. */
 const PARAMS = {
   SoNgayNhacGioTruoc: { nhan: 'Số ngày nhắc trước sự kiện', donVi: 'ngày', toiThieu: 1, toiDa: 90, macDinh: 7 },
-  SoCayGiaPhaToiDa: { nhan: 'Số cây gia phả tối đa mỗi tài khoản', donVi: 'cây', toiThieu: 1, toiDa: 1000, macDinh: 20 },
   TuoiLamChaMeToiThieu: { nhan: 'Tuổi tối thiểu làm cha, mẹ', donVi: 'tuổi', toiThieu: 10, toiDa: 40, macDinh: 16 },
   TuoiKetHonToiThieu: { nhan: 'Tuổi tối thiểu kết hôn', donVi: 'tuổi', toiThieu: 10, toiDa: 40, macDinh: 16 },
 } as const;

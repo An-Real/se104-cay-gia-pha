@@ -51,6 +51,8 @@ const TABLES = [
 /** Bảng thêm sau này: file sao lưu cũ không có thì coi như rỗng. */
 const OPTIONAL_TABLES = new Set<string>(['chiaSeCay']);
 
+/** Giới hạn số cây mỗi tài khoản đã bỏ ở migration drop_tree_type_and_limit. */
+const OLD_TREE_LIMIT_PARAM = 'SoCayGiaPhaToiDa';
 const OLD_CONDOLENCE_PARAM = 'DinhMucPhungVieng';
 const OLD_CONDOLENCE_NAME = 'Phúng viếng & thăm hỏi hiếu hỷ';
 const CONDOLENCE_NAME = 'Phúng viếng';
@@ -300,6 +302,7 @@ function parseSnapshot(payload: unknown): Snapshot {
       return clean;
     });
   }
+  snapshot.thamSo = snapshot.thamSo.filter((row) => row.tenThamSo !== OLD_TREE_LIMIT_PARAM);
   const linksRecorded = (database.phieuChiQuy as Row[]).some((row) => 'maGhiNhan' in row);
   const linked = linksRecorded ? snapshot : linkOldRewards(snapshot);
   const quotaRecorded = (database.loaiThuChi as Row[]).some((row) => 'dinhMucChi' in row);

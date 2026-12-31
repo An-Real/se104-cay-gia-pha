@@ -67,7 +67,7 @@ test('Tự đăng ký: vào được ngay, chưa thấy cây nào; tên trùng v
 });
 
 test('Cây mới là riêng tư: người lạ, khách và cả quản trị viên đều không xem được', async () => {
-  const tree = await call('POST', '/trees', mai, { tenCayGiaPha: 'Họ Nguyễn nhà Mai', loaiCay: 'Họ Nội' });
+  const tree = await call('POST', '/trees', mai, { tenCayGiaPha: 'Họ Nguyễn nhà Mai' });
   assert.equal(tree.status, 201);
   treeId = tree.data.maCayGiaPha;
   const { queQuan, ngheNghiep } = (await boot(mai)).database;
@@ -195,7 +195,7 @@ test('Quản trị viên không gắn được tài khoản vào cây riêng tư
 
 test('Cây công khai: khách xem được phả đồ nhưng không thấy địa chỉ, ngày sinh người còn sống, quỹ, sự kiện', async () => {
   const publish = (congKhai: boolean) =>
-    call('PUT', `/trees/${treeId}`, mai, { tenCayGiaPha: 'Họ Nguyễn nhà Mai', loaiCay: 'Họ Nội', congKhai });
+    call('PUT', `/trees/${treeId}`, mai, { tenCayGiaPha: 'Họ Nguyễn nhà Mai', congKhai });
   assert.equal((await publish(true)).status, 200);
   assert.equal((await call('GET', `/trees/public?q=nguyen%20nha%20mai`, guest)).data[0].maCayGiaPha, treeId);
   assert.ok(!(await treeIds(nam)).includes(treeId), 'cây công khai của người lạ không tự hiện ra');

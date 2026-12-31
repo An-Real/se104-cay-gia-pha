@@ -1,4 +1,4 @@
-import type { CayGiaPha, LoaiCayType } from '../types/models';
+import type { CayGiaPha } from '../types/models';
 import { apiClient } from './apiClient';
 import { requestJson } from './memberApi';
 
@@ -9,7 +9,6 @@ export interface TreeWithStats extends CayGiaPha {
 
 export interface TreePayload {
   tenCayGiaPha: string;
-  loaiCay: LoaiCayType;
   moTaLoiBat: string;
   congKhai?: boolean;
 }

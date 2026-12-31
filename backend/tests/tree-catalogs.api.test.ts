@@ -52,7 +52,7 @@ async function newOwner(tenDangNhap: string, tenCayGiaPha: string) {
     tenDangNhap, matKhau: 'secret123', hoTenHienThi: tenCayGiaPha,
   });
   const { token } = created.data;
-  const tree = await call('POST', '/trees', token, { tenCayGiaPha, loaiCay: 'Họ Nội' });
+  const tree = await call('POST', '/trees', token, { tenCayGiaPha });
   return [token, tree.data.maCayGiaPha] as const;
 }
 
@@ -347,7 +347,7 @@ test('Mục đang dùng không xóa được; mục riêng hết dùng thì xóa
 
 test('Cây công khai: người lạ thấy tên quê quán riêng, không thấy khoản thu chi riêng', async () => {
   const publish = (congKhai: boolean) =>
-    call('PUT', `/trees/${leTree}`, le, { tenCayGiaPha: 'Họ Lê', loaiCay: 'Họ Nội', congKhai });
+    call('PUT', `/trees/${leTree}`, le, { tenCayGiaPha: 'Họ Lê', congKhai });
   await publish(true);
   for (const url of ['/bootstrap', '/settings']) {
     const { data } = await call('GET', `${url}?tree=${leTree}`, vu);
