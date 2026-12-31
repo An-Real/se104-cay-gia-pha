@@ -227,6 +227,8 @@ Form Thêm sự kiện vẫn cho chọn loại Giỗ, gặp sau đợt 9: ngư�
 
 Danh mục nhận tên gõ thiếu dấu, gặp sau đợt 9: đã có "Bác sĩ" mà nhập "Bac si" vẫn thêm được, danh sách có cả hai. Đã chặn khi một trong hai tên không có dấu nào và bỏ dấu ra thì giống nhau. Hai tên đều có dấu nhưng khác dấu ("Hòa An" và "Hóa An") vẫn là hai mục.
 
+Màn Tài khoản chỉ tìm được theo tên, gặp sau đợt 9: bảng có cột Nhóm quyền và Trạng thái nhưng không lọc theo hai cột đó được. Đã thêm hai ô lọc này vào khung "Bộ lọc tài khoản"; nút "Làm mới bộ lọc" xóa cả ba ô.
+
 ## 12. Lưu ý khi nâng cấp
 
 - Migration `own_tree_catalogs` chép bộ mẫu cho từng cây đang có rồi đổi mã danh mục trong hồ sơ, thành tích, sự kiện, phiếu và báo cáo sang mục của chính cây đó. Cây đã có mục trùng tên (mốc mừng thọ thì trùng tuổi) thì giữ mục của cây. Số tiền, ngày, mã hồ sơ và mã phiếu giữ nguyên. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.
