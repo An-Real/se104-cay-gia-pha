@@ -1,10 +1,9 @@
-import type { CayGiaPha, ChiaSeCay, LoaiCayType, QuyenChiaSe } from '../types/models';
+import type { CayGiaPha, ChiaSeCay, QuyenChiaSe } from '../types/models';
 import { requestJson } from './memberApi';
 
 export interface PublicTree {
   maCayGiaPha: string;
   tenCayGiaPha: string;
-  loaiCay: LoaiCayType;
   tenChuCay: string;
   soThanhVien: number;
 }

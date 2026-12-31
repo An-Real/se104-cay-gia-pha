@@ -51,7 +51,7 @@ async function manageAll(token: string) {
   const achievement = { maThanhVien: 'TV015', maLoaiThanhTich: own('LTT01'), ngayPhatSinh: '2024-05-05' };
   const reason = { tenLoaiThuChi: 'Chi riêng', phanLoai: 'Chi', dinhMucChi: null };
   const tree = await ctx.prisma.cayGiaPha.findUniqueOrThrow({ where: { maCayGiaPha: 'CGP01' } });
-  const { tenCayGiaPha, loaiCay, moTaLoiBat, congKhai } = tree;
+  const { tenCayGiaPha, moTaLoiBat, congKhai } = tree;
   const replies: Reply[] = [await editMember(token)];
   const added = await call('POST', `${TREE}/achievements`, token, achievement);
   replies.push(added, await call('DELETE', `${TREE}/achievements/${added.data?.maGhiNhan ?? 'TT001'}`, token));
@@ -62,7 +62,7 @@ async function manageAll(token: string) {
   await call('POST', '/auth/register', '', { tenDangNhap: 'nguoi_moi', matKhau: 'secret123', hoTenHienThi: 'Người Mới' });
   replies.push(await call('POST', `${TREE}/shares`, token, guestShare));
   replies.push(await call('GET', `${TREE}/shares`, token));
-  replies.push(await call('PUT', TREE, token, { tenCayGiaPha, loaiCay, moTaLoiBat, congKhai }));
+  replies.push(await call('PUT', TREE, token, { tenCayGiaPha, moTaLoiBat, congKhai }));
   await ctx.prisma.chiaSeCay.deleteMany({ where: { tenDangNhap: 'nguoi_moi' } });
   return replies.map((reply) => reply.status);
 }

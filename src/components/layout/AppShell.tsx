@@ -280,7 +280,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     {db.cayGiaPha.length === 0 && <option value="">Chưa có cây nào</option>}
                     {db.cayGiaPha.map((tree) => (
                       <option key={tree.maCayGiaPha} value={tree.maCayGiaPha}>
-                        {tree.tenCayGiaPha} ({tree.loaiCay})
+                        {tree.tenCayGiaPha} ({tree.maCayGiaPha})
                       </option>
                     ))}
                   </select>

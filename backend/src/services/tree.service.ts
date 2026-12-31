@@ -8,7 +8,6 @@ import { disbursementToJson, receiptToJson, toMoney, WITH_RECORDER } from '../ut
 import { describeTreeAccess, listTreeAccess } from './access.service.js';
 import { giveTemplatesToTree } from '../utils/catalogs.js';
 import { listTreeCatalogs } from './settings.service.js';
-import { getParam } from './params.service.js';
 
 /** Các cây của riêng tài khoản; cây công khai của người khác tìm ở searchPublicTrees. */
 export async function listTrees(auth: AuthContext) {
@@ -43,18 +42,10 @@ function assertUniqueName(rows: { tenCayGiaPha: string }[], name: string) {
 
 export function createTree(body: TreeBody, nguoiTao: string) {
   return writeLock(() => prisma.$transaction(async (tx) => {
-    const [rows, limit] = await Promise.all([
-      tx.cayGiaPha.findMany({ select: { maCayGiaPha: true, tenCayGiaPha: true, nguoiTao: true } }),
-      getParam(tx, 'SoCayGiaPhaToiDa'),
-    ]);
-    const own = rows.filter((row) => row.nguoiTao === nguoiTao);
-    assertUniqueName(own, body.tenCayGiaPha);
-    if (own.length >= limit) {
-      throw new AppError(`Mỗi tài khoản chỉ được tạo tối đa ${limit} cây gia phả.`, 409, {
-        code: 'TREE_LIMIT_REACHED',
-        limit,
-      });
-    }
+    const rows = await tx.cayGiaPha.findMany({
+      select: { maCayGiaPha: true, tenCayGiaPha: true, nguoiTao: true },
+    });
+    assertUniqueName(rows.filter((row) => row.nguoiTao === nguoiTao), body.tenCayGiaPha);
     const maxNo = rows.reduce((mx, r) => Math.max(mx, Number(r.maCayGiaPha.replace(/\D/g, '')) || 0), 0);
     const tree = await tx.cayGiaPha.create({
       data: {

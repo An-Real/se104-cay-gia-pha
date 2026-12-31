@@ -217,7 +217,6 @@ export async function searchPublicTrees(q: string) {
     select: {
       maCayGiaPha: true,
       tenCayGiaPha: true,
-      loaiCay: true,
       taiKhoanTao: { select: { tenDangNhap: true, hoTenHienThi: true } },
       _count: { select: { thanhVien: true } },
     },

@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useGenealogy } from '../store/GenealogyContext';
-import type { CayGiaPha, LoaiCayType, LoiMoi } from '../types/models';
+import type { CayGiaPha, LoiMoi } from '../types/models';
 import { downloadJson, formatDateVN, todayIso } from '../utils/format';
 import { collectErrors, requireText, type FieldErrors } from '../utils/validate';
 import { useUnsaved } from '../hooks/useUnsaved';
@@ -213,11 +213,10 @@ export const MultiTreePage: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editId, setEditId] = useState<string | undefined>(undefined);
   const [tenCay, setTenCay] = useState('');
-  const [loaiCay, setLoaiCay] = useState<LoaiCayType>('Họ Nội');
   const [loiBat, setLoiBat] = useState('');
   const [modalError, setModalError] = useState<string | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const unsaved = useUnsaved<HTMLFormElement>([tenCay, loaiCay, loiBat]);
+  const unsaved = useUnsaved<HTMLFormElement>([tenCay, loiBat]);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null
@@ -226,7 +225,6 @@ export const MultiTreePage: React.FC = () => {
   const openCreateModal = () => {
     setEditId(undefined);
     setTenCay('');
-    setLoaiCay('Họ Nội');
     setLoiBat('');
     setModalError(null);
     setErrors({});
@@ -238,7 +236,6 @@ export const MultiTreePage: React.FC = () => {
   const openEditModal = (tree: CayGiaPha) => {
     setEditId(tree.maCayGiaPha);
     setTenCay(tree.tenCayGiaPha);
-    setLoaiCay(tree.loaiCay);
     setLoiBat(tree.moTaLoiBat);
     setModalError(null);
     setErrors({});
@@ -276,7 +273,6 @@ export const MultiTreePage: React.FC = () => {
     try {
       const payload = {
         tenCayGiaPha: tenCay,
-        loaiCay,
         moTaLoiBat: loiBat,
       };
       const res = editId ? await updateTreeApi(editId, payload) : await createTreeApi(payload);
@@ -368,7 +364,6 @@ export const MultiTreePage: React.FC = () => {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-muted">{tree.maCayGiaPha}</span>
-                    <StatusBadge variant="neutral">{tree.loaiCay}</StatusBadge>
                     <StatusBadge variant="neutral">
                       {tree.congKhai ? 'Công khai' : 'Riêng tư'}
                     </StatusBadge>
@@ -541,7 +536,6 @@ export const MultiTreePage: React.FC = () => {
                     <th className="text-center w-14">STT</th>
                     <th>Mã cây</th>
                     <th>Tên cây gia phả</th>
-                    <th>Loại cây</th>
                     <th>Chủ cây</th>
                     <th className="text-right">Số thành viên</th>
                     <th>Quyền</th>
@@ -556,9 +550,6 @@ export const MultiTreePage: React.FC = () => {
                         <td className="text-center text-muted">{pagedTrees.start + idx + 1}</td>
                         <td className="font-semibold text-muted">{c.maCayGiaPha}</td>
                         <td className="cell-text font-semibold text-strong">{c.tenCayGiaPha}</td>
-                        <td>
-                          <StatusBadge variant="neutral">{c.loaiCay}</StatusBadge>
-                        </td>
                         <td className="text-normal">{c.tenChuCay}</td>
                         <td className="text-right font-bold text-strong">{count}</td>
                         <td className="text-normal">{c.quyen}</td>
@@ -621,35 +612,16 @@ export const MultiTreePage: React.FC = () => {
           onSubmit={handleSubmit}
           className="space-y-4"
         >
-          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-3">
-            <Field
-              className="sm:col-span-2"
-              label="Tên cây gia phả"
-              required
-              error={errors.tenCayGiaPha}
-            >
-              <input
-                type="text"
-                maxLength={100}
-                value={tenCay}
-                onChange={(e) => setTenCay(e.target.value)}
-                placeholder="Ví dụ: Lê Tộc - Chi Thanh Hóa"
-                className="heritage-input"
-              />
-            </Field>
-            <Field label="Loại cây" required error={errors.loaiCay}>
-              <select
-                value={loaiCay}
-                onChange={(e) => setLoaiCay(e.target.value as LoaiCayType)}
-                className="heritage-input"
-              >
-                <option value="Họ Nội">Họ Nội</option>
-                <option value="Họ Ngoại">Họ Ngoại</option>
-                <option value="Vợ/Chồng">Vợ/Chồng</option>
-                <option value="Chi nhánh">Chi nhánh</option>
-              </select>
-            </Field>
-          </div>
+          <Field label="Tên cây gia phả" required error={errors.tenCayGiaPha}>
+            <input
+              type="text"
+              maxLength={100}
+              value={tenCay}
+              onChange={(e) => setTenCay(e.target.value)}
+              placeholder="Ví dụ: Lê Tộc - Chi Thanh Hóa"
+              className="heritage-input"
+            />
+          </Field>
 
           <Field label="Lời bạt / Lịch sử nguồn gốc dòng họ" error={errors.moTaLoiBat}>
             <textarea

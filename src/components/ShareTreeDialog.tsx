@@ -110,9 +110,9 @@ export const ShareTreeDialog: React.FC<{ tree: CayGiaPha; onClose: () => void }>
   };
 
   const togglePublic = async (congKhai: boolean) => {
-    const { tenCayGiaPha, loaiCay, moTaLoiBat } = tree;
+    const { tenCayGiaPha, moTaLoiBat } = tree;
     const ok = await save(
-      () => updateTreeApi(treeId, { tenCayGiaPha, loaiCay, moTaLoiBat, congKhai }),
+      () => updateTreeApi(treeId, { tenCayGiaPha, moTaLoiBat, congKhai }),
       congKhai ? 'Cây đã công khai.' : 'Cây đã trở lại riêng tư.'
     );
     if (ok) await refreshDatabase();

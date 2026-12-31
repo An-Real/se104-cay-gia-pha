@@ -118,8 +118,8 @@ test('Bootstrap chỉ trả dữ liệu tài khoản được phép xem', async 
   assert.ok(summary.status === 403 || summary.data.tonQuy === undefined);
 });
 
-test('Chỉ quản lý được cây của mình; tên cây không trùng; có giới hạn số cây', async () => {
-  const outsider = await call('PUT', '/trees/CGP02', editor, { tenCayGiaPha: 'Chiếm quyền', loaiCay: 'Họ Nội' });
+test('Chỉ quản lý được cây của mình; tên cây không trùng; không giới hạn số cây', async () => {
+  const outsider = await call('PUT', '/trees/CGP02', editor, { tenCayGiaPha: 'Chiếm quyền' });
   assert.equal(outsider.status, 403);
   assert.equal((await call('GET', '/trees/CGP02/fund/receipts', editor)).status, 403);
   assert.equal((await call('PUT', '/members/TV019', editor, { diaChi: 'x' })).status, 403);
@@ -129,18 +129,23 @@ test('Chỉ quản lý được cây của mình; tên cây không trùng; có g
 
   const existing = await ctx.prisma.cayGiaPha.findUniqueOrThrow({ where: { maCayGiaPha: 'CGP01' } });
   const duplicate = await call('POST', '/trees', admin, {
-    tenCayGiaPha: ` ${existing.tenCayGiaPha.toUpperCase()} `, loaiCay: 'Họ Nội',
+    tenCayGiaPha: ` ${existing.tenCayGiaPha.toUpperCase()} `,
   });
   assert.equal(duplicate.status, 409);
 
-  await ctx.prisma.thamSo.update({ where: { tenThamSo: 'SoCayGiaPhaToiDa' }, data: { giaTri: 1 } });
-  const first = await call('POST', '/trees', editor, { tenCayGiaPha: 'Cây của Lan', loaiCay: 'Chi nhánh' });
+  const first = await call('POST', '/trees', editor, { tenCayGiaPha: 'Cây của Lan' });
   assert.equal(first.status, 201);
-  assert.equal((await call('POST', '/trees', editor, { tenCayGiaPha: 'Cây thứ hai', loaiCay: 'Chi nhánh' })).status, 409);
+  // Từng có giới hạn 20 cây mỗi tài khoản, nay tạo bao nhiêu cũng được
+  const more: string[] = [];
+  for (let i = 2; i <= 21; i += 1) {
+    const reply = await call('POST', '/trees', editor, { tenCayGiaPha: `Cây của Lan ${i}` });
+    assert.equal(reply.status, 201);
+    more.push(reply.data.maCayGiaPha);
+  }
+  for (const id of more) assert.equal((await call('DELETE', `/trees/${id}`, editor)).status, 200);
   const mine = (await call('GET', '/trees', editor)).data.find((t: any) => t.maCayGiaPha === first.data.maCayGiaPha);
   assert.equal(mine.quyen, 'Chủ sở hữu');
   assert.equal((await call('DELETE', `/trees/${first.data.maCayGiaPha}`, editor)).status, 200);
-  await ctx.prisma.thamSo.update({ where: { tenThamSo: 'SoCayGiaPhaToiDa' }, data: { giaTri: 20 } });
 });
 
 test('YC1: cha/mẹ còn lại phải là vợ/chồng đã ghi nhận; ngày sinh không sau ngày mất hoặc thành tích', async () => {
@@ -176,7 +181,7 @@ test('YC4: người chủ trì lễ giỗ phải còn sống và khác người 
     const res = await call('POST', '/trees/CGP01/deaths', admin, { ...death, maNguoiChuTri: host });
     assert.equal(res.data.code, 'INVALID_HOST');
   }
-  const tree = await call('POST', '/trees', admin, { tenCayGiaPha: 'Cây một người', loaiCay: 'Họ Nội' });
+  const tree = await call('POST', '/trees', admin, { tenCayGiaPha: 'Cây một người' });
   const id = tree.data.maCayGiaPha;
   const codes = await copiedCodes(ctx.prisma, id);
   const only = await call('POST', `/trees/${id}/members`, admin, {

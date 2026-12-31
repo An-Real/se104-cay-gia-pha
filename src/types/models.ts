@@ -5,13 +5,11 @@ export type TrangThaiThanhVien = 'Còn sống' | 'Đã mất';
 export type LoaiSuKienType = 'Giỗ' | 'Mừng thọ' | 'Sự kiện vui';
 export type PhanLoaiThuChi = 'Thu' | 'Chi';
 export type TrangThaiTaiKhoan = 'Kích hoạt' | 'Khóa';
-export type LoaiCayType = 'Họ Nội' | 'Họ Ngoại' | 'Vợ/Chồng' | 'Chi nhánh';
 
 // 1. CAYGIAPHA
 export interface CayGiaPha {
   maCayGiaPha: string;
   tenCayGiaPha: string;
-  loaiCay: LoaiCayType;
   nguoiTao: string; // FK -> TAIKHOAN.tenDangNhap
   ngayTao: string; // YYYY-MM-DD
   moTaLoiBat: string;
@@ -253,7 +251,6 @@ export interface PhanQuyen {
 export interface ThamSo {
   tenThamSo:
     | 'SoNgayNhacGioTruoc'
-    | 'SoCayGiaPhaToiDa'
     | 'TuoiLamChaMeToiThieu'
     | 'TuoiKetHonToiThieu';
   giaTri: number;

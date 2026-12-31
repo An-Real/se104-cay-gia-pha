@@ -229,8 +229,13 @@ Danh mục nhận tên gõ thiếu dấu, gặp sau đợt 9: đã có "Bác sĩ
 
 Màn Tài khoản chỉ tìm được theo tên, gặp sau đợt 9: bảng có cột Nhóm quyền và Trạng thái nhưng không lọc theo hai cột đó được. Đã thêm hai ô lọc này vào khung "Bộ lọc tài khoản"; nút "Làm mới bộ lọc" xóa cả ba ô.
 
+Loại cây và giới hạn số cây không có tác dụng, gặp sau đợt 9: loại cây (Họ Nội, Họ Ngoại, Vợ/Chồng, Chi nhánh) chỉ là nhãn, không quy tắc nào dùng; giới hạn 20 cây mỗi tài khoản chỉ gây vướng. Đã bỏ cả hai: cột `loaiCay` của CAYGIAPHA và tham số `SoCayGiaPhaToiDa` (còn 3 tham số). Ô chọn cây ở đầu trang ghi mã cây thay cho loại cây để phân biệt hai cây trùng tên của hai chủ.
+
+Màn Ghi nhận thành tích và Ghi nhận kết thúc thiếu ô lọc, gặp sau đợt 9: không tìm được thành tích theo tên, không lọc được hồ sơ theo năm mất, nguyên nhân, nơi mai táng, và không biết ai chưa được chi. Đã thêm các ô này cùng ô Chi thưởng, Phúng viếng (Đã chi, Chưa chi). Người không xem được sổ quỹ thì không thấy hai ô về chi tiền, vì không có phiếu để đối chiếu.
+
 ## 12. Lưu ý khi nâng cấp
 
+- Migration `drop_tree_type_and_limit` xóa cột `loaiCay` của CAYGIAPHA và dòng `SoCayGiaPhaToiDa` của THAMSO. Dữ liệu khác giữ nguyên. File sao lưu cũ còn hai mục này vẫn khôi phục được, hai mục đó bị bỏ qua.
 - Migration `own_tree_catalogs` chép bộ mẫu cho từng cây đang có rồi đổi mã danh mục trong hồ sơ, thành tích, sự kiện, phiếu và báo cáo sang mục của chính cây đó. Cây đã có mục trùng tên (mốc mừng thọ thì trùng tuổi) thì giữ mục của cây. Số tiền, ngày, mã hồ sơ và mã phiếu giữ nguyên. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.
 - Migration `tree_roles` đổi giá trị cột `quyen` của CHIASECAY: Xem và Sửa thành Thành viên cây, Thủ quỹ thành Thủ quỹ cây. Người từng có quyền Sửa, và thủ quỹ, không còn sửa được hồ sơ cho tới khi chủ cây nâng lên Quản trị viên cây ở hộp Chia sẻ. File sao lưu cũ khi khôi phục cũng được đổi như vậy.
 - Migration `treasurer_role` đổi thủ quỹ từ ô đánh dấu thành một vai riêng (cột `quyen` = "Thủ quỹ", bỏ cột `laThuQuy`): thủ quỹ sửa được hồ sơ như Thành viên, thêm việc ghi sổ quỹ, và không cần gắn với ai trong cây. Phiếu thu chi thêm cột `nguoiLap` là tài khoản lập phiếu; phiếu cũ vẫn hiện tên thủ quỹ đã ghi. Tài khoản đã lập phiếu thì không xóa được, chỉ khóa.
