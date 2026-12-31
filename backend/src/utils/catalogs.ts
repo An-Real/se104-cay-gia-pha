@@ -54,6 +54,20 @@ export const ownerOf = (row: Row) => (row.maCayGiaPha as string | null | undefin
 export const foldName = (value: unknown) =>
   String(value ?? '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
 
+const dropAccents = (value: string) =>
+  value.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+
+/**
+ * Hai tên là một khi giống hệt, hoặc khi một bên gõ không dấu ("Bac si" và "Bác sĩ").
+ * Hai tên đều có dấu mà khác dấu ("Hòa An" và "Hóa An") là hai tên khác nhau.
+ */
+export function isSameName(a: unknown, b: unknown) {
+  const [first, second] = [foldName(a), foldName(b)];
+  if (first === second) return true;
+  const [plainFirst, plainSecond] = [dropAccents(first), dropAccents(second)];
+  return plainFirst === plainSecond && (first === plainFirst || second === plainSecond);
+}
+
 /** Xếp theo số trong mã, để LTT99 đứng trước LTT100. */
 export const sortByCode = <T extends object>(rows: T[], id: keyof T): T[] =>
   [...rows].sort((a, b) => String(a[id]).localeCompare(String(b[id]), 'en', { numeric: true }));

@@ -218,6 +218,26 @@ test('Không trùng tên trong cùng cây; hai cây khác nhau thì được', a
   await assert.rejects(ctx.prisma.queQuan.create({ data: { maQueQuan: 'QQ99', tenQueQuan: 'Hà Nội' } }));
 });
 
+test('Tên gõ không dấu trùng với tên có dấu; hai tên cùng có dấu mà khác nhau thì được', async () => {
+  const url = catalogUrl(vuTree, 'queQuan');
+  const add = (tenQueQuan: string) => call('POST', url, vu, { tenQueQuan });
+  const accented = await add('Đường Hòa An');
+  assert.equal(accented.status, 201, accented.message);
+  const plain = await add('duong  hoa an');
+  assert.equal(plain.status, 409);
+  assert.match(plain.message, /trùng với "Đường Hòa An" đã có trong danh mục/);
+  const other = await add('Đường Hóa An');
+  assert.equal(other.status, 201, other.message);
+
+  // Chiều ngược lại: đã có tên không dấu thì tên có dấu cũng trùng, nhưng sửa chính mục đó cho đủ dấu thì được
+  const typo = await add('Dong Thap Muoi');
+  assert.equal((await add('Đồng Tháp Mười')).status, 409);
+  const fixed = await call('PUT', `${url}/${typo.data.maQueQuan}`, vu, { tenQueQuan: 'Đồng Tháp Mười' });
+  assert.equal(fixed.status, 200, fixed.message);
+  assert.equal((await call('PUT', `${url}/${other.data.maQueQuan}`, vu, { tenQueQuan: 'Dong thap muoi' })).status, 409);
+  for (const { data } of [accented, other, typo]) await call('DELETE', `${url}/${data.maQueQuan}`, vu);
+});
+
 test('Máy chủ từ chối dùng mục của cây khác ở mọi loại hồ sơ, và nhận mục của chính cây đó', async () => {
   const wrongOrigin = await call('POST', `/trees/${vuTree}/members`, vu, person(vuCodes, 'Vũ Văn Tổ', { maQueQuan: own.queQuan }));
   assert.equal(wrongOrigin.status, 400);

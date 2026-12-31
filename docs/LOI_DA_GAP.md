@@ -225,6 +225,8 @@ Danh mục vừa chung vừa riêng khó hiểu, gặp sau đợt 9: bảng tr�
 
 Form Thêm sự kiện vẫn cho chọn loại Giỗ, gặp sau đợt 9: người mất nào cũng đã có lễ giỗ tự tạo từ hồ sơ kết thúc, nên chọn Giỗ thì luôn bị báo "đã có lễ giỗ". Đã bỏ Giỗ khỏi form khi thêm mới; sửa lễ giỗ có sẵn và bộ lọc loại Giỗ giữ nguyên.
 
+Danh mục nhận tên gõ thiếu dấu, gặp sau đợt 9: đã có "Bác sĩ" mà nhập "Bac si" vẫn thêm được, danh sách có cả hai. Đã chặn khi một trong hai tên không có dấu nào và bỏ dấu ra thì giống nhau. Hai tên đều có dấu nhưng khác dấu ("Hòa An" và "Hóa An") vẫn là hai mục.
+
 ## 12. Lưu ý khi nâng cấp
 
 - Migration `own_tree_catalogs` chép bộ mẫu cho từng cây đang có rồi đổi mã danh mục trong hồ sơ, thành tích, sự kiện, phiếu và báo cáo sang mục của chính cây đó. Cây đã có mục trùng tên (mốc mừng thọ thì trùng tuổi) thì giữ mục của cây. Số tiền, ngày, mã hồ sơ và mã phiếu giữ nguyên. File sao lưu cũ khi khôi phục cũng được chuyển như vậy.
