@@ -38,6 +38,7 @@ export const RecordDeathPage: React.FC = () => {
     treeDeaths,
     treeEvents,
     treeExpenses,
+    activeTree,
     activeTreeId,
     prefill,
     clearPrefill,
@@ -106,16 +107,46 @@ export const RecordDeathPage: React.FC = () => {
     treeEvents.find((e) => e.loaiSuKien === 'Giỗ' && e.maNhanVatChinh === record.maThanhVien);
 
   const [listQuery, setListQuery] = useEntryState('ket-thuc-tim', '');
-  const matchedDeaths = useMemo(() => {
-    const query = foldText(listQuery);
-    if (!query) return treeDeaths;
-    return treeDeaths.filter((k) =>
+  const [filterYear, setFilterYear] = useEntryState('ket-thuc-nam', '');
+  // Mã danh mục riêng từng cây, nên nhớ theo cây để đổi cây không bị lọc theo mã của cây cũ
+  const [filterCause, setFilterCause] = useEntryState(`ket-thuc-nguyen-nhan-${activeTreeId}`, '');
+  const [filterPlace, setFilterPlace] = useEntryState(`ket-thuc-mai-tang-${activeTreeId}`, '');
+  const [filterPaid, setFilterPaid] = useEntryState('ket-thuc-phung-vieng', '');
+  // Không xem được quỹ thì không có phiếu chi để biết đã chi hay chưa
+  const showFund = canAccess('quy-dong-ho') && Boolean(activeTree?.xemQuy);
+  const nameQuery = foldText(listQuery);
+  const matchesFilter = (k: KetThuc) =>
+    (!nameQuery ||
       [k.maKetThuc, k.maThanhVien, memberById.get(k.maThanhVien)?.hoTen ?? ''].some((text) =>
-        foldText(text).includes(query)
-      )
-    );
-  }, [treeDeaths, memberById, listQuery]);
-  const paged = usePaged('ket-thuc', matchedDeaths, deathId, `${activeTreeId}|${listQuery}`);
+        foldText(text).includes(nameQuery)
+      )) &&
+    (!filterYear || k.ngayGioMat.slice(0, 4) === filterYear) &&
+    (!filterCause || k.maNguyenNhan === filterCause) &&
+    (!filterPlace || k.maDiaDiem === filterPlace) &&
+    (!showFund ||
+      !filterPaid ||
+      condolencePaid(k, treeExpenses, db.loaiThuChi).total > 0 === (filterPaid === 'paid'));
+  const resetFilters = () => {
+    setListQuery('');
+    setFilterYear('');
+    setFilterCause('');
+    setFilterPlace('');
+    setFilterPaid('');
+  };
+  const matchedDeaths = treeDeaths.filter(matchesFilter);
+  // Chỉ liệt kê năm có người mất; năm đang lọc vẫn giữ dù hồ sơ cuối của năm đó vừa bị xóa
+  const yearOptions = [
+    ...new Set([
+      ...treeDeaths.map((k) => k.ngayGioMat.slice(0, 4)),
+      ...(filterYear ? [filterYear] : []),
+    ]),
+  ].sort((a, b) => b.localeCompare(a));
+  const paged = usePaged(
+    'ket-thuc',
+    matchedDeaths,
+    deathId,
+    [activeTreeId, listQuery, filterYear, filterCause, filterPlace, filterPaid].join('|')
+  );
 
   const resetForm = () => {
     setEditing(null);
@@ -182,8 +213,8 @@ export const RecordDeathPage: React.FC = () => {
     setSaving(false);
     if (res.ok && res.data) {
       replaceDeathLocal(res.data.member, res.data);
-      // Ô tìm đang che mất hồ sơ vừa lưu thì bỏ tìm để thấy ngay
-      if (!matchedDeaths.some((k) => k.maKetThuc === res.data?.death.maKetThuc)) setListQuery('');
+      // Bộ lọc đang che mất hồ sơ vừa lưu thì bỏ lọc để thấy ngay
+      if (!matchesFilter(res.data.death)) resetFilters();
       paged.reveal(res.data.death.maKetThuc);
       // Sự kiện khác có thể đã đổi người chủ trì hoặc được gỡ
       void refreshDatabase();
@@ -360,23 +391,80 @@ export const RecordDeathPage: React.FC = () => {
       <HeritageCard
         className="no-print my-6"
         title="Bộ lọc hồ sơ kết thúc"
-        headerRight={<ResetFilterButton onClick={() => setListQuery('')} />}
+        headerRight={<ResetFilterButton onClick={resetFilters} />}
       >
-        <Field label="Họ tên hoặc mã" className="w-full sm:w-72">
-          <input
-            type="search"
-            value={listQuery}
-            onChange={(e) => setListQuery(e.target.value)}
-            placeholder="Ví dụ: khanh linh"
-            className="heritage-input"
-          />
-        </Field>
+        <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap">
+          <Field label="Họ tên hoặc mã" className="col-span-2 sm:w-72">
+            <input
+              type="search"
+              value={listQuery}
+              onChange={(e) => setListQuery(e.target.value)}
+              placeholder="Ví dụ: khanh linh"
+              className="heritage-input"
+            />
+          </Field>
+          <Field label="Năm mất" className="min-w-0 sm:w-32">
+            <select
+              className="heritage-input"
+              value={filterYear}
+              onChange={(e) => setFilterYear(e.target.value)}
+            >
+              <option value="">Tất cả</option>
+              {yearOptions.map((year) => (
+                <option key={year} value={year}>
+                  Năm {year}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Nguyên nhân" className="min-w-0 sm:w-52">
+            <select
+              className="heritage-input"
+              value={filterCause}
+              onChange={(e) => setFilterCause(e.target.value)}
+            >
+              <option value="">Tất cả</option>
+              {treeCatalogs.nguyenNhanMat.map((n) => (
+                <option key={n.maNguyenNhan} value={n.maNguyenNhan}>
+                  {n.tenNguyenNhan}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Địa điểm mai táng" className="min-w-0 sm:w-60">
+            <select
+              className="heritage-input"
+              value={filterPlace}
+              onChange={(e) => setFilterPlace(e.target.value)}
+            >
+              <option value="">Tất cả</option>
+              {treeCatalogs.diaDiemMaiTang.map((d) => (
+                <option key={d.maDiaDiem} value={d.maDiaDiem}>
+                  {d.tenDiaDiem}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {showFund && (
+            <Field label="Phúng viếng" className="min-w-0 sm:w-36">
+              <select
+                className="heritage-input"
+                value={filterPaid}
+                onChange={(e) => setFilterPaid(e.target.value)}
+              >
+                <option value="">Tất cả</option>
+                <option value="paid">Đã chi</option>
+                <option value="unpaid">Chưa chi</option>
+              </select>
+            </Field>
+          )}
+        </div>
       </HeritageCard>
 
       <HeritageCard
         title="Hồ sơ kết thúc và lịch giỗ đã tạo"
         badge={
-          listQuery.trim()
+          matchedDeaths.length < treeDeaths.length
             ? `${matchedDeaths.length}/${treeDeaths.length} hồ sơ`
             : `${treeDeaths.length} hồ sơ`
         }
@@ -402,7 +490,7 @@ export const RecordDeathPage: React.FC = () => {
                   <td colSpan={8} className="cell-empty">
                     {treeDeaths.length === 0
                       ? 'Chưa có hồ sơ kết thúc nào trong cây gia phả này.'
-                      : 'Không có hồ sơ nào khớp với họ tên hoặc mã đang tìm.'}
+                      : 'Không có hồ sơ nào phù hợp với bộ lọc.'}
                   </td>
                 </tr>
               ) : (

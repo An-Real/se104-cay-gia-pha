@@ -7,7 +7,7 @@ import {
 } from '../services/achievementApi';
 import { useGenealogy } from '../store/GenealogyContext';
 import type { GhiNhanThanhTich } from '../types/models';
-import { formatDateVN, formatVND, todayIso } from '../utils/format';
+import { foldText, formatDateVN, formatVND, todayIso } from '../utils/format';
 import { focusFirstField, revealForm } from '../utils/revealForm';
 import { guardUnsaved } from '../utils/unsaved';
 import { checkDate, collectErrors, requireChoice, type FieldErrors } from '../utils/validate';
@@ -36,6 +36,7 @@ export const AchievementPage: React.FC = () => {
     treeExpenses,
     prefill,
     clearPrefill,
+    activeTree,
     activeTreeId,
     refreshDatabase,
     upsertAchievementLocal,
@@ -52,8 +53,12 @@ export const AchievementPage: React.FC = () => {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [filterName, setFilterName] = useState('');
   const [filterType, setFilterType] = useState('');
   const [filterYear, setFilterYear] = useState('');
+  const [filterPaid, setFilterPaid] = useState('');
+  // Không xem được quỹ thì không có phiếu chi để biết đã chi hay chưa
+  const showFund = canAccess('quy-dong-ho') && Boolean(activeTree?.xemQuy);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null
   );
@@ -88,12 +93,23 @@ export const AchievementPage: React.FC = () => {
     [treeExpenses]
   );
   const selectedType = typeById.get(maLoaiThanhTich);
+  const nameQuery = foldText(filterName);
+  const matchesFilter = (a: GhiNhanThanhTich) =>
+    (!nameQuery ||
+      [a.maThanhVien, memberById.get(a.maThanhVien)?.hoTen ?? ''].some((text) =>
+        foldText(text).includes(nameQuery)
+      )) &&
+    (!filterType || a.maLoaiThanhTich === filterType) &&
+    (!filterYear || a.ngayPhatSinh.slice(0, 4) === filterYear) &&
+    (!showFund || !filterPaid || rewardOf.has(a.maGhiNhan) === (filterPaid === 'paid'));
+  const resetFilters = () => {
+    setFilterName('');
+    setFilterType('');
+    setFilterYear('');
+    setFilterPaid('');
+  };
   const filteredAchievements = treeAchievements
-    .filter(
-      (a) =>
-        (!filterType || a.maLoaiThanhTich === filterType) &&
-        (!filterYear || a.ngayPhatSinh.slice(0, 4) === filterYear)
-    )
+    .filter(matchesFilter)
     .sort((a, b) => b.ngayPhatSinh.localeCompare(a.ngayPhatSinh));
   // Chỉ liệt kê năm có thành tích; năm đang lọc vẫn giữ dù thành tích cuối của năm đó vừa bị xóa
   const yearOptions = [
@@ -106,7 +122,7 @@ export const AchievementPage: React.FC = () => {
     'thanh-tich',
     filteredAchievements,
     achievementId,
-    `${activeTreeId}|${filterType}|${filterYear}`
+    `${activeTreeId}|${filterName}|${filterType}|${filterYear}|${filterPaid}`
   );
 
   const resetForm = () => {
@@ -156,8 +172,7 @@ export const AchievementPage: React.FC = () => {
       paged.reveal(res.data.maGhiNhan);
       resetForm();
       // Bộ lọc đang che mất dòng vừa lưu thì bỏ lọc để thấy ngay
-      if (filterType !== res.data.maLoaiThanhTich) setFilterType('');
-      if (filterYear !== res.data.ngayPhatSinh.slice(0, 4)) setFilterYear('');
+      if (!matchesFilter(res.data)) resetFilters();
       focusFirstField(formRef.current);
       setFeedback({ type: 'success', message: `Đã lưu thành tích ${res.data.maGhiNhan}.` });
     } else {
@@ -278,17 +293,19 @@ export const AchievementPage: React.FC = () => {
       <HeritageCard
         className="no-print my-6"
         title="Bộ lọc thành tích"
-        headerRight={
-          <ResetFilterButton
-            onClick={() => {
-              setFilterType('');
-              setFilterYear('');
-            }}
-          />
-        }
+        headerRight={<ResetFilterButton onClick={resetFilters} />}
       >
-        <div className="flex flex-wrap items-end gap-4">
-          <Field label="Loại thành tích" className="w-full sm:w-72">
+        <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap">
+          <Field label="Họ tên hoặc mã thành viên" className="col-span-2 sm:w-72">
+            <input
+              type="search"
+              value={filterName}
+              onChange={(e) => setFilterName(e.target.value)}
+              placeholder="Ví dụ: khanh linh"
+              className="heritage-input"
+            />
+          </Field>
+          <Field label="Loại thành tích" className="col-span-2 sm:w-72">
             <select
               className="heritage-input"
               value={filterType}
@@ -302,7 +319,7 @@ export const AchievementPage: React.FC = () => {
               ))}
             </select>
           </Field>
-          <Field label="Năm" className="w-full sm:w-32">
+          <Field label="Năm" className="min-w-0 sm:w-32">
             <select
               className="heritage-input"
               value={filterYear}
@@ -316,6 +333,19 @@ export const AchievementPage: React.FC = () => {
               ))}
             </select>
           </Field>
+          {showFund && (
+            <Field label="Chi thưởng" className="min-w-0 sm:w-36">
+              <select
+                className="heritage-input"
+                value={filterPaid}
+                onChange={(e) => setFilterPaid(e.target.value)}
+              >
+                <option value="">Tất cả</option>
+                <option value="paid">Đã chi</option>
+                <option value="unpaid">Chưa chi</option>
+              </select>
+            </Field>
+          )}
         </div>
       </HeritageCard>
 

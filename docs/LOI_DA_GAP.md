@@ -231,6 +231,8 @@ Màn Tài khoản chỉ tìm được theo tên, gặp sau đợt 9: bảng có 
 
 Loại cây và giới hạn số cây không có tác dụng, gặp sau đợt 9: loại cây (Họ Nội, Họ Ngoại, Vợ/Chồng, Chi nhánh) chỉ là nhãn, không quy tắc nào dùng; giới hạn 20 cây mỗi tài khoản chỉ gây vướng. Đã bỏ cả hai: cột `loaiCay` của CAYGIAPHA và tham số `SoCayGiaPhaToiDa` (còn 3 tham số). Ô chọn cây ở đầu trang ghi mã cây thay cho loại cây để phân biệt hai cây trùng tên của hai chủ.
 
+Màn Ghi nhận thành tích và Ghi nhận kết thúc thiếu ô lọc, gặp sau đợt 9: không tìm được thành tích theo tên, không lọc được hồ sơ theo năm mất, nguyên nhân, nơi mai táng, và không biết ai chưa được chi. Đã thêm các ô này cùng ô Chi thưởng, Phúng viếng (Đã chi, Chưa chi). Người không xem được sổ quỹ thì không thấy hai ô về chi tiền, vì không có phiếu để đối chiếu.
+
 ## 12. Lưu ý khi nâng cấp
 
 - Migration `drop_tree_type_and_limit` xóa cột `loaiCay` của CAYGIAPHA và dòng `SoCayGiaPhaToiDa` của THAMSO. Dữ liệu khác giữ nguyên. File sao lưu cũ còn hai mục này vẫn khôi phục được, hai mục đó bị bỏ qua.
