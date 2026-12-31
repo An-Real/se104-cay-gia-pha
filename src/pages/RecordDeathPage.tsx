@@ -394,7 +394,7 @@ export const RecordDeathPage: React.FC = () => {
         headerRight={<ResetFilterButton onClick={resetFilters} />}
       >
         <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap">
-          <Field label="Họ tên hoặc mã" className="col-span-2 sm:w-72">
+          <Field label="Họ tên hoặc mã" className="col-span-2 sm:w-60">
             <input
               type="search"
               value={listQuery}
