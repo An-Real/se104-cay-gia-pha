@@ -22,12 +22,12 @@ import { AppNotice } from './components/ui/AppNotice';
 import type { ScreenId } from './types/models';
 
 /** Nhập hồ sơ chỉ dành cho người được sửa cây. */
-const TREE_WRITE_SCREENS: ScreenId[] = ['tiep-nhan', 'thanh-tich', 'ket-thuc'];
+const TREE_WRITE_SCREENS: ScreenId[] = ['tiep-nhan', 'ket-thuc'];
 
 /** Không cần chọn cây vẫn dùng được. */
 const TREELESS_SCREENS: ScreenId[] = ['da-pha-he', 'quy-dinh', 'tai-khoan'];
 /** Người lạ xem cây công khai không mở được. */
-const INVITED_ONLY_SCREENS: ScreenId[] = ['su-kien', 'bao-cao'];
+const INVITED_ONLY_SCREENS: ScreenId[] = ['thanh-tich', 'su-kien', 'bao-cao'];
 
 /** Tài khoản chưa có cây nào: mới đăng ký, hoặc chưa được ai mời. */
 const NoTreeScreen: React.FC = () => {

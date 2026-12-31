@@ -233,6 +233,8 @@ Loại cây và giới hạn số cây không có tác dụng, gặp sau đợt 
 
 Màn Ghi nhận thành tích và Ghi nhận kết thúc thiếu ô lọc, gặp sau đợt 9: không tìm được thành tích theo tên, không lọc được hồ sơ theo năm mất, nguyên nhân, nơi mai táng, và không biết ai chưa được chi. Đã thêm các ô này cùng ô Chi thưởng, Phúng viếng (Đã chi, Chưa chi). Người không xem được sổ quỹ thì không thấy hai ô về chi tiền, vì không có phiếu để đối chiếu.
 
+Thành viên cây và thủ quỹ cây không xem được thành tích của người trong họ, gặp sau đợt 9: màn Ghi nhận thành tích chặn cả việc xem, dù máy chủ vẫn cho người trong cây đọc. Đã cho hai vai này mở màn để xem và lọc danh sách; phiếu nhập và các nút chi thưởng, sửa, xóa chỉ hiện với chủ cây và quản trị viên cây. Người ngoài xem cây công khai vẫn không mở được màn này.
+
 ## 12. Lưu ý khi nâng cấp
 
 - Migration `drop_tree_type_and_limit` xóa cột `loaiCay` của CAYGIAPHA và dòng `SoCayGiaPhaToiDa` của THAMSO. Dữ liệu khác giữ nguyên. File sao lưu cũ còn hai mục này vẫn khôi phục được, hai mục đó bị bỏ qua.
